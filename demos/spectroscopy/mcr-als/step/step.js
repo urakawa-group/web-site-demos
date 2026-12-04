@@ -119,10 +119,10 @@ const EQUATIONS = [
 
 const GENERAL = `<h2>What This Page Shows</h2>
   <p>Multivariate curve resolution by alternating least squares looks for profiles <b>C</b> and pure spectra <b>S</b> whose product rebuilds the data [@dejuan]. It starts from a guess of one of the two, here the spectra, and then repeats four steps: profiles from the spectra, constrain the profiles, spectra from the profiles, constrain the spectra. This page runs it one step at a time.</p>
-  <p>Panel 1 is the data. Panel 2 is the current step: one spectrum taken apart into the current pure spectra times their concentrations, or the whole model as matrices with what is left over, or the lack of fit over the run. Panels 3 and 4 are the profiles and spectra after this step (solid), before it (grey) and the true ones (dashed). A component has the colour of the true species its final spectrum is closest to.</p>
+  <p>Panel 1 is the data. Panel 2 is the current step: one spectrum taken apart into the current pure spectra times their concentrations, or the whole model as matrices with what is left over, or the lack of fit over the run. Panels 3 and 4 are the profiles and spectra after this step (solid), before it (grey) and the true ones (dashed). On the right, the four steps of a round: the one the page stands at is coloured and explained, and the panel it changes carries the same colour. A component has the colour of the true species its final spectrum is closest to.</p>
   <p>The true curves are there because the data are made up. A measurement has only the lack of fit to go by, and several cases show how little that says.</p>
   <h2>Using the Plots</h2>
-  <p>Step with ◀ and ▶ on the left or with the arrow keys, or let it play. In the fit view of panel 2, drag the green line through the run. In panel 3, drag the green line to choose the spectrum panel 2 takes apart. Every setting is on the left and stays there; an input only sets values, hover it for what it shows.</p>`;
+  <p>Step with ◀ and ▶ on the left or with the arrow keys, or let it play; a click on one of the four blocks on the right goes to that step of the round. In the fit view of panel 2, drag the green line through the run. In panel 3, drag the green line to choose the spectrum panel 2 takes apart. Every setting is on the left and stays there; an input only sets values, hover it for what it shows.</p>`;
 
 /* ---------------------------------------------------------------------------
    Engine
@@ -130,7 +130,7 @@ const GENERAL = `<h2>What This Page Shows</h2>
 const state = { idx: 0, s: null, seed: 1, gseed: 1 };
 let D = null, LIM = null;
 const rgba = (hex, al) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',')},${al})`;
-const CUT = C['data-highlight'], NEG = rgba(C['map-neg'], 0.55), BEFORE = C['data-faint'], SUM = C['ink-900'];
+const CUT = C['data-highlight'], ACT = C.accent, NEG = rgba(C['map-neg'], 0.55), BEFORE = C['data-faint'], SUM = C['ink-900'];
 
 /** The data, the whole run, and which true species each component is. */
 function compute() {
@@ -161,20 +161,35 @@ const kIdx = () => clamp(state.s.k, 0, state.s.q - 1);
 const colourOf = i => (D.of[i] ? COLOR[D.of[i].sp.key] : DROPPED);
 const compName = i => (D.of[i] ? D.of[i].sp.key : `${i + 1}`);
 
-/** What the current sub-step did, in one sentence. */
-function stepText() {
-  const st = state.s, c = cur(), how = st.how === 'clip' ? 'set to zero' : 'solved again with none allowed';
-  if (c.kind === 'init') return st.init === 'data' ? `The initial guess: ${D.n === 1 ? 'the largest measured spectrum' : `${D.n} measured spectra, as different as possible`}. No concentrations yet.` : 'The initial guess: spectra of random numbers. No concentrations yet.';
-  const head = `Round ${c.it}, step ${['lsC', 'conC', 'lsS', 'conS'].indexOf(c.kind) + 1} of 4: `;
-  if (c.kind === 'lsC') return `${head}concentrations from the spectra, by least squares.`;
-  if (c.kind === 'lsS') return `${head}spectra from the concentrations, by least squares.`;
-  if (c.kind === 'conC') return head + (!st.nnC ? 'no constraint on the concentrations, nothing changes.' : c.changed ? `negative concentrations ${how}.` : 'no negative concentration, nothing to do.');
-  const parts = [];
-  if (st.nnS) parts.push(c.changed ? `negative values ${how}` : 'nothing negative');
-  if (st.norm) parts.push('each spectrum scaled to a maximum of 1');
-  return head + (parts.length ? `spectra: ${parts.join(', ')}.` : 'no constraint on the spectra, nothing changes.');
+/** What the current step does and what it did this time, for the stepper in the right panel. */
+function explain() {
+  const st = state.s, c = cur(), N = D.n, again = st.how === 'clip' ? 'The negative values are set to zero and the rest is left as it was.' : 'Where a value came out negative, the small fit of step {n} is done again with no negative weight allowed.';
+  const lof = c.lof == null ? '' : ` <b>Lack of fit now: ${fmtPct(c.lof)} %.</b>`;
+  if (c.kind === 'init') return (st.init === 'data'
+    ? `The run needs something to start from: a guess of the pure spectra. Here it is ${N === 1 ? 'the largest measured spectrum' : `${N} measured spectra, picked to be as different from each other as possible`}.`
+    : 'The run needs something to start from: a guess of the pure spectra. Here it is random numbers between 0 and 1.') + ' There are no concentrations yet. Press ▶.';
+  if (c.kind === 'lsC') return `The spectra in panel 4 are held. Every measured spectrum is fitted as a sum of them, and the ${N === 1 ? 'weight it needs is its concentration' : `${N} weights it needs are its concentrations`}. All spectra together give the profiles in panel 3. Panel 2 shows the fit of spectrum <i>k</i>.${lof}`;
+  if (c.kind === 'lsS') return `Now the profiles in panel 3 are held. At every wavenumber, the trace of the signal in time is fitted as a sum of the profiles, and the weights are the pure spectra at that wavenumber. All wavenumbers together give the spectra in panel 4.${lof}`;
+  if (c.kind === 'conC') return (!st.nnC ? 'A concentration cannot be negative, but this constraint is switched off: nothing changes.' : c.changed ? `A concentration cannot be negative. ${again.replace('{n}', '1')}` : 'A concentration cannot be negative. None came out negative this time, so nothing changes.') + lof;
+  const neg = !st.nnS ? 'A spectrum should not be negative either, but this constraint is switched off.' : c.changed ? `A spectrum cannot be negative either. ${again.replace('{n}', '3')}` : 'A spectrum cannot be negative either. Nothing is negative this time.';
+  return `${neg}${st.norm ? ' Then each spectrum is divided by its maximum and its profile multiplied by it: the product stays the same, and the scale is fixed.' : ''}${lof}`;
 }
-
+const STEPS = [
+  ['lsC', '1', '<b>C</b> from <b>S</b>', 'least squares, spectra held'],
+  ['conC', '2', 'Constrain <b>C</b>', 'no negative concentration'],
+  ['lsS', '3', '<b>S</b> from <b>C</b>', 'least squares, profiles held'],
+  ['conS', '4', 'Constrain <b>S</b>', 'no negative spectrum, maximum 1'],
+];
+/** The stepper: the block of the current step in the accent colour, its explanation under the blocks, and the same colour on the panel the step acts on. */
+function drawStepper() {
+  const c = cur();
+  $('stepper').innerHTML = `<button type="button" class="st slim${c.kind === 'init' ? ' on' : ''}" data-s="init" title="Go to the initial guess"><span class="st-n">0</span><span class="st-t">Initial guess of <b>S</b></span></button>`
+    + STEPS.map(([k, n, t, d]) => `<button type="button" class="st${c.kind === k ? ' on' : ''}" data-s="${k}" title="Go to step ${n} of this round"><span class="st-n">${n}</span><span class="st-t">${t}</span><span class="st-d">${d}</span></button>`).join('');
+  $('stepText').innerHTML = explain();
+  $('vStep').textContent = c.kind === 'init' ? 'before round 1' : `round ${c.it} of ${ITERS}`;
+  $('pC').classList.toggle('acting', c.kind === 'lsC' || c.kind === 'conC');
+  $('pS').classList.toggle('acting', c.kind === 'init' || c.kind === 'lsS' || c.kind === 'conS');
+}
 /* ---------------------------------------------------------------------------
    Drawing
    --------------------------------------------------------------------------- */
@@ -205,15 +220,15 @@ function drawParts() {
 }
 function drawMatrix() {
   const X = D.B.X, q = X.length, c = cur(), n = D.n;
-  const sT = { label: 'S^T^', role: 'load', rows: n, cols: M, h: 'n', w: 'm', at: (r, j) => c.S[r][j], sub: c.kind === 'init' ? 'the guess' : c.kind === 'lsS' ? 'solved now' : c.kind === 'conS' ? 'constrained now' : 'held' };
+  const sT = { label: 'S^T^', role: 'load', rows: n, cols: M, h: 'n', w: 'm', at: (r, j) => c.S[r][j], mark: ['init', 'lsS', 'conS'].includes(c.kind) ? ACT : null };
   const x = { label: 'X', role: 'data', rows: q, cols: M, h: 'q', w: 'm', at: (r, j) => X[r][j], max: LIM.map };
   if (!c.C) { drawBlocks($('cStep'), [x, ' ', ' ', sT], { mode: 'numbers' }); legend($('legStep'), BLOCK_LEGEND.slice(0, 2)); return; }
   const E = X.map((row, i) => { const e = Float64Array.from(row); for (let a = 0; a < n; a++) { const w = c.C[a][i], s = c.S[a]; for (let j = 0; j < M; j++) e[j] -= w * s[j]; } return e; });
   drawBlocks($('cStep'), [
     x, '≈',
-    { label: 'C', role: 'score', rows: q, cols: n, h: 'q', w: 'n', at: (r, a) => c.C[a][r], sub: c.kind === 'lsC' ? 'solved now' : c.kind === 'conC' ? 'constrained now' : 'held' }, ' ',
+    { label: 'C', role: 'score', rows: q, cols: n, h: 'q', w: 'n', at: (r, a) => c.C[a][r], mark: ['lsC', 'conC'].includes(c.kind) ? ACT : null }, ' ',
     sT, '+',
-    { label: 'E', role: 'data', rows: q, cols: M, h: 'q', w: 'm', at: (r, j) => E[r][j], max: LIM.map, sub: 'what is left' },
+    { label: 'E', role: 'data', rows: q, cols: M, h: 'q', w: 'm', at: (r, j) => E[r][j], max: LIM.map },
   ], { mode: 'numbers' });
   legend($('legStep'), BLOCK_LEGEND.slice(0, 2));
 }
@@ -237,7 +252,7 @@ function drawStep() {
   P2 = null;
   const v = state.s.view2;
   if (v === 'matrix') drawMatrix(); else if (v === 'fit') drawFit(); else drawParts();
-  $('subStep').textContent = stepText();
+  $('subStep').innerHTML = v === 'matrix' ? 'The data, the model <b>C</b> <b>S</b><sup>T</sup> and what it leaves over, <b>E</b>; framed: what this step changes.' : v === 'fit' ? 'Lack of fit after every step, log scale. Drag the green line through the run.' : 'Spectrum <i>k</i> as a sum of the pure spectra, each times its concentration.';
 }
 
 /** Fill between two curves, inside the frame. */
@@ -275,25 +290,21 @@ function drawC() {
   if (c.C) for (let i = 0; i < D.n; i++) p.dot(ts[k], clamp(c.C[i][k], LIM.c[0], LIM.c[1]), colourOf(i));
   p.axes();
   P3 = { p, rx: p.X(ts[k]) };
-  $('subC').textContent = c.kind === 'lsC' ? 'Solved in this step.' : c.kind === 'conC' ? 'Constrained in this step.' : c.kind === 'conS' && state.s.norm ? 'Rescaled with the spectra in this step.' : c.C ? 'Held in this step.' : 'Not there yet.';
+  $('subC').textContent = 'The profiles after this step.';
   legend($('legC'), curveLegend(true));
 }
 function drawS() {
   const st = state.s, c = cur(), pv = prev(), ax = axOf(st);
   const p = drawCurves($('cS'), { x: xRangeOf(st), y: LIM.s, xlabel: ax.label, ylabel: 'pure spectrum / –', xticks: ax.ticks, yticks: ticks(LIM.s[0], LIM.s[1], 4) }, D.B.grid, c.S, pv?.S, 's');
   p.axes();
-  $('subS').textContent = c.kind === 'init' ? 'The initial guess.' : c.kind === 'lsS' ? 'Solved in this step.' : c.kind === 'conS' ? 'Constrained in this step.' : 'Held in this step.';
+  $('subS').textContent = 'The pure spectra after this step.';
   legend($('legS'), curveLegend(false));
 }
 
-const STEP_NAME = { init: 'initial guess', lsC: '1 · C by least squares', conC: '2 · constrain C', lsS: '3 · S by least squares', conS: '4 · constrain S' };
 function drawTable() {
   const c = cur(), f3 = v => v.toFixed(3);
-  $('vStep').textContent = `${stepIdx()} of ${NSTEP}`;
-  let rows = `<tr><td>round</td><td colspan="2">${c.it || '–'}</td></tr>
-    <tr><td>step</td><td colspan="2">${STEP_NAME[c.kind]}</td></tr>
-    <tr><th></th><th>now</th><th>SVD, ${D.n}</th></tr>
-    <tr><td>LoF / %</td><td>${c.lof == null ? '–' : fmtPct(c.lof)}</td><td>${fmtPct(D.floor)}</td></tr>
+  let rows = `<tr><th>lack of fit / %</th><th>now</th><th>SVD, ${D.n}</th></tr>
+    <tr><td>this step</td><td>${c.lof == null ? '–' : fmtPct(c.lof)}</td><td>${fmtPct(D.floor)}</td></tr>
     <tr><td>at the end</td><td>${fmtPct(D.tr[D.tr.length - 1].lof)}</td><td></td></tr>
     <tr><th>like the truth</th><th>profile</th><th>spectrum</th></tr>`;
   for (let i = 0; i < D.n; i++) {
@@ -301,13 +312,13 @@ function drawTable() {
     rows += `<tr><td style="color:${colourOf(i)}">${compName(i)}</td><td>${t && c.C ? f3(congruence(c.C[i], t.c)) : '–'}</td><td>${t ? f3(congruence(c.S[i], t.s)) : '–'}</td></tr>`;
   }
   $('readout').innerHTML = rows;
-  $('sideNote').innerHTML = `"like the truth" is the cosine of the angle between a curve and the true one: 1 for the same shape, whatever the scale. "SVD, ${D.n}" is the lack of fit the first ${D.n === 1 ? 'component' : `${D.n} components`} of the SVD ${D.n === 1 ? 'leaves' : 'leave'}, which no run can beat. The run is ${ITERS} rounds long and does not stop early.`;
+  $('sideNote').innerHTML = `The lack of fit is the size of what the model leaves over, <b>E</b> = <b>X</b> − <b>C</b> <b>S</b><sup>T</sup>, as a percentage of the size of the data: 0 % rebuilds the data exactly, 100 % explains nothing. "like the truth" is the cosine of the angle between a curve and the true one: 1 for the same shape, whatever the scale. "SVD, ${D.n}" is the lack of fit the first ${D.n === 1 ? 'component' : `${D.n} components`} of the SVD ${D.n === 1 ? 'leaves' : 'leave'}, which no run can beat. The run is ${ITERS} rounds of four steps and does not stop early.`;
 }
 
 function draw() {
   const st = state.s;
   reserveLegends([...dataLegends(st, LIM), legendHtml(partsLegend()), legendHtml(fitLegend()), legendHtml(BLOCK_LEGEND.slice(0, 2)), legendHtml(curveLegend(true))]);
-  drawDataPanel(); drawStep(); drawC(); drawS(); drawTable();
+  drawDataPanel(); drawStep(); drawC(); drawS(); drawTable(); drawStepper();
   sums(); controls.refresh();
 }
 function update() { stop(); compute(); draw(); markChanged(); }
@@ -330,7 +341,7 @@ const sums = foldingGroups(() => ({
 function bindOf(key) {
   const b = data.bind(key);
   if (b) return b;
-  if (key === 'step') return { label: 'sub-step', unit: `of ${NSTEP}`, ...lin(0, NSTEP, 1, 0), get: () => stepIdx(), set: v => { state.s.step = clamp(Math.round(v), 0, NSTEP); }, caseV: () => caseS().step, def: 0, redraw: 'draw' };
+  if (key === 'step') return { label: 'step', unit: `of ${NSTEP}`, ...lin(0, NSTEP, 1, 0), get: () => stepIdx(), set: v => { state.s.step = clamp(Math.round(v), 0, NSTEP); }, caseV: () => caseS().step, def: 0, redraw: 'draw' };
   throw new Error(`no control ${key}`);
 }
 const controls = valueControls({
@@ -373,6 +384,13 @@ $('stNext').addEventListener('click', () => { stop(); goto(stepIdx() + 1); });
 $('stRound').addEventListener('click', () => { stop(); goto(stepIdx() + 4); });
 $('stLast').addEventListener('click', () => { stop(); goto(NSTEP); });
 $('stPlay').addEventListener('click', play);
+/* a click on a block of the stepper goes to that step of the current round */
+$('stepper').addEventListener('click', e => {
+  const b = e.target.closest('.st'); if (!b) return;
+  stop();
+  const i = STEPS.findIndex(s => s[0] === b.dataset.s), round = Math.max(cur().it, 1);
+  goto(i < 0 ? 0 : (round - 1) * 4 + i + 1);
+});
 document.addEventListener('keydown', e => {
   if (e.target.closest?.('input, select, textarea, [contenteditable], #caseMenu')) return;
   if (e.key === 'ArrowRight') { e.preventDefault(); stop(); goto(stepIdx() + 1); }
@@ -403,8 +421,8 @@ function renderRail() {
       `<div class="fly-title">Input</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the input' : 'Nothing changed from the input', { disabled: !changed }), rail.rule,
     rail.btn('first', '⏮', 'Back to the initial guess', { text: true }),
-    rail.btn('prev', '◀', 'One sub-step back', { text: true }),
-    rail.btn('next', '▶', 'One sub-step on', { text: true }),
+    rail.btn('prev', '◀', 'One step back', { text: true }),
+    rail.btn('next', '▶', 'One step on', { text: true }),
     rail.btn('play', timer ? '⏸' : '⏵', timer ? 'Pause' : 'Play the run', { text: true, on: !!timer }), rail.rule,
     rail.fly('n', rail.btn('nFly', `N${st.n}`, 'Components', { text: true }),
       `<div class="fly-title">Components <i>N</i></div>${Array.from({ length: NMAX }, (_, i) => rail.item('n', i + 1, `N = ${i + 1}`, i + 1 === st.n)).join('')}`),

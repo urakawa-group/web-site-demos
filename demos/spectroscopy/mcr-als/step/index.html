@@ -13,7 +13,9 @@
                               maximum of 1 (its profile times the same factor)
 
   The whole run of 30 rounds is computed at once (../als.js) and the page
-  shows the state after the chosen sub-step: one spectrum taken apart, the
+  shows the state after the chosen sub-step. The right panel holds the four
+  steps as blocks: the current one is in the accent colour with what it does
+  under it, and the panel it changes carries the same colour. Panel 2: one spectrum taken apart, the
   model as matrices with its residual, or the lack of fit over the run; the
   profiles and spectra after and before the step, against the true ones. A
   component takes the colour of the true species its final spectrum is
@@ -57,15 +59,15 @@
         </section>
 
         <section class="sgroup" data-g="run">
-          <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Where in the run the page stands: sub-step 0 is the initial guess, then four sub-steps per round. Click to fold"><span class="sg-name">run</span><span class="sg-sum"></span></button></div>
+          <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Where in the run the page stands: step 0 is the initial guess, then four steps per round. Click to fold"><span class="sg-name">run</span><span class="sg-sum"></span></button></div>
           <div class="sg-body">
             <div class="check-row">
               <button class="btn" id="stFirst" type="button" title="Back to the initial guess">⏮</button>
-              <button class="btn" id="stPrev" type="button" title="One sub-step back (left arrow key)">◀</button>
-              <button class="btn" id="stNext" type="button" title="One sub-step on (right arrow key)">▶</button>
-              <button class="btn" id="stRound" type="button" title="One round on: four sub-steps">+ round</button>
+              <button class="btn" id="stPrev" type="button" title="One step back (left arrow key)">◀</button>
+              <button class="btn" id="stNext" type="button" title="One step on (right arrow key)">▶</button>
+              <button class="btn" id="stRound" type="button" title="One round on: four steps">+ round</button>
               <button class="btn" id="stLast" type="button" title="To the end of the run">⏭</button>
-              <button class="btn" id="stPlay" type="button" title="Play the run, a sub-step at a time">play</button>
+              <button class="btn" id="stPlay" type="button" title="Play the run, a step at a time">play</button>
             </div>
             <div class="ctl vctl" data-k="step"></div>
           </div>
@@ -137,13 +139,13 @@
             <canvas id="cStep" class="interactive"></canvas>
             <div class="legend" id="legStep"></div>
           </section>
-          <section class="panel">
+          <section class="panel" id="pC">
             <div class="title-row"><h3>3 · Concentrations</h3></div>
             <p class="sub" id="subC"></p>
             <canvas id="cC" class="interactive"></canvas>
             <div class="legend" id="legC"></div>
           </section>
-          <section class="panel">
+          <section class="panel" id="pS">
             <div class="title-row"><h3>4 · Spectra</h3></div>
             <p class="sub" id="subS"></p>
             <canvas id="cS"></canvas>
@@ -167,8 +169,12 @@
 
     <aside class="wb-side wb-right" id="right" aria-label="Values">
       <div class="side-head">
-        <span class="side-title">values, sub-step <span id="vStep"></span></span>
+        <span class="side-title">the four steps, <span id="vStep"></span></span>
         <button type="button" class="side-toggle" id="rightToggle" title="Hide the values">▶</button>
+      </div>
+      <div class="stepper-wrap">
+        <div class="stepper" id="stepper" aria-label="The four steps of a round"></div>
+        <p class="stepper-text" id="stepText" aria-live="polite"></p>
       </div>
       <div class="readout-wrap"><table class="readout side" id="readout"></table></div>
       <p class="side-note" id="sideNote"></p>

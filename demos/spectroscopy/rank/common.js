@@ -282,6 +282,7 @@ export const dataLegends = (st, lim) => [
        at(r, c): the value; max: the colour scale (else the block's own largest |value|)
        scale: 'log' for a diagonal of singular values (shade by log σ)
        fade: { fromCol, fromRow, rows: [a, b] }: what is dropped or outside, drawn pale
+       mark: a colour: a second, thicker frame in it around the block (the one a step acts on)
        role: 'data' | 'score' | 'load' | 'diag': the fill of the static view (mode 'blocks'),
          where the name sits inside the block as in the phd_ui matrix figures
      or a string: an operator ('=', '−', '+', '≈', '→') or ' ' for a gap
@@ -337,6 +338,7 @@ export function drawBlocks(cv, terms, { title = '', note = '', mode = 'numbers' 
     }
     ctx.strokeStyle = static_ ? edge : C['ink-700']; ctx.lineWidth = static_ ? 1.5 : CHART.lineFrame; ctx.setLineDash([]);
     ctx.strokeRect(x + 0.5, top + 0.5, w - 1, h - 1);
+    if (t.mark) { ctx.strokeStyle = t.mark; ctx.lineWidth = 3; ctx.strokeRect(x - 2.5, top - 2.5, w + 5, h + 5); }   // the block a step acts on
     ctx.fillStyle = static_ ? edge : C['ink-900'];
     const inside = static_ && w > richText(ctx, t.label, 0, 0, font(700), 'left', false) + 8 && h > 18 * sc;
     richText(ctx, t.label, x + w / 2, inside ? top + h / 2 + 5 * sc : top - 8 * sc, font(700), 'center');

@@ -454,6 +454,20 @@ table.readout th, table.readout td { padding: 5px 12px; border-bottom: 1px solid
 .mat::before, .mat::after { content: ''; position: absolute; top: 0; bottom: 0; width: 0.3em; border: 1px solid currentColor; }
 .mat::before { left: 0; border-right: 0; }
 .mat::after { right: 0; border-left: 0; }
+/* the stepper of a page that runs an algorithm step by step: one block per
+   step, the current one in the accent colour, and under them what that step
+   does. The panel a step acts on carries the same colour (.panel.acting). */
+.stepper { display: grid; gap: var(--space-1); margin: var(--space-2) 0; }
+.stepper .st { display: grid; grid-template-columns: 1.6em 1fr; column-gap: var(--space-2); align-items: baseline; text-align: left; font: inherit; color: var(--ink-500); background: var(--surface); border: 1px solid var(--line-soft); border-left: 5px solid var(--line); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); cursor: pointer; }
+.stepper .st-n { grid-row: span 2; font-size: calc(1.6 * var(--t-panel-title-size)); font-weight: var(--t-panel-title-weight); line-height: 1; }
+.stepper .st-t { font-size: var(--t-panel-title-size); font-weight: var(--t-panel-title-weight); }
+.stepper .st-d { grid-column: 2; font-size: var(--t-panel-sub-size); }
+.stepper .st.slim { padding-top: var(--space-1); padding-bottom: var(--space-1); }
+.stepper .st.slim .st-n { grid-row: auto; font-size: var(--t-panel-title-size); }
+.stepper .st.on { background: var(--accent-tint); border-color: var(--accent); color: var(--accent); }
+.stepper-text { font-size: var(--t-panel-sub-size); color: var(--t-panel-sub-color); line-height: var(--t-panel-sub-lh); margin: 0 0 var(--space-3); min-height: calc(10 * var(--t-panel-sub-lh) * 1em); }
+.panel.acting { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.panel.acting h3 { color: var(--accent); }
 .int { display: inline-flex; align-items: center; font-size: 1.5em; line-height: 1; margin: 0 0.12em; }
 .int .lims { display: inline-flex; flex-direction: column; justify-content: space-between; font-size: 0.55em; height: 2.3em; margin-left: 0.15em; line-height: 1; }
 
