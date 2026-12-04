@@ -449,6 +449,11 @@ table.readout th, table.readout td { padding: 5px 12px; border-bottom: 1px solid
 .frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 0.15em; line-height: 1.25; }
 .frac .num { padding: 0 0.2em 1px; border-bottom: 1px solid currentColor; }
 .frac .den { padding: 1px 0.2em 0; }
+/* a matrix written out: cells in a grid (--cols columns) between square brackets */
+.mat { position: relative; display: inline-grid; grid-template-columns: repeat(var(--cols, 2), auto); gap: 0.1em 0.9em; vertical-align: middle; text-align: center; margin: 0 0.2em; padding: 0.15em 0.5em; line-height: 1.25; }
+.mat::before, .mat::after { content: ''; position: absolute; top: 0; bottom: 0; width: 0.3em; border: 1px solid currentColor; }
+.mat::before { left: 0; border-right: 0; }
+.mat::after { right: 0; border-left: 0; }
 .int { display: inline-flex; align-items: center; font-size: 1.5em; line-height: 1; margin: 0 0.12em; }
 .int .lims { display: inline-flex; flex-direction: column; justify-content: space-between; font-size: 0.55em; height: 2.3em; margin-left: 0.15em; line-height: 1; }
 

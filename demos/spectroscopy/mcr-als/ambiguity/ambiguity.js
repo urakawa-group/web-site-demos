@@ -19,7 +19,7 @@ import {
   $, clone, M, SOURCES as COMMON_SOURCES, DATA_BASE, caseOf, XAS_SPECIES, COLOR,
   fmtPct, SC, T_TICKS, XLAB_T, legend, legendHtml, lin, axOf, xRangeOf,
   dataLimits, drawData, dataLegends, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC, dataControls, carriedData, nameOf,
-  callout, frac, EQ_BILINEAR,
+  callout, frac, mat, EQ_BILINEAR,
 } from '../../rank/common.js';
 import { R_MAX, rotate, bounds, negativity, lackOfFit, envelope } from '../rotate.js';
 
@@ -101,10 +101,10 @@ const EQUATIONS = [
   }),
   callout({
     title: 'Two Species',
-    math: `<b>T</b> = [ 1 &ensp; <i>a</i> ; <i>b</i> &ensp; 1 ], &emsp; det <b>T</b> = 1 − <i>a</i> <i>b</i><br>
+    math: `<b>T</b> = ${mat([['1', '<i>a</i>'], ['<i>b</i>', '1']])}, &emsp; det <b>T</b> = 1 − <i>a</i> <i>b</i><br>
       <b>c</b><sub>A</sub>′ = <b>c</b><sub>A</sub> + <i>b</i> <b>c</b><sub>B</sub>, &emsp; <b>s</b><sub>A</sub>′ = ${frac('<b>s</b><sub>A</sub> − <i>a</i> <b>s</b><sub>B</sub>', 'det <b>T</b>')}<br>
       <b>c</b><sub>B</sub>′ = <b>c</b><sub>B</sub> + <i>a</i> <b>c</b><sub>A</sub>, &emsp; <b>s</b><sub>B</sub>′ = ${frac('<b>s</b><sub>B</sub> − <i>b</i> <b>s</b><sub>A</sub>', 'det <b>T</b>')}`,
-    text: 'The line above written out for two species, with the diagonal of <b>T</b> set to 1 (the semicolon separates its rows). What <i>a</i> adds to B\'s profile it takes out of A\'s spectrum, and <i>b</i> the other way round. The scale <i>d</i> then multiplies <b>c</b><sub>A</sub>′ and divides <b>s</b><sub>A</sub>′. Worked out on this page from the equation above.',
+    text: 'The line above written out for two species, with the diagonal of <b>T</b> set to 1. What <i>a</i> adds to B\'s profile it takes out of A\'s spectrum, and <i>b</i> the other way round. The scale <i>d</i> then multiplies <b>c</b><sub>A</sub>′ and divides <b>s</b><sub>A</sub>′. Worked out on this page from the equation above.',
     symbols: [['<i>a</i>, <i>b</i>', 'the two sliders, each from −0.5 to 0.5, so that det <b>T</b> stays at or above 0.75'], ['′', 'after mixing; without it, the truth']],
   }),
   callout({
