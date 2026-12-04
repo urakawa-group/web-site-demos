@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<!--
+  MCR-ALS · Cases: the method run to its stop on realistic mock data, with
+  every choice of an analysis on a control: the number of components, the
+  initial guess (spectra from the data, evolving factor analysis, SVD
+  loadings, random numbers), the solver (alternating least squares with
+  non-negative least squares or with negatives set to zero, or with a
+  minimum-volume term), the constraints and the stop criterion.
+
+  Constraints (../als.js): non-negative C and S; spectra scaled to a
+  maximum of 1; closure (the concentrations of a spectrum add up to 1);
+  unimodality (each profile replaced by the closest curve with one maximum);
+  windows (zero concentration outside the EFA window of a species); a
+  kinetic model (consecutive first-order steps, rate constants fitted in
+  every round); known spectra, held. The run ends when a round changes the
+  lack of fit by less than the tolerance (0.1 % of its value by default) or
+  at the largest number of rounds.
+
+  Panels: the data; the run (lack of fit per round against the level of the
+  SVD, the residual as a map, or the model as matrices); the resolved
+  profiles and spectra against the true ones. A component takes the colour
+  of the true species its spectrum is closest to (highest summed cosine).
+
+  Sources: Tauler, Chemom. Intell. Lab. Syst. 1995 (constraints and stop
+  criterion); Bro & Sidiropoulos, J. Chemom. 1998 (unimodality); de Juan et
+  al., Chemom. Intell. Lab. Syst. 2000 (kinetic model inside the loop);
+  Passos et al., Ch. 29 of the Springer Handbook of Advanced Catalyst
+  Characterization (lack of fit). The data (../../rank/mixture.js) and their
+  controls (../../rank/common.js) are those of the Rank pages. All numbers
+  are illustrative.
+
+  URL parameters: ?case=<id> picks the case, ?data=<…> carries the data from
+  a Rank page and ?n=<1 to 4> its number of components, ?present=1 (or 1.25
+  to 2) opens the presentation view.
+
+  Author: Julius Sommer, 2026-12-04.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCR-ALS Cases: Constraints, Components and What Goes Wrong</title>
+<link rel="stylesheet" href="../../../../assets/site.css">
+</head>
+<body>
+<main class="page-wb">
+  <div class="workbench" id="workbench">
+    <aside class="wb-side wb-left" id="left" aria-label="Settings">
+      <div class="side-open">
+        <section class="sgroup" data-g="case" id="caseSelect">
+          <div class="sg-head">
+            <button type="button" class="sg-toggle" aria-expanded="true" title="The case: a stored set of values for every setting below. Click to fold"><span class="sg-name">case</span><span class="sg-sum"></span></button>
+            <span class="changed-mark" title="A setting differs from the case">changed</span>
+            <button type="button" class="side-toggle" id="leftToggle" title="Collapse the settings to quick switches">◀</button>
+          </div>
+          <div class="sg-body">
+            <div class="case-select">
+              <button type="button" id="caseBtn" aria-haspopup="listbox" aria-expanded="false"></button>
+              <ul id="caseMenu" role="listbox" aria-label="Case" hidden></ul>
+            </div>
+            <button class="btn" id="resetCase" type="button" disabled>reset to the case</button>
+          </div>
+        </section>
+
+        <section class="sgroup" data-g="run">
+          <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="How many components to look for, what the run starts from, which solver it uses and when it stops. Click to fold"><span class="sg-name">run</span><span class="sg-sum"></span></button></div>
+          <div class="sg-body">
+            <div class="ctl"><span>components <i>N</i></span>
+              <span class="seg" id="nSeg"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button></span></div>
+            <div class="ctl"><span>initial guess of the spectra</span>
+              <span class="seg" id="initSeg"><button type="button" data-v="data" title="measured spectra, picked to be as different from each other as possible">data</button><button type="button" data-v="efa" title="evolving factor analysis: the spectra that fit its profiles best">EFA</button><button type="button" data-v="svd" title="the first N loadings of the SVD: the best fit, but not spectra">SVD</button><button type="button" data-v="random" title="random numbers between 0 and 1">random</button></span></div>
+            <div class="check-row"><button class="btn" id="reguess" type="button" title="Other random numbers for the initial guess">new random guess</button></div>
+            <label class="ctl"><span>solver</span><select id="solver"></select></label>
+            <div class="ctl vctl" data-k="lambda"></div>
+            <div class="ctl vctl" data-k="tol"></div>
+            <div class="ctl vctl" data-k="maxit"></div>
+          </div>
+        </section>
+
+        <section class="sgroup" data-g="constraints">
+          <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="What the answer has to obey, applied in every round. Click to fold"><span class="sg-name">constraints</span><span class="sg-sum"></span></button></div>
+          <div class="sg-body">
+            <div class="ctl"><span>non-negative <b>C</b></span>
+              <span class="seg" id="nnC"><button type="button" data-v="0">off</button><button type="button" data-v="1" title="no concentration below zero">on</button></span></div>
+            <div class="ctl"><span>non-negative <b>S</b></span>
+              <span class="seg" id="nnS"><button type="button" data-v="0">off</button><button type="button" data-v="1" title="no spectrum below zero">on</button></span></div>
+            <div class="ctl"><span>spectra scaled to max 1</span>
+              <span class="seg" id="norm"><button type="button" data-v="0" title="the scale is left where the solver puts it">off</button><button type="button" data-v="1" title="each spectrum divided by its maximum, its profile multiplied by it">on</button></span></div>
+            <div class="ctl"><span>closure</span>
+              <span class="seg" id="closure"><button type="button" data-v="0">off</button><button type="button" data-v="1" title="the concentrations of every spectrum add up to 1">on</button></span></div>
+            <div class="ctl"><span>one maximum per profile</span>
+              <span class="seg" id="unimodal"><button type="button" data-v="0">off</button><button type="button" data-v="1" title="unimodality: each profile rises once and falls once">on</button></span></div>
+            <div class="ctl"><span>windows from EFA</span>
+              <span class="seg" id="windows"><button type="button" data-v="0">off</button><button type="button" data-v="1" title="zero concentration outside the EFA window of a species">on</button></span></div>
+            <div class="ctl"><span>kinetic model</span>
+              <span class="seg" id="hard"><button type="button" data-v="0">off</button><button type="button" data-v="1" title="consecutive first-order steps, rate constants fitted in every round">on</button></span></div>
+            <div class="ctl"><span>known spectrum of</span>
+              <span class="seg" id="knownSeg"></span></div>
+          </div>
+        </section>
+
+        <section class="sgroup" data-g="species">
+          <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Four species slots, each one band (or one edge), and where each comes from: there at the start, formed from a species above it at its own rate, a ramp, or the profile of another. Click to fold"><span class="sg-name">species</span><span class="sg-sum"></span></button></div>
+          <div class="sg-body">
+            <div id="species"></div>
+          </div>
+        </section>
+
+        <section class="sgroup closed" data-g="measurement">
+          <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="false" title="The spectral axis, the number of spectra and what a measurement adds: noise and a drifting baseline. Click to fold"><span class="sg-name">measurement</span><span class="sg-sum"></span></button></div>
+          <div class="sg-body">
+            <label class="ctl"><span>spectral axis</span><select id="axis"></select></label>
+            <div class="ctl vctl" data-k="q"></div>
+            <div class="ctl vctl" data-k="noise"></div>
+            <div class="ctl vctl" data-k="drift"></div>
+            <div class="check-row"><button class="btn" id="reseed" type="button">new noise</button></div>
+          </div>
+        </section>
+      </div>
+      <div class="rail" id="rail" aria-label="Quick switches"></div>
+    </aside>
+
+    <div class="wb-main" id="wbMain">
+      <div class="wb-stage" id="stage">
+        <div class="wb-head">
+          <p class="crumbs"><a href="../index.html">MCR-ALS</a> · Cases</p>
+          <h1>Cases: Constraints, Components and What Goes Wrong</h1>
+          <p class="lead">The method run to its stop, with every choice of an analysis on a control. Thirteen cases: what a wrong number of components looks like, what each constraint buys, and when a good fit hides a wrong answer.</p>
+        </div>
+        <div class="wb-center">
+          <section class="panel">
+            <div class="title-row"><h3>1 · Data Matrix</h3><span class="seg view-seg" id="view1"><button type="button" data-v="spectra">spectra</button><button type="button" data-v="map">map</button><button type="button" data-v="truth">species</button></span></div>
+            <p class="sub" id="subData"></p>
+            <canvas id="cData"></canvas>
+            <div class="legend" id="legData"></div>
+          </section>
+          <section class="panel">
+            <div class="title-row"><h3>2 · The Run</h3><span class="seg view-seg" id="view2"><button type="button" data-v="fit" title="the lack of fit after every round">fit</button><button type="button" data-v="residual" title="what the model leaves over, as a map">residual</button><button type="button" data-v="matrices" title="the model as matrices">matrices</button></span></div>
+            <p class="sub" id="subRun"></p>
+            <canvas id="cRun"></canvas>
+            <div class="legend" id="legRun"></div>
+          </section>
+          <section class="panel">
+            <div class="title-row"><h3>3 · Concentrations</h3></div>
+            <p class="sub" id="subC"></p>
+            <canvas id="cC"></canvas>
+            <div class="legend" id="legC"></div>
+          </section>
+          <section class="panel">
+            <div class="title-row"><h3>4 · Spectra</h3></div>
+            <p class="sub" id="subS"></p>
+            <canvas id="cS"></canvas>
+            <div class="legend" id="legS"></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="wb-below" id="below">
+        <section class="explain">
+          <article id="general"></article>
+          <article id="equations"></article>
+        </section>
+        <section class="refs-section">
+          <h2>References</h2>
+          <ol class="refs" id="refs"></ol>
+          <p class="note">All numbers on this page are illustrative: simulated spectra and first-order kinetics, not a measurement.</p>
+        </section>
+      </div>
+    </div>
+
+    <aside class="wb-side wb-right" id="right" aria-label="Values">
+      <div class="side-head">
+        <span class="side-title">values</span>
+        <button type="button" class="side-toggle" id="rightToggle" title="Hide the values">▶</button>
+      </div>
+      <div class="readout-wrap"><table class="readout side" id="readout"></table></div>
+      <p class="side-note" id="sideNote"></p>
+    </aside>
+    <button type="button" class="right-tab" id="rightOpen" title="Show the values" hidden>◀ values</button>
+  </div>
+
+  <div id="caseTexts" hidden></div>
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+</main>
+<script type="module" src="cases.js"></script>
+</body>
+</html>

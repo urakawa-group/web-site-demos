@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!--
-  MCR-ALS · ALS Step: alternating least squares one sub-step at a time, on
+  MCR-ALS · Solving: four solvers one sub-step at a time (alternating least
+  squares with negatives set to zero or with non-negative least squares,
+  projected gradient, and ALS with a minimum-volume term; ../als.js), on
   X ≈ C Sᵀ. From an initial guess of the spectra (measured spectra picked to
   be as different as possible; the spectra that fit the profiles of evolving
   factor analysis, ../../rank/efa-core.js; the first loadings of the SVD; or
@@ -22,7 +24,10 @@
   component takes the colour of the true species its final spectrum is
   closest to (highest summed cosine).
 
-  Sources: de Juan et al., Anal. Methods 2014; Passos et al., Ch. 29 of the
+  Sources: Tauler, Chemom. Intell. Lab. Syst. 1995 (the alternating
+  least-squares optimisation under constraints); Bro & de Jong, J. Chemom.
+  1997 (non-negative least squares against setting to zero); de Juan et
+  al., Anal. Methods 2014; Passos et al., Ch. 29 of the
   Springer Handbook of Advanced Catalyst Characterization (lack of fit).
   The data (../../rank/mixture.js) and their controls (../../rank/common.js)
   are those of the Rank pages. All numbers are illustrative.
@@ -36,7 +41,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MCR-ALS Step by Step: Alternating Least Squares</title>
+<title>MCR-ALS Solving, Step by Step</title>
 <link rel="stylesheet" href="../../../../assets/site.css">
 </head>
 <body>
@@ -59,6 +64,15 @@
           </div>
         </section>
 
+        <section class="sgroup" data-g="solver">
+          <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The method that updates and constrains C and S. Two are alternating least squares, one takes gradient steps, one adds a preference for a small volume. Click to fold"><span class="sg-name">solver</span><span class="sg-sum"></span></button></div>
+          <div class="sg-body">
+            <label class="ctl"><span>method</span><select id="solver"></select></label>
+            <p class="side-note" id="solverNote"></p>
+            <div class="ctl vctl" data-k="lambda"></div>
+          </div>
+        </section>
+
         <section class="sgroup" data-g="run">
           <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Where in the run the page stands: step 0 is the initial guess, then four steps per round. Click to fold"><span class="sg-name">run</span><span class="sg-sum"></span></button></div>
           <div class="sg-body">
@@ -71,6 +85,8 @@
               <button class="btn" id="stPlay" type="button" title="Play the run, a step at a time">play</button>
             </div>
             <div class="ctl vctl" data-k="step"></div>
+            <div class="ctl"><span>tempo of play</span>
+              <span class="seg" id="tempoSeg"><button type="button" data-v="slow" title="a step every 1.5 s: time to read what each one does">slow</button><button type="button" data-v="normal" title="about three steps a second">normal</button><button type="button" data-v="fast" title="a whole round at a time, eight rounds a second">fast</button></span></div>
           </div>
         </section>
 
@@ -92,8 +108,6 @@
               <span class="seg" id="nnC"><button type="button" data-v="0" title="sub-step 2 changes nothing">off</button><button type="button" data-v="1" title="no concentration below zero">on</button></span></div>
             <div class="ctl"><span>non-negative <b>S</b></span>
               <span class="seg" id="nnS"><button type="button" data-v="0" title="sub-step 4 leaves negative values">off</button><button type="button" data-v="1" title="no spectrum below zero">on</button></span></div>
-            <div class="ctl"><span>negative values are</span>
-              <span class="seg" id="howSeg"><button type="button" data-v="nnls" title="non-negative least squares: the best fit that has no negative value">solved again</button><button type="button" data-v="clip" title="the unconstrained values, with the negative ones set to zero">set to zero</button></span></div>
             <div class="ctl"><span>spectra scaled to max 1</span>
               <span class="seg" id="norm"><button type="button" data-v="0" title="the scale is left where least squares puts it">off</button><button type="button" data-v="1" title="each spectrum divided by its maximum, its profile multiplied by it">on</button></span></div>
           </div>
@@ -123,9 +137,9 @@
     <div class="wb-main" id="wbMain">
       <div class="wb-stage" id="stage">
         <div class="wb-head">
-          <p class="crumbs"><a href="../index.html">MCR-ALS</a> · ALS Step</p>
-          <h1>ALS Step by Step: Guess, Solve, Constrain, Repeat</h1>
-          <p class="lead">Alternating least squares, one sub-step at a time: concentrations from the spectra, constrain them, spectra from the concentrations, constrain them. Press ▶ and watch a guess turn into profiles and spectra.</p>
+          <p class="crumbs"><a href="../index.html">MCR-ALS</a> · Solving</p>
+          <h1>Solving Step by Step: Guess, Update, Constrain, Repeat</h1>
+          <p class="lead">Four ways to solve for profiles and spectra, one step at a time: update the concentrations, constrain them, update the spectra, constrain them. Choose a solver, press ▶ and watch a guess turn into an answer.</p>
         </div>
         <div class="wb-center">
           <section class="panel">
