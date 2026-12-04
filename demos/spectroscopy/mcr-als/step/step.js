@@ -30,7 +30,8 @@ const SOURCES = { ...COMMON_SOURCES };
 /* ---------------------------------------------------------------------------
    Settings: the data (rank/common.js) plus
      n      number of components
-     init   the initial guess of the spectra: 'data' | 'random'
+     init   the initial guess of the spectra: 'data' | 'efa' | 'svd' | 'random'
+            (EFA uses the noise of the data and a threshold of 2 × its level, as the EFA page does)
      how    how non-negativity is enforced: 'nnls' | 'clip'
      nnC    concentrations must not be negative
      nnS    spectra must not be negative
@@ -79,7 +80,7 @@ const CASES = [
   {
     id: 'guess', title: 'Another Initial Guess', s: cs({ init: 'data', noise: 0.004, step: NSTEP }, { A: { c: 1600, w: 120 }, B: { c: 1600, w: 40, k: 0.01 }, ...NO_C }),
     text: `<p>A narrow band inside a broad one, and a reaction that stops halfway: the case of the Ambiguity page where a whole area of answers fits. The run is shown at its end, started from spectra taken from the data.</p>
-      <p>Now switch the initial guess to random; the page stays at the last step. The lack of fit is nearly the same, the profiles and spectra are not. Both runs did their job. Alternating least squares finds an answer that fits and obeys the constraints, not the answer, when there is more than one.</p>`,
+      <p>Now switch the initial guess to random or to the SVD; the page stays at the last step. The lack of fit is nearly the same, the profiles and spectra are not. Every run did its job. Alternating least squares finds an answer that fits and obeys the constraints, not the answer, when there is more than one.</p>`,
   },
 ];
 
@@ -136,7 +137,7 @@ const CUT = C['data-highlight'], ACT = C.accent, NEG = rgba(C['map-neg'], 0.55),
 function compute() {
   const st = state.s, B = build(st, state.seed), n = clamp(st.n, 1, NMAX);
   const s = svd(B.X).s, tot = s.reduce((a, x) => a + x * x, 0);
-  const tr = run(B.X, { n, init: st.init, seed: state.gseed, nnC: st.nnC, nnS: st.nnS, how: st.how, norm: st.norm, iters: ITERS });
+  const tr = run(B.X, { n, init: st.init, seed: state.gseed, noise: st.noise, thr: 2, nnC: st.nnC, nnS: st.nnS, how: st.how, norm: st.norm, iters: ITERS });
   // the truth in the page's scale: spectra at a maximum of 1, profiles times the height the spectra had
   const truth = st.species.filter(sp => sp.on).map(sp => {
     const mx = Math.max(...B.pure[sp.key]) || 1;
@@ -165,9 +166,15 @@ const compName = i => (D.of[i] ? D.of[i].sp.key : `${i + 1}`);
 function explain() {
   const st = state.s, c = cur(), N = D.n, again = st.how === 'clip' ? 'The negative values are set to zero and the rest is left as it was.' : 'Where a value came out negative, the small fit of step {n} is done again with no negative weight allowed.';
   const lof = c.lof == null ? '' : ` <b>Lack of fit now: ${fmtPct(c.lof)} %.</b>`;
-  if (c.kind === 'init') return (st.init === 'data'
-    ? `The run needs something to start from: a guess of the pure spectra. Here it is ${N === 1 ? 'the largest measured spectrum' : `${N} measured spectra, picked to be as different from each other as possible`}.`
-    : 'The run needs something to start from: a guess of the pure spectra. Here it is random numbers between 0 and 1.') + ' There are no concentrations yet. Press ▶.';
+  if (c.kind === 'init') {
+    const fromData = `${N === 1 ? 'the largest measured spectrum' : `${N} measured spectra, picked to be as different from each other as possible`}`;
+    const what = c.fallback ? `Evolving factor analysis found no window for every species in these data, so there are no profiles to start from; the guess is ${fromData} instead.`
+      : st.init === 'data' ? `Here it is ${fromData}.`
+        : st.init === 'efa' ? 'Evolving factor analysis gives a window in time for each species and from the windows a first profile; the guess is the spectra that fit those profiles best.'
+          : st.init === 'svd' ? `Here it is the first ${N === 1 ? 'loading' : `${N} loadings`} of the SVD. They rebuild the data as well as ${N === 1 ? 'one component' : `${N} components`} can, but they are not spectra: they are at right angles to each other and go below zero.`
+            : 'Here it is random numbers between 0 and 1.';
+    return `The run needs something to start from: a guess of the pure spectra. ${what} There are no concentrations yet. Press ▶.`;
+  }
   if (c.kind === 'lsC') return `The spectra in panel 4 are held. Every measured spectrum is fitted as a sum of them, and the ${N === 1 ? 'weight it needs is its concentration' : `${N} weights it needs are its concentrations`}. All spectra together give the profiles in panel 3. Panel 2 shows the fit of spectrum <i>k</i>.${lof}`;
   if (c.kind === 'lsS') return `Now the profiles in panel 3 are held. At every wavenumber, the trace of the signal in time is fitted as a sum of the profiles, and the weights are the pure spectra at that wavenumber. All wavenumbers together give the spectra in panel 4.${lof}`;
   if (c.kind === 'conC') return (!st.nnC ? 'A concentration cannot be negative, but this constraint is switched off: nothing changes.' : c.changed ? `A concentration cannot be negative. ${again.replace('{n}', '1')}` : 'A concentration cannot be negative. None came out negative this time, so nothing changes.') + lof;
@@ -334,7 +341,7 @@ const onOff = v => (v ? 'on' : 'off');
 const sums = foldingGroups(() => ({
   case: `${state.idx + 1} · ${CASES[state.idx].title}`,
   run: `step ${stepIdx()} of ${NSTEP}`,
-  als: `<i>N</i> = ${state.s.n} · ${state.s.init === 'data' ? 'from the data' : 'random'}`,
+  als: `<i>N</i> = ${state.s.n} · guess: ${{ data: 'data', efa: 'EFA', svd: 'SVD', random: 'random' }[state.s.init]}`,
   constraints: `<b>C</b> ${onOff(state.s.nnC)} · <b>S</b> ${onOff(state.s.nnS)} · ${state.s.how === 'clip' ? 'set to zero' : 'NNLS'} · scale ${onOff(state.s.norm)}`,
   ...data.summaries(),
 }));
@@ -470,8 +477,12 @@ compute(); limits();
 controls.fill(document);
 const wanted = new URLSearchParams(location.search).get('case');
 const start = CASES.findIndex(c => c.id === wanted);
+/* data carried from a Rank page open on the three-species input (a guess from the data, no stored step), with the number of components chosen there */
+const carried = carriedData(), nCarried = parseInt(new URLSearchParams(location.search).get('n'), 10);
+if (carried) carried.n = clamp(nCarried >= 1 ? nCarried : (carried.species ?? []).filter(sp => sp.on).length || 1, 1, NMAX);   // no number given: one component per species switched on
+const CARRIED_CASE = CASES.findIndex(c => c.id === 'three');
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
   fitWorkbench();
-  selectCase(start < 0 ? state.idx : start, false, carriedData());
+  selectCase(start >= 0 ? start : carried ? CARRIED_CASE : state.idx, false, carried);
   renderCitations([$('general'), $('equations'), $('caseTexts')], $('refs'), SOURCES);
 });

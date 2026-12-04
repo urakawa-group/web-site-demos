@@ -18,6 +18,8 @@
  * A constraint that is switched off leaves its sub-step in place and
  * changes nothing in it.
  */
+import { svd } from '../../../assets/linalg.js';
+import { efa } from '../rank/efa-core.js';
 
 /** A seeded uniform generator on [0, 1). */
 function uniform(seed) {
@@ -122,14 +124,31 @@ export function lackOfFit(X, C, S) {
  *             as possible: the largest one first, then each time the one
  *             with the most left after what the chosen ones explain is
  *             taken away. Returns the measured spectra themselves.
+ *   'efa'     the spectra that fit the profiles of evolving factor analysis
+ *             best (one unconstrained least-squares step from them). EFA
+ *             needs the noise level and a threshold (rank/efa-core.js). If a
+ *             species gets no window (no noise: nothing ever leaves), there
+ *             is no profile to start from and the guess falls back to
+ *             'data', with fallback: true.
+ *   'svd'     the first n loadings of the SVD: they span the data best and
+ *             are not spectra (orthogonal, with negative parts)
  *   'random'  n spectra of random numbers between 0 and 1
- * Returns { S, rows } (rows: the spectra picked, for 'data').
+ * Returns { S, rows, fallback } (rows: the spectra picked, for 'data').
  */
-export function initialGuess(X, n, kind, seed = 1) {
+export function initialGuess(X, n, kind, { seed = 1, noise = 0, thr = 2 } = {}) {
   const m = X[0].length;
   if (kind === 'random') {
     const u = uniform(seed);
-    return { S: Array.from({ length: n }, () => Array.from({ length: m }, u)), rows: [] };
+    return { S: Array.from({ length: n }, () => Array.from({ length: m }, u)), rows: [], fallback: false };
+  }
+  if (kind === 'svd') {
+    const r = svd(X);
+    return { S: Array.from({ length: n }, (_, i) => (r.v[i] ? Array.from(r.v[i]) : new Array(m).fill(0))), rows: [], fallback: false };
+  }
+  if (kind === 'efa') {
+    const e = efa(X, { n, thr, noise });
+    if (e.n === n && e.profiles.every(p => p)) return { S: lsS(X, e.profiles), rows: [], fallback: false };
+    return { ...initialGuess(X, n, 'data'), fallback: true };
   }
   const res = X.map(r => Array.from(r)), rows = [];
   for (let k = 0; k < n; k++) {
@@ -139,7 +158,7 @@ export function initialGuess(X, n, kind, seed = 1) {
     const d = res[best].slice(), dd = dot(d, d) || 1;
     for (const r of res) { const f = dot(r, d) / dd; for (let j = 0; j < m; j++) r[j] -= f * d[j]; }
   }
-  return { S: rows.map(i => Array.from(X[i])), rows };
+  return { S: rows.map(i => Array.from(X[i])), rows, fallback: false };
 }
 
 export const SUBSTEPS = ['lsC', 'conC', 'lsS', 'conS'];
@@ -148,13 +167,14 @@ export const SUBSTEPS = ['lsC', 'conC', 'lsS', 'conS'];
  * The whole run: the state after the initial guess and after every
  * sub-step of `iters` iterations. A state is
  *   { kind: 'init' | 'lsC' | 'conC' | 'lsS' | 'conS', it, C, S, lof, changed }
+ * S0, if given, is used as the initial guess instead of `init`.
  * (it: the iteration, from 1; C and lof are null at the initial guess;
  * changed: whether a constraint sub-step altered anything).
  */
-export function run(X, { n, init, seed, nnC, nnS, how = 'nnls', norm, iters }) {
-  const g = initialGuess(X, n, init, seed);
+export function run(X, { n, init, seed, noise = 0, thr = 2, nnC, nnS, how = 'nnls', norm, iters, S0 = null }) {
+  const g = S0 ? { S: S0, rows: [], fallback: false } : initialGuess(X, n, init, { seed, noise, thr });
   let S = g.S, C = null;
-  const out = [{ kind: 'init', it: 0, C: null, S, lof: null, changed: false, rows: g.rows }];
+  const out = [{ kind: 'init', it: 0, C: null, S, lof: null, changed: false, rows: g.rows, fallback: g.fallback }];
   const push = (kind, it, changed = false) => out.push({ kind, it, C, S, lof: lackOfFit(X, C, S), changed });
   for (let it = 1; it <= iters; it++) {
     C = lsC(X, S); push('lsC', it);

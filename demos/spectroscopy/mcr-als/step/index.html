@@ -2,8 +2,9 @@
 <!--
   MCR-ALS · ALS Step: alternating least squares one sub-step at a time, on
   X ≈ C Sᵀ. From an initial guess of the spectra (measured spectra picked to
-  be as different as possible, or random numbers), every round is four
-  sub-steps:
+  be as different as possible; the spectra that fit the profiles of evolving
+  factor analysis, ../../rank/efa-core.js; the first loadings of the SVD; or
+  random numbers), every round is four sub-steps:
 
     1  C = X S (SᵀS)⁻¹        concentrations from the spectra
     2  constrain C            negative values: solved again with none allowed
@@ -27,7 +28,7 @@
   are those of the Rank pages. All numbers are illustrative.
 
   URL parameters: ?case=<id> picks the input, ?data=<…> carries the data from
-  a Rank page, ?present=1 (or 1.25 to 2) opens the presentation view.
+  a Rank page and ?n=<1 to 4> its number of components, ?present=1 (or 1.25 to 2) opens the presentation view.
 
   Author: Julius Sommer, 2026-12-04.
 -->
@@ -79,7 +80,7 @@
             <div class="ctl"><span>components <i>N</i></span>
               <span class="seg" id="nSeg"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button></span></div>
             <div class="ctl"><span>initial guess of the spectra</span>
-              <span class="seg" id="initSeg"><button type="button" data-v="data" title="measured spectra, picked to be as different from each other as possible">from the data</button><button type="button" data-v="random" title="random numbers between 0 and 1">random</button></span></div>
+              <span class="seg" id="initSeg"><button type="button" data-v="data" title="measured spectra, picked to be as different from each other as possible">data</button><button type="button" data-v="efa" title="evolving factor analysis: the spectra that fit its profiles best">EFA</button><button type="button" data-v="svd" title="the first N loadings of the SVD: the best fit, but not spectra">SVD</button><button type="button" data-v="random" title="random numbers between 0 and 1">random</button></span></div>
             <div class="check-row"><button class="btn" id="reguess" type="button" title="Other random numbers for the initial guess">new random guess</button></div>
           </div>
         </section>

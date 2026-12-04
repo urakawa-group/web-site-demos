@@ -9,7 +9,8 @@ import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { plot, ticks } from '../../../../assets/plot.js';
 import { renderCitations } from '../../../../assets/cite.js';
-import { svd, gram, symEig, symEigValues } from '../../../../assets/linalg.js';
+import { symEigValues } from '../../../../assets/linalg.js';
+import { efa } from '../efa-core.js';
 import {
   fitWorkbench, initWorkbench, valueControls, foldingGroups, caseSelector, tooltip,
   setSeg, rail, grip, dragRuler, localIn, clamp, reserveLegends,
@@ -135,33 +136,13 @@ const GENERAL = `<h2>What This Page Shows</h2>
 const state = { idx: 0, s: null, seed: 1 };
 let S = null, LIM = null;
 function compute() {
-  const st = state.s, B = build(st, state.seed), X = B.X, q = X.length, G = gram(X);
+  const st = state.s, B = build(st, state.seed), X = B.X, q = X.length;
+  // forward and backward, the windows and the profiles: efa-core.js, shared with the MCR-ALS pages
+  const { G, r, fwd, bwd, lvF, lvB, n, nf, nb, present, profiles } = efa(X, { n: st.n, thr: st.thr, noise: st.noise, ne: NE });
   const sub = (a, b) => G.slice(a, b).map(row => row.slice(a, b));
   const top = vals => vals.slice(0, NE).map(v => Math.sqrt(Math.max(v, 0)));
-  const fwd = [], bwd = [];
-  for (let k = 1; k <= q; k++) fwd.push(top(symEigValues(sub(0, k))));
-  for (let k = 0; k < q; k++) bwd.push(top(symEigValues(sub(k, q))));
-  const w = Math.min(st.win, q);
+  const w = Math.min(st.win, q), s1 = r.s[0];
   const fsmw = Array.from({ length: q }, (_, k) => (k >= w - 1 ? top(symEigValues(sub(k - w + 1, k + 1))) : null));
-  const r = svd(X), s1 = r.s[0];
-  const lvF = k => (st.noise > 0 ? st.noise * (Math.sqrt(k + 1) + Math.sqrt(M)) : 1e-6 * s1);   // part of k + 1 spectra
-  const lvB = k => (st.noise > 0 ? st.noise * (Math.sqrt(q - k) + Math.sqrt(M)) : 1e-6 * s1);   // part from spectrum k to the end
-  const n = Math.min(st.n, NE);
-  const nf = fwd.map((v, k) => Math.min(n, v.filter(x => x > st.thr * lvF(k)).length));
-  const nb = bwd.map((v, k) => Math.min(n, v.filter(x => x > st.thr * lvB(k)).length));
-  const present = Array.from({ length: n }, (_, j) => Array.from({ length: q }, (_, k) => j < nf[k] && j >= n - nb[k]));
-  // profiles: C = U_n R, each r_j the smallest right singular vector of U_n outside the window
-  const Un = Array.from({ length: q }, (_, i) => Array.from({ length: n }, (_, c) => r.u[c][i]));
-  const profiles = present.map(pres => {
-    const out = Un.filter((_, i) => !pres[i]);
-    if (!out.length || out.length < 1) return null;
-    const G2 = Array.from({ length: n }, (_, a) => Array.from({ length: n }, (_, b) => out.reduce((s, row) => s + row[a] * row[b], 0)));
-    const { vectors } = symEig(G2), rj = vectors[n - 1];
-    let c = Un.map(row => row.reduce((s, x, a) => s + x * rj[a], 0));
-    if (c.reduce((a, b) => a + b, 0) < 0) c = c.map(x => -x);
-    const mx = Math.max(...c.map(Math.abs)) || 1;
-    return c.map(x => x / mx);
-  });
   // the true species in order of appearance, for colours and the comparison
   const onSp = st.species.filter(sp => sp.on);
   const first = sp => { const p = B.prof[sp.key], mx = Math.max(...p) || 1; return p.findIndex(x => x > 0.05 * mx); };
