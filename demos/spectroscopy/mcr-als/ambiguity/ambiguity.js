@@ -38,9 +38,12 @@ const SOURCES = {
      nnS    spectra must not be negative
      tol    a curve may go below zero by tol × its maximum
      view1  'spectra' | 'map' | 'truth';  view2 'plane' | 'blocks' | 'numbers'
-   The page mixes the first two species that are switched on.
+   The page has two species slots, A and B: T is 2 × 2, and its two free
+   elements are the plane of panel 2. Data carried over from a Rank page keep
+   their first two slots.
    --------------------------------------------------------------------------- */
-const base = { ...caseOf(clone(DATA_BASE), {}, { C: { on: false, k: 0 } }), a: 0, b: 0, d: 1, nnC: true, nnS: true, tol: 0, view1: 'spectra', view2: 'plane' };
+const TWO = data => (data.species ? { ...data, species: data.species.slice(0, 2) } : data);
+const base = { ...TWO(clone(DATA_BASE)), a: 0, b: 0, d: 1, nnC: true, nnS: true, tol: 0, view1: 'spectra', view2: 'plane' };
 const DISPLAY_ONLY = ['view1', 'view2'];
 const cs = (o, f) => caseOf(base, o, f);
 const INSIDE = { A: { c: 1600, w: 120 }, B: { c: 1600, w: 40 } };
@@ -123,7 +126,7 @@ const GENERAL = `<h2>What This Page Shows</h2>
   <p>Panel 1 is the data, which never change. Panel 2 is the mixing: the plane of <i>a</i> and <i>b</i>, with the truth at the centre and in green the area where no profile and no spectrum is negative; or the same as a matrix operation. Panels 3 and 4 are the mixed profiles and spectra (solid) over the true ones (dashed), with the band each can lie in while the constraints hold [@lawton]. Where a curve goes below zero it is filled blue.</p>
   <p>The limits are found on the true, noise-free curves, which a measurement does not have: it is what this page can show and a lab cannot. A real analysis only knows that it sits somewhere in the green area.</p>
   <h2>Using the Plots</h2>
-  <p>Drag the green point in panel 2, or one of its two lines to move <i>a</i> or <i>b</i> alone; a double-click moves the point there. Switch the constraints on the left and watch the area. Every setting is on the left and stays there; a case only sets values, hover it for what it shows.</p>`;
+  <p>Drag the green point in panel 2, or one of its two lines to move <i>a</i> or <i>b</i> alone; a double-click moves the point there, and a click on the ring at the centre puts it back on the truth. Switch the constraints on the left and watch the area. Every setting is on the left and stays there; a case only sets values, hover it for what it shows.</p>`;
 
 /* ---------------------------------------------------------------------------
    Engine
@@ -133,14 +136,14 @@ let D = null, R = null, LIM = null;
 const rgba = (hex, al) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',')},${al})`;
 const CUT = C['data-highlight'], REGION = rgba(CUT, 0.22), NEG = rgba(C['map-neg'], 0.55), TRUE = C['ink-500'], BAND = rgba(C['ink-700'], 0.16);
 
-/** The data: X, its two-component floor, and the first two species that are on. */
+/** The data: X, its two-component floor, and the two species. */
 function compute() {
   const st = state.s, B = build(st, state.seed), on = st.species.filter(sp => sp.on);
   const s = svd(B.X).s, tot = s.reduce((a, x) => a + x * x, 0);
   D = {
-    B, pair: on.slice(0, 2), extra: Math.max(0, on.length - 2),
+    B, pair: on,
     pca2: tot > 0 ? 100 * Math.sqrt(s.slice(2).reduce((a, x) => a + x * x, 0) / tot) : 0,
-    truth: on.length >= 2 ? { cA: B.prof[on[0].key], cB: B.prof[on[1].key], sA: B.pure[on[0].key], sB: B.pure[on[1].key] } : null,
+    truth: on.length === 2 ? { cA: B.prof[on[0].key], cB: B.prof[on[1].key], sA: B.pure[on[0].key], sB: B.pure[on[1].key] } : null,
   };
 }
 /** The mixing: limits of a and b, the mixed curves, their bands and the fit. */
@@ -190,7 +193,7 @@ function message(cv, text) {
   p.text(text, 0.5, 0.5, C['ink-500']);
   p.axes();
 }
-const NEED_TWO = 'switch two species on';
+const NEED_TWO = 'switch both species on';
 
 let PP = null;
 const planeLegend = () => [['nothing negative', REGION, 'bar'], ['limit from <b>C</b>', TRUE, ''], ['limit from <b>S</b>', TRUE, 'dashed'], ['the truth', C['ink-900'], 'ring'], ['<b>T</b>', CUT, 'dot']];
@@ -296,13 +299,13 @@ function drawS() {
   drawCurves($('cS'), { x: xRangeOf(st), y: LIM.s, xlabel: ax.label, ylabel: 'pure spectrum / –', xticks: ax.ticks, yticks: ticks(LIM.s[0], LIM.s[1], 4) }, D.B.grid, [
     { cur: R.cur.sA, tru: t.sA, band: R.band.sA, color: COLOR[A] }, { cur: R.cur.sB, tru: t.sB, band: R.band.sB, color: COLOR[B] },
   ]);
-  $('subS').innerHTML = `<i>s</i><sub>${A}</sub>′ = (<i>s</i><sub>${A}</sub> − <i>a</i> <i>s</i><sub>${B}</sub>) / (<i>d</i> det <b>T</b>), &ensp; <i>s</i><sub>${B}</sub>′ = (<i>s</i><sub>${B}</sub> − <i>b</i> <i>s</i><sub>${A}</sub>) / det <b>T</b>.`;
+  $('subS').innerHTML = `<i>s</i><sub>${A}</sub>′ = ${frac(`<i>s</i><sub>${A}</sub> − <i>a</i> <i>s</i><sub>${B}</sub>`, '<i>d</i> det <b>T</b>')}, &ensp; <i>s</i><sub>${B}</sub>′ = ${frac(`<i>s</i><sub>${B}</sub> − <i>b</i> <i>s</i><sub>${A}</sub>`, 'det <b>T</b>')}.`;
   legend($('legS'), curveLegend());
 }
 
 function drawTable() {
   const st = state.s;
-  if (!R) { $('readout').innerHTML = ''; $('sideNote').textContent = 'This page mixes two species: switch two on.'; return; }
+  if (!R) { $('readout').innerHTML = ''; $('sideNote').textContent = 'There is nothing to mix with one species: switch both on.'; return; }
   const A = keyA(), B = keyB(), pc = v => (Number.isFinite(v) ? (100 * v).toFixed(1) : 'all'), f3 = v => v.toFixed(3);
   const by = { C: 'C', S: 'S', '': 'edge' };
   const rng = r => `${f3(r.lo)} … ${f3(r.hi)}`, who = r => `${by[r.loBy]} · ${by[r.hiBy]}`;
@@ -319,7 +322,7 @@ function drawTable() {
     <tr><td>det <b>T</b></td><td>${R.cur.det.toFixed(3)}</td><td></td></tr>
     <tr><th></th><th>mixed</th><th>SVD, 2</th></tr>
     <tr><td>LoF / %</td><td>${fmtPct(R.lof)}</td><td>${fmtPct(D.pca2)}</td></tr>`;
-  $('sideNote').innerHTML = `"&lt; 0" is how far a curve goes below zero, in % of its own maximum. "allowed" is where neither profile nor spectrum does so by more than the tolerance; "set by" names what gives the lower and the upper limit, <b>C</b>, <b>S</b> or the edge of the slider. "SVD, 2" is the lack of fit of the first two components, the least two components can leave.${D.extra ? ' More than two species are on: the page mixes the first two, and the lack of fit shows what the others add.' : ''}`;
+  $('sideNote').innerHTML = `"&lt; 0" is how far a curve goes below zero, in % of its own maximum. "allowed" is where neither profile nor spectrum does so by more than the tolerance; "set by" names what gives the lower and the upper limit, <b>C</b>, <b>S</b> or the edge of the slider. "SVD, 2" is the lack of fit of the first two components, the least two components can leave.`;
 }
 
 function draw() {
@@ -374,7 +377,7 @@ segClick('nnS', v => { state.s.nnS = v === '1'; redraw(); });
 for (const k of ['view1', 'view2']) segClick(k, x => { state.s[k] = x; draw(); });
 $('resetCase').addEventListener('click', () => selectCase(state.idx, false));
 
-/* panel 2, the plane: the point moves a and b, a line moves one of them */
+/* panel 2, the plane: the point moves a and b, a line moves one of them, a click on the ring of the truth puts both back to zero */
 {
   const cv = $('cRot');
   let mode = null;
@@ -383,6 +386,7 @@ $('resetCase').addEventListener('click', () => selectCase(state.idx, false));
     const { x, y } = localIn(cv, e), { inner } = PP, px = PP.X(state.s.a), py = PP.Y(state.s.b);
     if (x < inner.l - 8 || x > inner.r + 8 || y < inner.t - 8 || y > inner.b + 8) return null;
     if (Math.hypot(x - px, y - py) <= 14) return 'ab';
+    if (Math.hypot(x - PP.X(0), y - PP.Y(0)) <= 14) return 'centre';   // the ring of the truth: a click puts T back on it
     if (Math.abs(x - px) <= 10) return 'a';
     if (Math.abs(y - py) <= 10) return 'b';
     return null;
@@ -396,9 +400,13 @@ $('resetCase').addEventListener('click', () => selectCase(state.idx, false));
   cv.addEventListener('pointermove', e => {
     if (mode) { setAt(e, mode); return; }
     const h = hit(e);
-    cv.style.cursor = h === 'ab' ? 'move' : h === 'a' ? 'ew-resize' : h === 'b' ? 'ns-resize' : 'default';
+    cv.style.cursor = h === 'ab' ? 'move' : h === 'centre' ? 'pointer' : h === 'a' ? 'ew-resize' : h === 'b' ? 'ns-resize' : 'default';
   });
-  cv.addEventListener('pointerdown', e => { const h = hit(e); if (!h) return; mode = h; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointerdown', e => {
+    const h = hit(e); if (!h) return;
+    if (h === 'centre') { state.s.a = 0; state.s.b = 0; redraw(); return; }
+    mode = h; cv.setPointerCapture(e.pointerId);
+  });
   cv.addEventListener('pointerup', e => { mode = null; try { cv.releasePointerCapture(e.pointerId); } catch { /* released */ } });
   onJump(cv, e => {
     if (!PP || state.s.view2 !== 'plane') return null;
@@ -444,7 +452,7 @@ const selector = caseSelector({ list: CASES, onSelect: i => selectCase(i) });
 
 function selectCase(idx, push = true, carried = null) {
   state.idx = idx;
-  state.s = { ...clone(CASES[idx].s), ...(carried ? clone(carried) : {}) };
+  state.s = { ...clone(CASES[idx].s), ...(carried ? TWO(clone(carried)) : {}) };
   selector.mark(idx);
   data.renderSpecies();
   compute(); limits();
