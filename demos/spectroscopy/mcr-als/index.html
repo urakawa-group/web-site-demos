@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!--
+  MCR-ALS: the topic page. Multivariate curve resolution by alternating
+  least squares takes a series of mixture spectra apart into concentration
+  profiles and pure spectra. The pages use the mock data of the Rank topic
+  (../rank/mixture.js). So far: ambiguity/, why the fit alone has more than
+  one answer. The ALS step and the cases follow.
+  Author: Julius Sommer, 2026-12-04.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCR-ALS: Resolving a Series of Spectra into Species</title>
+<link rel="stylesheet" href="../../../assets/site.css">
+</head>
+<body>
+<main class="page">
+  <p class="crumbs"><a href="../../../index.html">Demos</a> · Spectroscopy</p>
+  <h1>MCR-ALS: Resolving Spectra into Species</h1>
+  <p class="lead">Once the number of species is known, multivariate curve resolution looks for their concentration profiles and pure spectra. The fit alone does not fix them. More pages follow: one ALS step, and the cases.</p>
+  <div class="cards">
+    <a class="card" href="ambiguity/index.html">
+      <span class="card-title">Ambiguity</span>
+      <span class="card-desc">Two species mixed by a matrix that leaves the fit untouched: drag it and watch profiles and spectra change while the data do not. Non-negativity draws the area of allowed answers, a point or a rectangle. Eight cases, from bands apart to a band inside a band, incomplete conversion and XAS edges.</span>
+    </a>
+  </div>
+</main>
+<script type="module">
+  import { initShell } from '../../../assets/shell.js';
+  initShell({ page: 'demos' });
+</script>
+</body>
+</html>
