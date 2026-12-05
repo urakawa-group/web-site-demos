@@ -36,7 +36,8 @@
  *             steps 1 → 2 → … → n, with the rate constants fitted to them
  *   known     the spectra of some species are known and held
  *   start     spectra given as a first guess only, not held
- *   loose     components let off a constraint: { nnC: [k], nnS: [k], closure: [k] }, k the index of the component
+ *   loose     components let off a constraint: { nnC: [k], nnS: [k], closure: [k], shape: [k] }, k the index of the
+ *             component; shape is the unimodality and the kinetic model together
  *   norm      each spectrum scaled to a maximum of 1, its profile times the
  *             same factor (skipped under closure, which sets the scale itself)
  * A constraint that is switched off leaves its sub-step in place and
@@ -335,7 +336,7 @@ export function run(X, { n, init, seed, noise = 0, thr = 2, S0 = null, solver = 
   const g = S0 ? { S: S0, rows: [], fallback: false, present: null } : initialGuess(X, n, init, { seed, noise, thr });
   let S = g.S.map(s => Array.from(s)), C = null, ks = null;
   const nk = Math.min(known.length, n), given = [...known, ...start].slice(0, n);
-  const looseC = loose.nnC ?? [], looseS = (loose.nnS ?? []).filter(k => k >= nk).map(k => k - nk), outOfSum = loose.closure ?? [];
+  const looseC = loose.nnC ?? [], looseS = (loose.nnS ?? []).filter(k => k >= nk).map(k => k - nk), outOfSum = loose.closure ?? [], anyShape = loose.shape ?? [];
   if (given.length) {
     // the known spectra, and those only given as a start, take the place of the guessed ones most like them
     const left = S.map((s, i) => i);
@@ -353,13 +354,16 @@ export function run(X, { n, init, seed, noise = 0, thr = 2, S0 = null, solver = 
     let ch = false;
     if (nnC && C.some((c, k) => !looseC.includes(k) && c.some(x => x < 0))) { C = exact ? nnlsC(X, S, looseC) : clip(C, looseC); ch = true; }
     if (win) { C = C.map((c, k) => c.map((x, i) => { if (!win[k][i] && x !== 0) { ch = true; return 0; } return x; })); }
-    if (unimodal) { const U = C.map(unimodalFit); if (U.some((u, k) => u.some((x, i) => Math.abs(x - C[k][i]) > 1e-12))) ch = true; C = U; }
+    if (unimodal) { const U = C.map((c, k) => (anyShape.includes(k) ? c : unimodalFit(c))); if (U.some((u, k) => u.some((x, i) => Math.abs(x - C[k][i]) > 1e-12))) ch = true; C = U; }
     if (closure) {
       const q = X.length, sums = Array.from({ length: q }, (_, i) => C.reduce((a, c, k) => (outOfSum.includes(k) ? a : a + c[i]), 0));
       if (sums.some(s => s > 0 && Math.abs(s - 1) > 1e-9)) ch = true;
       C = C.map((c, k) => (outOfSum.includes(k) ? c : c.map((x, i) => (sums[i] > 0 ? x / sums[i] : x))));
     }
-    if (hard && ts) { const h = hardModel(C, ts, ks); C = h.C; ks = h.ks; ch = true; }
+    if (hard && ts) {
+      const idx = C.map((_, k) => k).filter(k => !anyShape.includes(k)), h = hardModel(idx.map(k => C[k]), ts, ks);
+      C = C.map((c, k) => (idx.includes(k) ? h.C[idx.indexOf(k)] : c)); ks = h.ks; ch = true;
+    }
     push('conC', it, ch);
     // the known spectra are held: only the others are fitted, to what the known ones leave of the data
     const held = S.slice(0, nk), Cf = C.slice(nk);

@@ -7,12 +7,13 @@
  *   node tests/engines.mjs
  */
 import assert from 'node:assert/strict';
-import { svd, sumSq } from '../assets/linalg.js';
+import { svd, sumSq, rng } from '../assets/linalg.js';
 import { build } from '../demos/spectroscopy/_matrix/mixture.js';
 import { DATA_BASE, caseOf } from '../demos/spectroscopy/_matrix/data.js';
 import { efa } from '../demos/spectroscopy/_matrix/efa.js';
 import { rotate, relativeError as relErrTwo } from '../demos/spectroscopy/mcr-als/rotate.js';
 import { run, lsC, lsS, relativeError, unimodalFit, chain, congruence, match } from '../demos/spectroscopy/mcr-als/als.js';
+import { bandTest } from '../demos/spectroscopy/mcr-als/bands.js';
 
 const close = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} against ${b}`);
 const test = (name, fn) => { fn(); console.log(`ok   ${name}`); };
@@ -96,6 +97,18 @@ test('kinetic model: mass is kept and the first species decays as exp(−k t)', 
   ts.forEach((t, i) => { close(c[0][i] + c[1][i] + c[2][i], 1, 1e-6, 'sum'); close(c[0][i], Math.exp(-0.08 * t), 1e-6, 'c₁'); });
 });
 
+test('band test: one band is one shape, two fixed bands a line, a band that moves a bent path', () => {
+  // 40 spectra of 81 points, noise 0.001; the "resolved spectrum" that marks the region is the sum of what is there
+  const g = rng(3), xs = Array.from({ length: 81 }, (_, j) => j), band = (c, w) => xs.map(x => Math.exp(-0.5 * ((x - c) / w) ** 2));
+  const noisy = rows => rows.map(r => r.map(v => v + 0.001 * g()));
+  const one = noisy(Array.from({ length: 40 }, (_, i) => band(40, 8).map(v => v * (0.3 + 0.7 * i / 39))));
+  const two = noisy(Array.from({ length: 40 }, (_, i) => band(36, 8).map((v, j) => v * (1 - i / 39) + band(44, 8)[j] * i / 39)));
+  const moving = noisy(Array.from({ length: 40 }, (_, i) => band(30 + 20 * i / 39, 8)));
+  const where = band(40, 14), of = X => bandTest(X, [where], 0.001)[0];
+  assert.ok(of(one).s[0] < 2 * of(one).level && !of(one).moves);
+  assert.ok(of(two).s[0] > 2 * of(two).level && !of(two).moves);
+  assert.ok(of(moving).moves);
+});
 test('likeness: 1 for the same shape at any scale, and components find their species', () => {
   const a = [1, 2, 3], b = [3, 1, 0];
   close(congruence(a, a.map(x => 5 * x)), 1, 1e-12, 'scale');

@@ -59,7 +59,10 @@ function check(id, what, value, ok) {
 
 { const D = run('shift'), four = run('shift', { n: 4 }), plain = run('three');
   check('shift', 'three components: further above the SVD level than without a shift', atFloor(D), atFloor(D) > atFloor(plain));
-  check('shift', 'four components fit better', four.fin.relErr, four.fin.relErr < D.fin.relErr); }
+  check('shift', 'four components fit better', four.fin.relErr, four.fin.relErr < D.fin.relErr);
+  const B = D.bands.find(r => D.B.grid[r.from] > 1500 && D.B.grid[r.to] < 1500), calm = plain.bands.find(r => plain.B.grid[r.from] > 1500 && plain.B.grid[r.to] < 1500);
+  check('shift', 'bands: the region of B holds more than one shape (first singular value over the noise)', B.s[0] / B.level, B.s[0] > 2 * B.level && calm.s[0] < 2 * calm.level);
+  check('shift', 'bands: but the path is not bent, as for two fixed bands (second singular value over the noise)', B.s[1] / B.level, !B.moves); }
 
 { const D = run('few'), three = run('three');
   check('few', 'residual error several times the noise level (ratio to three components)', D.fin.relErr / three.fin.relErr, D.fin.relErr / three.fin.relErr > 3);

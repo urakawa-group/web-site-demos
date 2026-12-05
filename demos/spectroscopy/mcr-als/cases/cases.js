@@ -15,7 +15,7 @@ import {
   valueControls, foldingGroups, setSeg, rail, clamp, layout, casePage, segClick, SC, $,
 } from '../../../../assets/workbench.js';
 import { T_END } from '../../_matrix/mixture.js';
-import { M, DATA_BASE, COLOR, DROPPED, LEVEL, fmtPct, nameOf, SOURCES as COMMON_SOURCES } from '../../_matrix/data.js';
+import { M, DATA_BASE, COLOR, DROPPED, LEVEL, fmtPct, fmtS, nameOf, SOURCES as COMMON_SOURCES } from '../../_matrix/data.js';
 import {
   T_TICKS, XLAB_T, LOG_TICKS, axOf, xRangeOf, dataLimits, drawData, drawBlocks, MAP_LEGEND, BLOCK_LEGEND } from '../../_matrix/draw.js';
 import { dataControls, carriedData, lin, log } from '../../_matrix/data-controls.js';
@@ -60,6 +60,12 @@ const EQUATIONS = [
     math: ['<b>c</b><sub><i>i</i></sub> ← the closest curve with one maximum;', '<i>c<sub>ki</sub></i> ← 0 outside the window of species <i>i</i>'],
     text: 'Unimodality replaces each profile by the nearest one that rises to a single maximum and falls again, found by fitting a rising and a falling curve on either side of every possible peak position [@unimodal, pp. 229–230]. Windows set a concentration to zero where the species is known to be absent; here the windows are those of evolving factor analysis [@tauler, p. 139].',
     symbols: [],
+  }),
+  callout({
+    title: 'Fixed Bands or a Moving One', panel: 2,
+    math: `<b>x̃</b><sub><i>k</i></sub> = ${frac('<b>x</b><sub><i>k</i></sub>', 'Σ<sub><i>j</i></sub> <i>x<sub>kj</sub></i>')} = <i>α<sub>k</sub></i> <b>s̃</b><sub>1</sub> + (1 − <i>α<sub>k</sub></i>) <b>s̃</b><sub>2</sub>`,
+    text: 'In a region with two fixed bands, every spectrum scaled to the same area is a mixture of the two scaled shapes: the scaled spectra lie on a straight line, and after taking off their mean one component describes them. A band that moves has no two such shapes; its path is bent and a second component rises above the noise. A small shift bends the path too little to see, and three species in one region bend it as well. This follows from the bilinear model; it is not taken from a paper.',
+    symbols: [['<b>x̃</b><sub><i>k</i></sub>', 'spectrum <i>k</i> in the region, scaled to an area of 1'], ['<b>s̃</b><sub>1</sub>, <b>s̃</b><sub>2</sub>', 'the two band shapes, scaled the same way'], ['<i>α<sub>k</sub></i>', 'the share of the first shape in spectrum <i>k</i>']],
   }),
   callout({
     title: 'The Kinetic Model', panel: 3,
@@ -135,9 +141,35 @@ function drawMatrices() {
   $('subRun').innerHTML = 'The data, the model <b>C</b> <b>S</b><sup>T</sup> at the end of the run and what it leaves over, on the colour scale of the data.';
   legend($('legRun'), BLOCK_LEGEND.slice(0, 2));
 }
+/** What the band test says of a region: one shape, two, or a bent path. */
+const verdictOf = r => (!r.s.length ? 'too little signal' : r.moves ? 'bent: a band moves, or three species' : r.s[0] > 2 * r.level ? 'two shapes: two fixed bands, or a small shift' : 'one fixed band');
+const rangeOf = r => `${D.B.grid[r.from].toFixed(0)}–${D.B.grid[r.to].toFixed(0)}`;
+/**
+ * Panel 2, "bands": the region that departs most from one fixed band. Every spectrum, scaled to the same area and
+ * with the mean taken off, is one dot at its first two scores, on equal axes: dots within the noise for one fixed
+ * band, a straight line for two fixed bands, an arc for a band that moves.
+ */
+function drawBands() {
+  const cv = $('cRun'), r = [...D.bands].filter(b => b.s.length).sort((a, b) => b.s[0] / b.level - a.s[0] / a.level)[0];
+  if (!r) { plot(cv, { x: [-1, 1], y: [-1, 1], xlabel: 'score 1 / –', ylabel: 'score 2 / –', xticks: [], yticks: [], scale: SC() }).axes(); $('subRun').textContent = 'No region with enough signal.'; legend($('legRun'), []); return; }
+  // a singular value gathers all the spectra: for one dot, what noise reaches is smaller by the root of their number
+  const dot = 2 * r.level / Math.sqrt(r.rows.length);
+  const lim = 1.15 * Math.max(...r.scores.map(t => Math.max(Math.abs(t[0]), Math.abs(t[1]))), dot);
+  const tk = ticks(-lim, lim, 4, v => (Math.abs(v) < 1e-12 ? '0' : `${v < 0 ? '−' : ''}${fmtS(Math.abs(v))}`));
+  const p = plot(cv, { x: [-lim, lim], y: [-lim, lim], xlabel: 'score 1 / –', ylabel: 'score 2 / –', xticks: tk, yticks: tk, scale: SC() });
+  p.hline(0); p.vline(0, C['line-zero'], 1, []);
+  // what noise alone reaches, in both directions
+  p.line([-dot, dot, dot, -dot, -dot], [-dot, -dot, dot, dot, -dot], LEVEL, CHART.lineThin, CHART.dash);
+  p.line(r.scores.map(t => t[0]), r.scores.map(t => t[1]), C['data-faint'], CHART.lineThin);
+  r.scores.forEach(t => p.dot(t[0], t[1], C['ink-700'], 2.5));
+  p.dot(r.scores[0][0], r.scores[0][1], STOP, 5);
+  p.axes();
+  $('subRun').textContent = `Region ${rangeOf(r)}: ${verdictOf(r)}. One dot per spectrum, scaled to the same area.`;
+  legend($('legRun'), [['a spectrum', C['ink-700'], 'dot'], ['the first one used', STOP, 'dot'], ['twice the noise', LEVEL, 'dashed']]);
+}
 function drawRun() {
   const v = state.s.view2;
-  if (v === 'residual') drawResidual(); else if (v === 'matrices') drawMatrices(); else drawFit();
+  if (v === 'residual') drawResidual(); else if (v === 'matrices') drawMatrices(); else if (v === 'bands') drawBands(); else drawFit();
 }
 
 const curveLegend = () => [
@@ -180,6 +212,9 @@ function drawTable() {
     const t = D.of[i];
     rows += `<tr><td style="color:${colourOf(i)}">${t && t.base ? 'base' : compName(i)}</td><td>${t ? f3(congruence(c.C[i], t.c)) : '–'}</td><td>${t ? f3(congruence(c.S[i], t.s)) : '–'}</td></tr>`;
   }
+  // fixed bands or a moving one: the first two singular values of every region over what noise gives
+  rows += '<tr><th>bands, region</th><th>over the noise</th><th>reads as</th></tr>';
+  for (const r of D.bands) rows += `<tr><td>${rangeOf(r)}</td><td>${r.s.length ? `${(r.s[0] / r.level).toFixed(1)} · ${(r.s[1] / r.level).toFixed(1)}` : '–'}</td><td title="${verdictOf(r)}">${!r.s.length ? '–' : r.moves ? 'bent' : r.s[0] > 2 * r.level ? 'two shapes' : 'one band'}</td></tr>`;
   rows += '<tr><th><i>k</i> / min⁻¹</th><th>fitted</th><th>true</th></tr>';
   for (let i = 0; i < NMAX - 1; i++) {
     const k = st.hard && c.ks ? c.ks[i] : null, t = D.trueK ? D.trueK[i] : null;

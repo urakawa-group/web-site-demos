@@ -483,6 +483,8 @@ table.readout th, table.readout td { padding: 5px 12px; border-bottom: 1px solid
 .stepper .st-n { grid-row: span 2; font-size: calc(1.6 * var(--t-panel-title-size)); font-weight: var(--t-panel-title-weight); line-height: 1; }
 .stepper .st-t { font-size: var(--t-panel-title-size); font-weight: var(--t-panel-title-weight); }
 .stepper .st-d { grid-column: 2; font-size: var(--t-panel-sub-size); }
+.stepper .st-own { grid-column: 2; font-size: var(--t-panel-sub-size); font-weight: var(--t-control-value-weight); color: var(--ink-700); }
+.stepper .st.on .st-own { color: var(--accent); }
 .stepper .st.slim { padding-top: var(--space-1); padding-bottom: var(--space-1); }
 .stepper .st.slim .st-n { grid-row: auto; font-size: var(--t-panel-title-size); }
 .stepper .st.on { background: var(--accent-tint); border-color: var(--accent); color: var(--accent); }

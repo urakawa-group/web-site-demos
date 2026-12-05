@@ -9,6 +9,7 @@ import { svd } from '../../../../assets/linalg.js';
 import { build, sourceOf } from '../../_matrix/mixture.js';
 import { DATA_BASE, caseOf, XAS_SPECIES } from '../../_matrix/data.js';
 import { run, match } from '../als.js';
+import { bandTest } from '../bands.js';
 
 /* ---------------------------------------------------------------------------
    Settings: the data (_matrix/data.js) plus
@@ -30,7 +31,7 @@ import { run, match } from '../als.js';
      baseNNc, baseNNs   the non-negativity of concentrations and of spectra applies to it too
      baseClosure it counts in the closure
      spread   also run from eight initial guesses and draw the range of the answers (display only)
-     view1    'spectra' | 'map' | 'truth';  view2 'fit' | 'residual' | 'matrices'
+     view1    'spectra' | 'map' | 'truth';  view2 'fit' | 'residual' | 'matrices' | 'bands'
    --------------------------------------------------------------------------- */
 export const NMAX = 6;
 const base = {
@@ -61,7 +62,7 @@ export const CASES = [
   },
   {
     id: 'shift', title: 'A Band That Moves', s: cs({}, { B: { shift: 20 } }),
-    text: `<p>The band of B shifts by 20 cm⁻¹ as B builds up. A shifting band is not one spectrum times an amount, so the bilinear model no longer holds exactly: with three components the fit stays above the SVD level and B's spectrum is a compromise.</p><p>With four components the fit improves, and the fourth is not a species but what the shift leaves over.</p>`,
+    text: `<p>The band of B shifts by 20 cm⁻¹ as B builds up. A shifting band is not one spectrum times an amount, so the bilinear model no longer holds exactly: with three components the fit stays above the SVD level and B's spectrum is a compromise.</p><p>With four components the fit improves, and the fourth is not a species but what the shift leaves over. Panel 2, "bands": the region of B holds more than one shape, but two fixed bands would look the same. A shift this small cannot be told from them.</p>`,
   },
   {
     id: 'few', title: 'Too Few Components', s: cs({ n: 2 }),
@@ -125,7 +126,7 @@ const GUESSES = [['data', 1], ['efa', 1], ['svd', 1], ['random', 1], ['random', 
 /**
  * The data of the settings st (noise from seed), the run to its stop (a random guess from gseed), and which
  * true species each component is. Returns { B, X, n, tr, fin, truth, of, spread, floor, rounds, stopped,
- * fallback, windows, trueK, relErrs }: floor is what n components of the SVD leave, relErrs the residual error per round.
+ * fallback, windows, trueK, relErrs, bands }: floor is what n components of the SVD leave, relErrs the residual error per round.
  */
 export function solve(st, seed = 1, gseed = 1) {
   const B = build(st, seed), n = clamp(st.n, 1, NMAX);
@@ -144,7 +145,8 @@ export function solve(st, seed = 1, gseed = 1) {
   const species = st.known.map(k => truth.find(t => t.sp.key === k)).filter(Boolean);
   const known = [...(asComp && st.baseHeld ? [baseTruth] : []), ...species];
   const at = asComp ? (st.baseHeld ? 0 : species.length) : -1;   // where the run puts the baseline
-  const loose = asComp ? { nnC: st.baseNNc ? [] : [at], nnS: st.baseNNs ? [] : [at], closure: st.baseClosure ? [] : [at] } : {};
+  // one maximum and the kinetic model are rules for species: the baseline is never held to them
+  const loose = asComp ? { nnC: st.baseNNc ? [] : [at], nnS: st.baseNNs ? [] : [at], closure: st.baseClosure ? [] : [at], shape: [at] } : {};
   const opts = {
     n, init: st.init, seed: gseed, noise: st.noise, thr: 2, solver: st.solver, lambda: st.lambda,
     nnC: st.nnC, nnS: st.nnS, norm: st.norm, closure: st.closure, unimodal: st.unimodal, windows: windowsOn(st), hard: st.hard, ts: B.ts,
@@ -152,11 +154,13 @@ export function solve(st, seed = 1, gseed = 1) {
   };
   const tr = run(X, opts);
   const fin = tr[tr.length - 1], pick = match(fin.S, truth.map(t => t.s));
+  // fixed bands or a moving one, region by region (bands.js); the baseline is no band
+  const bands = bandTest(X, fin.S, st.noise, { skip: pick.map((j, i) => (j >= 0 && truth[j].base ? i : -1)).filter(i => i >= 0) });
   // the true rate constants, if the species that are on form the chain the kinetic model assumes
   const on = st.species.map((sp, i) => ({ sp, i })).filter(o => o.sp.on);
   const isChain = on.length >= 2 && on.every((o, p) => (p === 0 ? sourceOf(st, o.i).kind === 'start' : sourceOf(st, o.i).kind === 'from' && sourceOf(st, o.i).of === on[p - 1].i));
   return {
-    B, X, n, tr, fin, truth, of: pick.map(j => (j < 0 ? null : truth[j])), spread: st.spread ? spreadOf(X, opts, truth) : null,
+    B, X, n, tr, fin, truth, bands, of: pick.map(j => (j < 0 ? null : truth[j])), spread: st.spread ? spreadOf(X, opts, truth) : null,
     floor: tot > 0 ? 100 * Math.sqrt(s.slice(n).reduce((a, x) => a + x * x, 0) / tot) : 0,
     rounds: tr.rounds, stopped: tr.stopped, fallback: tr[0].fallback, windows: tr[0].windows,
     trueK: isChain ? on.slice(1).map(o => o.sp.k) : null,

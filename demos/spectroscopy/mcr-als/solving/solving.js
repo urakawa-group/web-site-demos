@@ -148,7 +148,11 @@ const STEP_KINDS = ['lsC', 'conC', 'lsS', 'conS'];
 function drawStepper() {
   const c = cur();
   $('stepper').innerHTML = `<button type="button" class="st slim${c.kind === 'init' ? ' on' : ''}" data-s="init" title="Go to the initial guess"><span class="st-n">0</span><span class="st-t">Initial guess of <b>S</b></span></button>`
-    + SOLVERS[state.s.solver].steps.map(([t, d], i) => `<button type="button" class="st${c.kind === STEP_KINDS[i] ? ' on' : ''}" data-s="${STEP_KINDS[i]}" title="Go to step ${i + 1} of this round"><span class="st-n">${i + 1}</span><span class="st-t">${t}</span><span class="st-d">${d}</span></button>`).join('');
+    + SOLVERS[state.s.solver].steps.map(([t, d], i) => {
+      // every solver has the same four steps; a step it does its own way says what plain ALS does there
+      const plain = SOLVERS.clip.steps[i][1], own = d !== plain ? `<span class="st-own">own to this solver · plain ALS: ${plain}</span>` : '';
+      return `<button type="button" class="st${c.kind === STEP_KINDS[i] ? ' on' : ''}" data-s="${STEP_KINDS[i]}" title="Go to step ${i + 1} of this round"><span class="st-n">${i + 1}</span><span class="st-t">${t}</span><span class="st-d">${d}</span>${own}</button>`;
+    }).join('');
   $('stepText').innerHTML = explain();
   if ($('stepSub')) $('stepSub').textContent = subOf(stepIdx());
   $('vStep').textContent = c.kind === 'init' ? 'before round 1' : `round ${c.it} of ${ITERS}`;
