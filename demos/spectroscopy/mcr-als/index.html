@@ -3,7 +3,7 @@
   MCR-ALS: the topic page. Multivariate curve resolution by alternating
   least squares takes a series of mixture spectra apart into concentration
   profiles and pure spectra. The pages use the mock data of the Rank topic
-  (../rank/mixture.js). step/: four solvers a sub-step at a time; compare/: the four side by side; ambiguity/: why the fit alone has
+  (../_matrix/mixture.js). solving/: four solvers a sub-step at a time; compare/: the four side by side; ambiguity/: why the fit alone has
   more than one answer; cases/: the method run to its stop under constraints.
   The engine is als.js.
   Author: Julius Sommer, 2026-12-04.
@@ -21,7 +21,7 @@
   <h1>MCR-ALS: Resolving Spectra into Species</h1>
   <p class="lead">Once the number of species is known, multivariate curve resolution looks for their concentration profiles and pure spectra. A solver finds a pair that fits; the fit alone does not say it is the right one. Four pages: how the solvers work, how they differ, why there is more than one answer, and what the constraints do about it.</p>
   <div class="cards">
-    <a class="card" href="step/index.html">
+    <a class="card" href="solving/index.html">
       <span class="card-title">1 · Solving</span>
       <span class="card-desc">Four solvers one step at a time: alternating least squares with negatives set to zero or with non-negative least squares, projected gradient, and minimum volume. From an initial guess (data, EFA, SVD or random): update the concentrations, constrain, update the spectra, constrain. One spectrum taken apart, the model as matrices, the lack of fit over the run. Nine inputs.</span>
     </a>

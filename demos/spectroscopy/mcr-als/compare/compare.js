@@ -9,21 +9,17 @@
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { plot, ticks } from '../../../../assets/plot.js';
-import { renderCitations } from '../../../../assets/cite.js';
 import { svd } from '../../../../assets/linalg.js';
-import {
-  fitWorkbench, initWorkbench, valueControls, foldingGroups, caseSelector,
-  setSeg, rail, clamp, reserveLegends,
-} from '../../../../assets/workbench.js';
-import { T_END, build } from '../../rank/mixture.js';
-import {
-  $, clone, SOURCES as COMMON_SOURCES, DATA_BASE, caseOf, COLOR, DROPPED, LEVEL,
-  fmtPct, SC, T_TICKS, XLAB_T, LOG_TICKS, legend, legendHtml, lin, axOf, xRangeOf,
-  dataLimits, dataControls, carriedData, nameOf, callout, frac, EQ_BILINEAR,
-} from '../../rank/common.js';
+import { valueControls, foldingGroups, setSeg, rail, clamp, reserveLegends, layout, casePage, segClick } from '../../../../assets/workbench.js';
+import { T_END, build } from '../../_matrix/mixture.js';
+import { $, DATA_BASE, caseOf, LEVEL, fmtPct, nameOf, SOURCES as COMMON_SOURCES, clone } from '../../_matrix/data.js';
+import { SC, T_TICKS, XLAB_T, LOG_TICKS, legend, legendHtml, axOf, xRangeOf, dataLimits } from '../../_matrix/draw.js';
+import { lin, dataControls, carriedData } from '../../_matrix/data-controls.js';
+import { callout, frac, EQ_BILINEAR } from '../../_matrix/formulas.js';
 import { run, match, congruence, volume } from '../als.js';
 
 initShell({ page: 'demo', views: true });
+layout();
 
 const SOURCES = {
   ...COMMON_SOURCES,
@@ -34,7 +30,7 @@ const SOURCES = {
 };
 
 /* ---------------------------------------------------------------------------
-   Settings: the data (rank/common.js) plus
+   Settings: the data (_matrix/data.js) plus
      n       number of components
      init    'data' | 'efa' | 'svd' | 'random', the same for all four
      rounds  the budget of rounds, the same for all four
@@ -113,7 +109,6 @@ const GENERAL = `<h2>What This Page Shows</h2>
    --------------------------------------------------------------------------- */
 const state = { idx: 0, s: null, seed: 1, gseed: 1 };
 let D = null, LIM = null;
-const rgba = (hex, al) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',')},${al})`;
 
 function compute() {
   const st = state.s, B = build(st, state.seed), n = clamp(st.n, 1, NMAX);
@@ -213,15 +208,13 @@ function draw() {
   drawFit(); drawLike(); drawSpecies(); drawGuess();
   drawTable(); sums(); controls.refresh();
 }
-function update() { compute(); draw(); markChanged(); spreadSoon(); }
+function update() { compute(); draw(); page.markChanged(); spreadSoon(); }
 
 /* ---------------------------------------------------------------------------
    Controls
    --------------------------------------------------------------------------- */
-const snap = s => JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k]) => !DISPLAY_ONLY.includes(k))));
 const caseS = () => CASES[state.idx].s;
 const data = dataControls(state, caseS);
-function markChanged() { selector.changed(snap(state.s) !== snap(caseS())); data.refresh(); renderRail(); }
 const sums = foldingGroups(() => {
   const st = state.s;
   return {
@@ -254,19 +247,17 @@ const controls = valueControls({
     data.refresh();
   },
 });
-data.attach(controls, { update, changed: markChanged, labels: draw, relimit: () => { compute(); limits(); draw(); markChanged(); spreadSoon(); } });
+data.attach(controls, { update, changed: () => page.markChanged(), labels: draw, relimit: () => { compute(); limits(); draw(); page.markChanged(); spreadSoon(); } });
 
-const segClick = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) fn(b.dataset.v); });
 segClick('nSeg', v => { state.s.n = clamp(+v, 1, NMAX); update(); });
 segClick('initSeg', v => { state.s.init = v; update(); });
 segClick('stopSeg', v => { state.s.stop = v; update(); });
 segClick('view', v => { state.s.view = v; draw(); });
 segClick('spSeg', v => { state.s.sp = v; draw(); });
 $('reguess').addEventListener('click', () => { state.gseed += 1; update(); });
-$('resetCase').addEventListener('click', () => selectCase(state.idx, false));
 
 function renderRail() {
-  if (panels.left || !state.s) { $('rail').innerHTML = ''; return; }
+  if (page.panels.left || !state.s) { $('rail').innerHTML = ''; return; }
   const st = state.s, changed = $('caseSelect').classList.contains('changed');
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
@@ -278,40 +269,20 @@ function renderRail() {
     rail.btn('reguess', '⟳', 'New random guess', { text: true, disabled: st.init !== 'random' }),
   ].join('');
 }
-$('rail').addEventListener('click', e => {
-  const b = e.target.closest('[data-r]');
-  if (!b) return;
-  const r = b.dataset.r;
-  rail.open = null;
-  if (r === 'open') { panels.left = true; panels.set(); return; }
-  if (r === 'case') { selectCase(+b.dataset.v); return; }
-  if (r === 'reset') { selectCase(state.idx, false); return; }
+function onRail(r, b) {
   if (r === 'view') { state.s.view = b.dataset.v; draw(); renderRail(); return; }
   if (r === 'reguess') { state.gseed += 1; update(); }
-});
-
-const panels = initWorkbench({ redraw: draw, renderRail });
-const selector = caseSelector({ list: CASES, onSelect: i => selectCase(i) });
-
-function selectCase(idx, push = true, carried = null) {
-  state.idx = idx;
-  state.s = { ...clone(CASES[idx].s), ...(carried ? clone(carried) : {}) };
-  selector.mark(idx);
-  data.renderSpecies();
-  compute(); limits(); spreadSoon();
-  if (push) { try { const u = new URL(location.href); u.searchParams.set('case', CASES[idx].id); u.searchParams.delete('data'); history.replaceState(null, '', u); } catch { /* not essential */ } }
-  draw(); markChanged();
 }
 
-$('general').innerHTML = GENERAL;
-$('equations').innerHTML = `<h2>Equations</h2>${EQUATIONS.join('')}`;
-$('caseTexts').innerHTML = CASES.map(c => `<div>${c.text}</div>`).join('');
-state.s = clone(CASES[state.idx].s);
-controls.fill(document);
-const wanted = new URLSearchParams(location.search).get('case');
-const start = CASES.findIndex(c => c.id === wanted);
-(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
-  fitWorkbench();
-  selectCase(start < 0 ? state.idx : start, false, carriedData());
-  renderCitations([$('general'), $('equations'), $('caseTexts')], $('refs'), SOURCES);
+/** state.s is new: a case picked or reset, or data carried from another page. */
+function apply() {
+  data.renderSpecies();
+  compute(); limits(); spreadSoon();
+}
+const page = casePage({
+  state, cases: CASES, displayOnly: DISPLAY_ONLY, dropParams: ['data'], apply, draw, changed: () => data.refresh(), renderRail, onRail,
+  general: GENERAL, equations: EQUATIONS, sources: SOURCES,
 });
+
+controls.fill(document);
+page.start(carriedData());

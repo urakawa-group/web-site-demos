@@ -14,14 +14,19 @@
  *   setSeg(el, v)           mark the chosen button of a segmented control
  *   markMaxima(p, …)        drop lines and labels for maxima in a phase-domain plot
  *   reserveLegends(html[])  legend rows as tall as the widest legend the page can show needs
+ *   layout()                the frame of the page, built around the parts the page's HTML holds
+ *   casePage(o)             the life of a page with cases: pick, reset, changed mark, address, texts
+ *   segClick(id, fn)        a click on a segmented control
  *
- * Ids it expects: workbench, left, leftToggle, rail, wbMain, stage, below,
- * right, rightToggle, rightOpen, caseSelect, caseBtn, caseMenu, resetCase,
- * caseTexts, tip. Groups are `.sgroup[data-g]` with `.sg-toggle` and `.sg-sum`;
- * value controls are `.vctl[data-k]`.
+ * layout() makes the ids the rest expects: workbench, left, leftToggle, rail,
+ * wbMain, stage, below, general, equations, refs, right, rightToggle,
+ * rightOpen, caseSelect, caseBtn, caseMenu, resetCase, caseTexts, tip.
+ * Groups are `.sgroup[data-g]` with `.sg-toggle` and `.sg-sum`; value
+ * controls are `.vctl[data-k]`.
  */
 import { C } from './tokens.js';
 import { richText } from './plot.js';
+import { renderCitations } from './cite.js';
 
 const $ = id => document.getElementById(id);
 const zoomOf = () => parseFloat(document.body.style.zoom) || 1;
@@ -29,6 +34,66 @@ export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 export function setSeg(el, v) {
   el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
+}
+
+/** A click on a button of the segmented control `id` calls fn with its data-v. */
+export const segClick = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) fn(b.dataset.v); });
+
+/* ---------------------------------------------------------------------------
+   The frame of a page. The page's HTML holds only what is its own, as
+   children of <main class="page-wb" data-word="case">:
+     .wb-head     crumbs, title and lead
+     .side-open   its groups of settings (the case group is added in front)
+     .wb-center   its panels
+     .wb-right    what the right panel shows, starting with a .side-title
+     .note        the "all numbers illustrative" line
+   layout() builds the workbench around them: the left panel with the case
+   group and the rail, the centre with the head and panels over the texts and
+   references, the right panel with its toggle. data-word is what a stored
+   set of values is called on the page ("case" or "input").
+   Every page gets its frame here and nowhere else, so a view that arranges
+   the same parts differently (the presentation view) belongs here too.
+   --------------------------------------------------------------------------- */
+export function layout() {
+  const main = document.querySelector('main.page-wb'), word = main.dataset.word ?? 'case', Word = word[0].toUpperCase() + word.slice(1);
+  const part = sel => main.querySelector(`:scope > ${sel}`);
+  const head = part('.wb-head'), groups = part('.side-open'), center = part('.wb-center'), right = part('.wb-right'), note = part('.note');
+  main.insertAdjacentHTML('afterbegin', `<div class="workbench" id="workbench">
+    <aside class="wb-side wb-left" id="left" aria-label="Settings"><div class="rail" id="rail" aria-label="Quick switches"></div></aside>
+    <div class="wb-main" id="wbMain">
+      <div class="wb-stage" id="stage"></div>
+      <div class="wb-below" id="below">
+        <section class="explain"><article id="general"></article><article id="equations"></article></section>
+        <section class="refs-section"><h2>References</h2><ol class="refs" id="refs"></ol></section>
+      </div>
+    </div>
+    <button type="button" class="right-tab" id="rightOpen" title="Show the values" hidden>◀ values</button>
+  </div>
+  <div id="caseTexts" hidden></div>
+  <div class="tip" id="tip" role="tooltip" hidden></div>`);
+  groups.insertAdjacentHTML('afterbegin', `<section class="sgroup" data-g="case" id="caseSelect">
+    <div class="sg-head">
+      <button type="button" class="sg-toggle" aria-expanded="true" title="The ${word}: a stored set of values for every setting below. Click to fold"><span class="sg-name">${word}</span><span class="sg-sum"></span></button>
+      <span class="changed-mark" title="A setting differs from the ${word}">changed</span>
+      <button type="button" class="side-toggle" id="leftToggle" title="Collapse the settings to quick switches">◀</button>
+    </div>
+    <div class="sg-body">
+      <div class="case-select">
+        <button type="button" id="caseBtn" aria-haspopup="listbox" aria-expanded="false"></button>
+        <ul id="caseMenu" role="listbox" aria-label="${Word}" hidden></ul>
+      </div>
+      <button class="btn" id="resetCase" type="button" disabled>reset to the ${word}</button>
+    </div>
+  </section>`);
+  $('left').prepend(groups);
+  $('stage').append(head, center);
+  document.querySelector('#below .refs-section').append(note);
+  const title = right.querySelector(':scope > .side-title');
+  right.id = 'right';
+  right.insertAdjacentHTML('afterbegin', '<div class="side-head"><button type="button" class="side-toggle" id="rightToggle" title="Hide the values">▶</button></div>');
+  right.firstElementChild.prepend(title);
+  $('rightOpen').before(right);
+  main.classList.add('built');
 }
 
 /* ---------------------------------------------------------------------------
@@ -179,6 +244,73 @@ export function caseSelector({ list, onSelect }) {
       $('resetCase').disabled = !on;
     },
   };
+}
+
+/* ---------------------------------------------------------------------------
+   A page with cases. A case is a stored set of values for every setting;
+   picking one copies it into state.s, and the page is "changed" when state.s
+   differs from it in a key that is not display only.
+
+   casePage({
+     state         the page's state; casePage owns state.idx and state.s
+     cases         [{ id, title, s, text }]
+     displayOnly   keys of s that never count as changed (views, rulers)
+     dropParams    address keys removed when a case is picked (carried data)
+     apply(carried)  state.s is new: clamp, compute, set limits (no drawing)
+     draw()        draw everything
+     changed()     more to refresh with the changed mark
+     renderRail()  the quick switches of the collapsed left panel
+     onRail(r, b)  a click on a rail button other than open, case and reset
+     general, equations, sources   the texts under the plots and their references
+   })
+   returns { panels, selector, select(idx, push, carried), markChanged(), start(carried, carriedIdx) }.
+   start() opens the case named in the address (?case=), or carriedIdx when
+   data came along, once the fonts are there.
+   --------------------------------------------------------------------------- */
+export function casePage({ state, cases, displayOnly = [], dropParams = [], apply, draw, changed = () => {}, renderRail = () => {}, onRail = () => {}, general, equations, sources }) {
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const snap = s => JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k]) => !displayOnly.includes(k))));
+  const panels = initWorkbench({ redraw: draw, renderRail });
+  const selector = caseSelector({ list: cases, onSelect: i => select(i) });
+  function markChanged() { selector.changed(snap(state.s) !== snap(cases[state.idx].s)); changed(); renderRail(); }
+  function select(idx, push = true, carried = null) {
+    state.idx = idx;
+    state.s = { ...clone(cases[idx].s), ...(carried ? clone(carried) : {}) };
+    selector.mark(idx);
+    apply(carried);
+    if (push) {
+      try {
+        const u = new URL(location.href);
+        u.searchParams.set('case', cases[idx].id);
+        for (const k of dropParams) u.searchParams.delete(k);
+        history.replaceState(null, '', u);
+      } catch { /* not essential */ }
+    }
+    draw(); markChanged();
+  }
+  $('resetCase').addEventListener('click', () => select(state.idx, false));
+  $('rail').addEventListener('click', e => {
+    const b = e.target.closest('[data-r]');
+    if (!b) return;
+    const r = b.dataset.r;
+    rail.open = null;
+    if (r === 'open') { panels.left = true; panels.set(); } else if (r === 'case') select(+b.dataset.v);
+    else if (r === 'reset') select(state.idx, false);
+    else onRail(r, b);
+  });
+  $('general').innerHTML = general;
+  $('equations').innerHTML = `<h2>Equations</h2>${equations.join('')}`;
+  $('caseTexts').innerHTML = cases.map(c => `<div>${c.text}</div>`).join('');
+  state.s = clone(cases[state.idx].s);
+  function start(carried = null, carriedIdx = state.idx) {
+    const wanted = cases.findIndex(c => c.id === new URLSearchParams(location.search).get('case'));
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+      fitWorkbench();
+      select(wanted >= 0 ? wanted : carried ? carriedIdx : state.idx, false, carried);
+      renderCitations([$('general'), $('equations'), $('caseTexts')], $('refs'), sources);
+    });
+  }
+  return { panels, selector, select, markChanged, start };
 }
 
 /* ---------------------------------------------------------------------------

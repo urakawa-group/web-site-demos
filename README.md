@@ -14,7 +14,7 @@ happens. Nothing to install, no account, no build step.
 |---|---|---|
 | [MES-PSD](demos/spectroscopy/mes-psd/index.html) | spectroscopy | modulation excitation and phase-sensitive detection. [Transformation](demos/spectroscopy/mes-psd/transformation/index.html): one period turned into the phase domain (signal × reference, running integral, phase domain as cosine or phasor, harmonics or the whole spectrum as a map), seven inputs, four stimulus shapes, disturbances. [Cases](demos/spectroscopy/mes-psd/cases/index.html): every setting on a control, nine stored cases from one band without delay to a sequence of species with a spectator |
 | [Rank](demos/spectroscopy/rank/index.html) | spectroscopy | how many components a series of mixture spectra holds, the step before MCR-ALS, three ways on the same mock data (generic, IR or XAS axis; a technique switch carries the data across). [SVD](demos/spectroscopy/rank/svd/index.html): scree plot with the noise level, Malinowski's F-test or the OPALS eigenvector comparison, loadings, scores, the matrix operation as blocks or numbers, residual and lack of fit; twelve cases up to rank deficiency (co-evolving or parallel products) and rank inflation; every species card sets where its species comes from (start, formed from another at its own rate, ramp, or a copy). [PCA](demos/spectroscopy/rank/pca/index.html): centring and autoscaling, two points as a cloud, closure costing a component. [EFA](demos/spectroscopy/rank/efa/index.html): forward and backward or a fixed-size moving window, windows first in first out, profiles C = UR against the truth, selective regions in the latent-projective graph of HELP |
-| [MCR-ALS](demos/spectroscopy/mcr-als/index.html) | spectroscopy | resolving a series of mixture spectra into concentration profiles and pure spectra, on the mock data of Rank (a button on the Rank pages carries the data and the number of components over to the Cases page). [Solving](demos/spectroscopy/mcr-als/step/index.html): four solvers one sub-step at a time (ALS with negatives set to zero, ALS with non-negative least squares, projected gradient, ALS with a minimum-volume term), from an initial guess taken from the data, EFA, the SVD or random numbers; the four steps of a round as blocks with what each does, one spectrum taken apart, the model as matrices with its residual, the lack of fit over the run, a tempo for playing it; nine inputs. [Solvers Compared](demos/spectroscopy/mcr-als/compare/index.html): the four solvers in the same plots on the same data, guess and budget of rounds: lack of fit and likeness to the truth over the run, the spectrum or profile each gives one species, and where each ends from five initial guesses; four cases. [Ambiguity](demos/spectroscopy/mcr-als/ambiguity/index.html): two species mixed by a matrix T that leaves the fit untouched, the plane of its two elements with the area non-negativity allows, the band each profile and spectrum can lie in; eight cases. [Cases](demos/spectroscopy/mcr-als/cases/index.html): the run to its stop with closure, unimodality, EFA windows, known spectra, a kinetic model with fitted rate constants, a baseline taken off or held as a component, a stop tolerance, and the range of answers over eight initial guesses; lack of fit per round, residual map; fifteen cases, from noise, similar species and a drifting baseline to constraints that are wrong |
+| [MCR-ALS](demos/spectroscopy/mcr-als/index.html) | spectroscopy | resolving a series of mixture spectra into concentration profiles and pure spectra, on the mock data of Rank (a button on the Rank pages carries the data and the number of components over to the Cases page). [Solving](demos/spectroscopy/mcr-als/solving/index.html): four solvers one sub-step at a time (ALS with negatives set to zero, ALS with non-negative least squares, projected gradient, ALS with a minimum-volume term), from an initial guess taken from the data, EFA, the SVD or random numbers; the four steps of a round as blocks with what each does, one spectrum taken apart, the model as matrices with its residual, the lack of fit over the run, a tempo for playing it; nine inputs. [Solvers Compared](demos/spectroscopy/mcr-als/compare/index.html): the four solvers in the same plots on the same data, guess and budget of rounds: lack of fit and likeness to the truth over the run, the spectrum or profile each gives one species, and where each ends from five initial guesses; four cases. [Ambiguity](demos/spectroscopy/mcr-als/ambiguity/index.html): two species mixed by a matrix T that leaves the fit untouched, the plane of its two elements with the area non-negativity allows, the band each profile and spectrum can lie in; eight cases. [Cases](demos/spectroscopy/mcr-als/cases/index.html): the run to its stop with closure, unimodality, EFA windows, known spectra, a kinetic model with fitted rate constants, a baseline taken off or held as a component, a stop tolerance, and the range of answers over eight initial guesses; lack of fit per round, residual map; fifteen cases, from noise, similar species and a drifting baseline to constraints that are wrong |
 
 ## Layout
 
@@ -28,13 +28,15 @@ assets/site.css                     the styles, built only from tokens
 assets/shell.js                     header, footer, width steps, the two views
 assets/plot.js                      canvas plots with the chart conventions built in
 assets/cite.js                      [@alias, locator] markers → numbered citations from references.bib
-assets/workbench.js                 the workbench of a page with cases: panels, rail, value controls, groups, tooltips
+assets/workbench.js                 the workbench of a page with cases: its frame, the case logic, panels, rail, value controls
 assets/linalg.js                    small dense linear algebra (eigenvalues, SVD) for the demos on a data matrix
 assets/fonts/                       Source Sans 3 (OFL), served from here
 demos/<field>/<demo>/index.html     one demo: its page,
 demos/<field>/<demo>/<demo>.js      and its engine
 demos/<field>/<topic>/index.html    or a topic with sub-pages: a hub with one card each,
 demos/<field>/<topic>/<page>/       and each sub-page laid out like a demo
+demos/<field>/_<name>/              code several topics share (_matrix: the mock mixture of Rank and MCR-ALS)
+tests/                              checks of the engines and of what the case texts say, run by hand with node
 ```
 
 ## Running it locally
@@ -51,6 +53,14 @@ and open <http://localhost:8000>. GitHub Pages serves `main` as it is (no
 build, `.nojekyll` switches Jekyll off), so a push to `main` is a release,
 usually live within a minute. Every demo has its own address,
 `https://urakawa-group.github.io/web-site-demos/demos/<field>/<demo>/`.
+
+After a change to an engine or a case, run the checks (plain node, nothing to
+install):
+
+```
+node tests/engines.mjs
+node tests/claims.mjs
+```
 
 ## Two views
 

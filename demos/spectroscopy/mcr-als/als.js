@@ -41,7 +41,7 @@
  * changes nothing in it.
  */
 import { svd } from '../../../assets/linalg.js';
-import { efa } from '../rank/efa-core.js';
+import { efa } from '../_matrix/efa.js';
 
 /** A seeded uniform generator on [0, 1). */
 function uniform(seed) {
@@ -275,7 +275,7 @@ function hardModel(C, ts, ks0) {
  *             taken away. Returns the measured spectra themselves.
  *   'efa'     the spectra that fit the profiles of evolving factor analysis
  *             best (one unconstrained least-squares step from them). EFA
- *             needs the noise level and a threshold (rank/efa-core.js). If a
+ *             needs the noise level and a threshold (_matrix/efa.js). If a
  *             species gets no window, there is no profile to start from and
  *             the guess falls back to 'data', with fallback: true.
  *   'svd'     the first n loadings of the SVD: they span the data best and

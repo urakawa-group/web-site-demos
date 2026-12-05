@@ -14,18 +14,35 @@ should understand the idea by changing something and watching the response.
 - **Concept first.** Show the idea in its most basic form: the equations as the
   concept is known by (textbook or original-paper formulation, with its
   symbols), and the simplest numbers that make the point.
-- **A topic gets a hub, then the transformation, then the cases.** A method
-  is a folder with a short hub page (one card per sub-page) and two
-  sub-pages, in this order:
-  - *Transformation*: the core operation on one signal, on the same
-    workbench as the cases, with an input selector (the simplest input
-    first); an input is a stored set of values, like a case. It answers
-    "what does the method do to a signal". Views of one result share a panel
+- **A topic gets a hub and one page per question.** A method is a folder
+  with a short hub page (one card per sub-page, numbered in reading order)
+  and its sub-pages. Every sub-page is a workbench with a selector of stored
+  sets of values (cases, or inputs). The usual two, in this order:
+  - *Transformation* (MES-PSD) or *Solving* (MCR-ALS): the core operation,
+    taken apart, with an input selector (the simplest input first). It
+    answers "what does the method do". Views of one result share a panel
     behind a view switch (cosine or phasor; bars or a map) rather than each
     taking a panel of its own.
-  - *Cases*: the method on realistic spectra, with every setting on screen
-    (see below). Cases are ordered from the simplest (one signal, no delay,
-    no noise) to the realistic one.
+  - *Cases*: the method as it is used, on realistic spectra, with every
+    setting on screen (see below). Cases are ordered from the simplest to
+    the realistic ones, and stay with what really occurs in a measurement
+    (noise, a drifting baseline, overlapping bands).
+  A topic may add pages for a question of its own: one page per technique
+  with a switch that carries the data across (Rank: SVD, PCA, EFA), why the
+  answer is not unique (MCR-ALS · Ambiguity), methods side by side
+  (MCR-ALS · Solvers Compared).
+- **A page that walks through steps shows where it is.** The steps of a
+  round are big blocks in the right panel (`.stepper`), the one in turn
+  highlighted, with one explanation under them; the panel a step acts on
+  takes the same highlight (`.panel.acting`), and a block of a matrix view
+  the step acts on gets a frame in it (`mark` in `drawBlocks`). The tempo is
+  a control.
+- **A comparison overlays, it does not repeat.** One plot per aspect (at
+  most four), every method a line in each, one colour per method on the
+  whole page. Never the same plot once per method.
+- **A written-out matrix is a matrix.** `mat()` in `_matrix/formulas.js`
+  sets rows and columns between brackets; a quotient is `frac()`, a proper
+  fraction.
   A case or an input explains one idea in at most 130 words. A small topic
   with nothing to transform can stay one page.
 - **Every setting is always there; a case only sets values.** Every value the
@@ -124,10 +141,38 @@ should understand the idea by changing something and watching the response.
   CDN link.
 - Every page uses the shared layer in `assets/`: `shell.js` (tokens, header,
   footer, width steps, the two views), `site.css`, `plot.js` for canvases and
-  `cite.js` for references. A workbench page also uses `workbench.js` (panels,
-  rail, value controls, folding groups, case selector, tooltip, maxima in a
-  phase-domain plot, draggable rulers). The cases page still carries its own
-  copy of these and is to move onto `workbench.js`. A demo calls `initShell({ page: 'demo', views: true })`.
+  `cite.js` for references. A demo calls `initShell({ page: 'demo', views: true })`.
+- **A workbench page holds only what is its own.** Its `index.html` has, as
+  children of `<main class="page-wb" data-word="case">`: the head
+  (`.wb-head`), its groups of settings (`.side-open`), its panels
+  (`.wb-center`), what the right panel shows (`.wb-right`) and the note.
+  `layout()` in `assets/workbench.js` builds the frame around them (case
+  group, rail, texts, references, toggles); `casePage()` runs the life of
+  the cases (pick, reset, the changed mark, the address, the texts). A page
+  module supplies the cases, `apply()` (new values: compute, set limits),
+  `draw()`, its rail and its controls. The frame and the case logic are
+  never copied into a page; the presentation view will be built in those
+  two functions. The two MES-PSD pages are older and still carry their own
+  copies; they are to move onto `layout()` and `casePage()`.
+- **Code several topics share sits in a folder beside them**, named with an
+  underscore: `demos/spectroscopy/_matrix/` holds the mock mixture, its
+  controls, the data panel, the formula boxes and EFA for the Rank and
+  MCR-ALS pages. What only one topic uses stays in that topic (`rank/rank.js`,
+  `mcr-als/als.js`). A general drawing helper goes to `assets/plot.js`.
+- **An engine knows no page.** The maths of a topic is a module without
+  `document` in it (`als.js`, `rotate.js`, `_matrix/efa.js`,
+  `_matrix/mixture.js`). Where case texts make statements about numbers, the
+  cases and the function that turns settings into a result sit in a
+  `model.js` beside the page (`mcr-als/cases/model.js`), so they can be run
+  without a browser.
+- **Tests are run by hand with node**, from the repository root, after a
+  change to an engine or to a case:
+  `node tests/engines.mjs` (what must always hold: the linear algebra, the
+  mock data, the solvers and their constraints) and `node tests/claims.mjs`
+  (what the case texts of MCR-ALS · Cases say; `-v` prints the numbers). A
+  failing claim means the engine changed or the text has to. A new case
+  whose text states a number, a comparison or "at the noise level" gets a
+  check there.
 - No analytics, no cookies, no tracking, no requests to another server. The
   font is Source Sans 3 from `assets/fonts/`, never Google Fonts.
 - It is served over http (GitHub Pages, or `python -m http.server` locally):
@@ -150,11 +195,10 @@ guide cannot drift from the site.
 - **A new token is added with a `usage` note.** The note is what the style
   guide shows next to it, so write it for a reader. A new text style is a new
   type role in `TYPE_GROUPS`, never a one-off size.
-- **Colours come from the PhD colour scheme** (`SCHEME`, copied from phd_ui).
+- **Colours come from the colour scheme** (`SCHEME` in `assets/tokens.js`).
   Data roles: red the stimulus-on half, blue the off half, the first species
   (A) orange, the second (B) ink grey, then purple, pink and sand. A page
-  with a single signal draws it in A's orange. (The phd_ui MES tutorial
-  figures still draw A black and B orange.)
+  with a single signal draws it in A's orange.
   Signed values in a map, and the area under a product curve, use the
   diverging blue, white, red of cmocean balance (`map-neg-strong`,
   `map-neg`, white, `map-pos`, `map-pos-strong`). Because red and blue are

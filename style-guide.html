@@ -34,7 +34,7 @@
       `<div class="sg-swatch"><span class="chip" style="background:${t.value}"></span><code>--${k}</code><span class="val">${esc(t.value)}</span><span class="use">${esc(t.usage)}</span></div>`).join('')}</div>`);
   }
 
-  sec('The PhD Colour Scheme', T.SCHEME_NOTE, `<div class="sg-scheme">${Object.entries(T.SCHEME).map(([hue, tones]) =>
+  sec('The Colour Scheme', T.SCHEME_NOTE, `<div class="sg-scheme">${Object.entries(T.SCHEME).map(([hue, tones]) =>
     `<div class="row"><code>${hue}</code>${['light', 'base', 'dark', 'darkest', 'line'].map(t =>
       `<span class="chip" title="${hue}.${t} ${tones[t]}" style="background:${tones[t]}"></span>`).join('')}</div>`).join('')}
     <div class="row head"><span></span>${['light', 'base', 'dark', 'darkest', 'line'].map(t => `<span>${t}</span>`).join('')}</div></div>`);

@@ -1,0 +1,105 @@
+/**
+ * The engines behind the matrix demos, checked on what must always hold:
+ * the linear algebra, the mock data, the mixing of the Ambiguity page, and
+ * the four solvers of MCR-ALS with their constraints. No page and no
+ * browser; run by hand after a change to an engine.
+ *
+ *   node tests/engines.mjs
+ */
+import assert from 'node:assert/strict';
+import { svd, sumSq } from '../assets/linalg.js';
+import { build } from '../demos/spectroscopy/_matrix/mixture.js';
+import { DATA_BASE, caseOf } from '../demos/spectroscopy/_matrix/data.js';
+import { efa } from '../demos/spectroscopy/_matrix/efa.js';
+import { rotate, lackOfFit as lofTwo } from '../demos/spectroscopy/mcr-als/rotate.js';
+import { run, lsC, lsS, lackOfFit, unimodalFit, chain, congruence, match } from '../demos/spectroscopy/mcr-als/als.js';
+
+const close = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} against ${b}`);
+const test = (name, fn) => { fn(); console.log(`ok   ${name}`); };
+const st = (o = {}, f = {}) => caseOf({ ...structuredClone(DATA_BASE), noise: 0.004 }, o, f);
+const floorOf = (X, n) => { const s = svd(X).s; return 100 * Math.sqrt(s.slice(n).reduce((a, x) => a + x * x, 0) / s.reduce((a, x) => a + x * x, 0)); };
+const SOLVERS = ['clip', 'nnls', 'pg', 'minvol'];
+
+test('svd: singular values fall and carry all of the data', () => {
+  const X = build(st(), 1).X, s = svd(X).s;
+  for (let i = 1; i < s.length; i++) assert.ok(s[i] <= s[i - 1] + 1e-12);
+  close(s.reduce((a, x) => a + x * x, 0) / sumSq(X), 1, 1e-9, 'Σs² / ΣX²');
+});
+
+test('mock data: bilinear without noise and drift, the same for the same seed', () => {
+  const B = build(st({ noise: 0 }), 1), keys = Object.keys(B.pure);
+  const i = 7, j = 100, sum = keys.reduce((a, k) => a + B.prof[k][i] * B.pure[k][j], 0);
+  close(B.X[i][j], sum, 1e-12, 'x = Σ c s');
+  assert.deepEqual(build(st(), 3).X[5], build(st(), 3).X[5]);
+  assert.notDeepEqual(build(st(), 3).X[5], build(st(), 4).X[5]);
+});
+
+test('efa: three species in three windows', () => {
+  const s = st(), r = efa(build(s, 1).X, { n: 3, thr: 2, noise: s.noise });
+  assert.equal(r.profiles.filter(Boolean).length, 3);
+});
+
+test('ambiguity: mixing by T leaves the fit untouched', () => {
+  const s = st({ noise: 0 }, { C: { on: false } }), B = build(s, 1);
+  const two = { cA: B.prof.A, cB: B.prof.B, sA: B.pure.A, sB: B.pure.B };
+  close(lofTwo(B.X, two), 0, 1e-9, 'the truth fits');
+  close(lofTwo(B.X, rotate(two, 0.3, -0.2, 1.7)), 0, 1e-9, 'the mixed answer fits as well');
+});
+
+test('least squares: the true spectra give back the true profiles, and the other way round', () => {
+  const s = st({ noise: 0 }), B = build(s, 1), keys = ['A', 'B', 'C'];
+  const C = lsC(B.X, keys.map(k => B.pure[k])), S = lsS(B.X, keys.map(k => B.prof[k]));
+  keys.forEach((k, i) => { close(congruence(C[i], B.prof[k]), 1, 1e-9, `profile ${k}`); close(congruence(S[i], B.pure[k]), 1, 1e-9, `spectrum ${k}`); });
+});
+
+for (const solver of SOLVERS) test(`${solver}: never below the SVD level, nothing negative, spectra at a maximum of 1`, () => {
+  const X = build(st(), 1).X, tr = run(X, { n: 3, init: 'data', seed: 1, solver, lambda: 0.01, iters: 60 }), fin = tr[tr.length - 1];
+  assert.ok(fin.lof >= floorOf(X, 3) - 1e-9, `lack of fit ${fin.lof}`);
+  close(fin.lof, lackOfFit(X, fin.C, fin.S), 1e-9, 'the reported lack of fit is that of the answer');
+  for (const v of [...fin.C, ...fin.S]) assert.ok(Math.min(...v) >= -1e-12);
+  for (const sp of fin.S) close(Math.max(...sp), 1, 1e-9, 'maximum of a spectrum');
+});
+
+test('nnls: the lack of fit never rises from round to round', () => {
+  const X = build(st(), 1).X, lofs = run(X, { n: 3, init: 'data', seed: 1, solver: 'nnls', norm: false, iters: 40 }).filter(t => t.kind === 'conS').map(t => t.lof);
+  for (let i = 1; i < lofs.length; i++) assert.ok(lofs[i] <= lofs[i - 1] + 1e-9, `round ${i}: ${lofs[i - 1]} to ${lofs[i]}`);
+});
+
+test('stop: by the tolerance before the most rounds, by the most rounds without one', () => {
+  const X = build(st(), 1).X;
+  const a = run(X, { n: 3, init: 'data', seed: 1, iters: 200, tol: 0.1 }), b = run(X, { n: 3, init: 'data', seed: 1, iters: 12 });
+  assert.equal(a.stopped, 'tol'); assert.ok(a.rounds < 200);
+  assert.equal(b.stopped, 'max'); assert.equal(b.rounds, 12);
+});
+
+test('random guess: the same seed gives the same run', () => {
+  const X = build(st(), 1).X, o = { n: 3, init: 'random', iters: 10 };
+  assert.equal(run(X, { ...o, seed: 2 }).at(-1).lof, run(X, { ...o, seed: 2 }).at(-1).lof);
+  assert.notEqual(run(X, { ...o, seed: 2 }).at(-1).lof, run(X, { ...o, seed: 3 }).at(-1).lof);
+});
+
+test('closure: the concentrations of every spectrum add up to 1', () => {
+  const C = run(build(st(), 1).X, { n: 3, init: 'data', seed: 1, closure: true, iters: 30 }).at(-1).C;
+  for (let i = 0; i < C[0].length; i++) close(C.reduce((a, c) => a + c[i], 0), 1, 1e-9, `spectrum ${i}`);
+});
+
+test('unimodality: one maximum, and a curve that has one is left alone', () => {
+  const y = [0, 2, 1, 3, 5, 4, 4.5, 2, 0], u = unimodalFit(y), top = u.indexOf(Math.max(...u));
+  for (let i = 1; i <= top; i++) assert.ok(u[i] >= u[i - 1] - 1e-12);
+  for (let i = top + 1; i < u.length; i++) assert.ok(u[i] <= u[i - 1] + 1e-12);
+  const ok = [0, 1, 3, 2, 1];
+  unimodalFit(ok).forEach((v, i) => close(v, ok[i], 1e-12, 'unchanged'));
+});
+
+test('kinetic model: mass is kept and the first species decays as exp(−k t)', () => {
+  const ts = [0, 5, 20, 60], c = chain([0.08, 0.04], 3, ts);
+  ts.forEach((t, i) => { close(c[0][i] + c[1][i] + c[2][i], 1, 1e-6, 'sum'); close(c[0][i], Math.exp(-0.08 * t), 1e-6, 'c₁'); });
+});
+
+test('likeness: 1 for the same shape at any scale, and components find their species', () => {
+  const a = [1, 2, 3], b = [3, 1, 0];
+  close(congruence(a, a.map(x => 5 * x)), 1, 1e-12, 'scale');
+  assert.deepEqual(match([b, a], [a, b]), [1, 0]);
+});
+
+console.log('engines: all checks hold');

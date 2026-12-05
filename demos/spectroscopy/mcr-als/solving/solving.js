@@ -7,23 +7,22 @@
  */
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
-import { plot, ticks } from '../../../../assets/plot.js';
-import { renderCitations } from '../../../../assets/cite.js';
+import { plot, ticks, rgba, fillBetween } from '../../../../assets/plot.js';
 import { svd } from '../../../../assets/linalg.js';
 import {
-  fitWorkbench, initWorkbench, valueControls, foldingGroups, caseSelector,
-  setSeg, rail, grip, dragRuler, clamp, reserveLegends,
+  valueControls, foldingGroups, setSeg, rail, grip, dragRuler, clamp, reserveLegends, layout, casePage, segClick,
 } from '../../../../assets/workbench.js';
-import { T_END, build } from '../../rank/mixture.js';
+import { T_END, build } from '../../_matrix/mixture.js';
+import { $, M, DATA_BASE, caseOf, COLOR, DROPPED, LEVEL, fmtPct, nameOf, SOURCES as COMMON_SOURCES, clone } from '../../_matrix/data.js';
 import {
-  $, clone, M, SOURCES as COMMON_SOURCES, DATA_BASE, caseOf, COLOR, DROPPED, LEVEL,
-  fmtPct, SC, T_TICKS, XLAB_T, LOG_TICKS, legend, legendHtml, lin, axOf, xRangeOf,
-  dataLimits, drawData, dataLegends, drawBlocks, BLOCK_LEGEND, dataControls, carriedData, nameOf, dragDataK,
-  callout, frac, sum, EQ_BILINEAR,
-} from '../../rank/common.js';
+  SC, T_TICKS, XLAB_T, LOG_TICKS, legend, legendHtml, axOf, xRangeOf, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, dragDataK, dataLegends,
+} from '../../_matrix/draw.js';
+import { lin, dataControls, carriedData } from '../../_matrix/data-controls.js';
+import { callout, frac, sum, EQ_BILINEAR } from '../../_matrix/formulas.js';
 import { run, match, congruence, volume } from '../als.js';
 
 initShell({ page: 'demo', views: true });
+layout();
 
 /* Locators read from the PDFs: Tauler 1995, p. 139 (Eq. 1 and the alternating
    least-squares optimisation of initial estimates under non-negativity,
@@ -39,7 +38,7 @@ const SOURCES = {
 };
 
 /* ---------------------------------------------------------------------------
-   Settings: the data (rank/common.js) plus
+   Settings: the data (_matrix/data.js) plus
      n      number of components
      init   the initial guess of the spectra: 'data' | 'efa' | 'svd' | 'random'
             (EFA uses the noise of the data and a threshold of 2 × its level, as the EFA page does)
@@ -185,7 +184,6 @@ const GENERAL = `<h2>What This Page Shows</h2>
    --------------------------------------------------------------------------- */
 const state = { idx: 0, s: null, seed: 1, gseed: 1 };
 let D = null, LIM = null;
-const rgba = (hex, al) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',')},${al})`;
 const CUT = C['data-highlight'], ACT = C.accent, NEG = rgba(C['map-neg'], 0.55), BEFORE = C['data-faint'], SUM = C['ink-900'];
 
 /** The data, the whole run, and which true species each component is. */
@@ -317,16 +315,6 @@ function drawStep() {
   $('subStep').innerHTML = v === 'matrix' ? 'The data, the model <b>C</b> <b>S</b><sup>T</sup> and what it leaves over, <b>E</b>; framed: what this step changes.' : v === 'fit' ? 'Lack of fit after every step, log scale. Drag the green line through the run.' : 'Spectrum <i>k</i> as a sum of the pure spectra, each times its concentration.';
 }
 
-/** Fill between two curves, inside the frame. */
-function fillBetween(p, xs, lo, hi, color) {
-  const { ctx, inner } = p, n = xs.length;
-  ctx.save();
-  ctx.beginPath(); ctx.rect(inner.l, inner.t, inner.r - inner.l, inner.b - inner.t); ctx.clip();
-  ctx.fillStyle = color; ctx.beginPath();
-  for (let i = 0; i < n; i++) (i ? ctx.lineTo : ctx.moveTo).call(ctx, p.X(xs[i]), p.Y(hi[i]));
-  for (let i = n - 1; i >= 0; i--) ctx.lineTo(p.X(xs[i]), p.Y(lo[i]));
-  ctx.closePath(); ctx.fill(); ctx.restore();
-}
 const curveLegend = withK => [
   ...Array.from({ length: D.n }, (_, i) => [D.of[i] ? nameOf(state.s, state.s.species.indexOf(D.of[i].sp)) : `component ${i + 1}`, colourOf(i), '']),
   ['true', C['ink-500'], 'dashed'], ['before this step', BEFORE, ''], ['below zero', NEG, 'bar'],
@@ -387,16 +375,14 @@ function draw() {
 function update() {
   stop(); compute();
   if (shownSteps !== NSTEP) { shownSteps = NSTEP; controls.fill(document.querySelector('.sgroup[data-g="run"]')); }
-  draw(); markChanged();
+  draw(); page.markChanged();
 }
 
 /* ---------------------------------------------------------------------------
    Controls
    --------------------------------------------------------------------------- */
-const snap = s => JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k]) => !DISPLAY_ONLY.includes(k))));
 const caseS = () => CASES[state.idx].s;
 const data = dataControls(state, caseS);
-function markChanged() { selector.changed(snap(state.s) !== snap(caseS())); data.refresh(); renderRail(); }
 const onOff = v => (v ? 'on' : 'off');
 const sums = foldingGroups(() => ({
   case: `${state.idx + 1} · ${CASES[state.idx].title}`,
@@ -428,9 +414,8 @@ const controls = valueControls({
     data.refresh();
   },
 });
-data.attach(controls, { update, changed: markChanged, labels: () => { drawDataPanel(); drawC(); drawS(); }, relimit: () => { stop(); compute(); limits(); draw(); markChanged(); } });
+data.attach(controls, { update, changed: () => page.markChanged(), labels: () => { drawDataPanel(); drawC(); drawS(); }, relimit: () => { stop(); compute(); limits(); draw(); page.markChanged(); } });
 
-const segClick = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) fn(b.dataset.v); });
 segClick('nSeg', v => { state.s.n = clamp(+v, 1, NMAX); update(); });
 segClick('initSeg', v => { state.s.init = v; update(); });
 $('solver').innerHTML = Object.entries(SOLVERS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
@@ -439,7 +424,6 @@ segClick('tempoSeg', v => { state.s.tempo = v; if (timer) { stop(); play(); } el
 for (const k of ['nnC', 'nnS', 'norm']) segClick(k, v => { state.s[k] = v === '1'; update(); });
 for (const k of ['view1', 'view2']) segClick(k, x => { state.s[k] = x; draw(); });
 $('reguess').addEventListener('click', () => { state.gseed += 1; update(); });
-$('resetCase').addEventListener('click', () => selectCase(state.idx, false));
 
 /* stepping: one sub-step back or on, to the start, a whole round on, or playing */
 let timer = null;
@@ -488,7 +472,7 @@ dragRuler($('cStep'), {
    Panels and the rail
    --------------------------------------------------------------------------- */
 function renderRail() {
-  if (panels.left || !state.s) { $('rail').innerHTML = ''; return; }
+  if (page.panels.left || !state.s) { $('rail').innerHTML = ''; return; }
   const st = state.s, changed = $('caseSelect').classList.contains('changed');
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
@@ -505,14 +489,7 @@ function renderRail() {
     rail.rule, rail.btn('reseed', '⟳', 'New noise', { text: true }),
   ].join('');
 }
-$('rail').addEventListener('click', e => {
-  const b = e.target.closest('[data-r]');
-  if (!b) return;
-  const r = b.dataset.r;
-  rail.open = null;
-  if (r === 'open') { panels.left = true; panels.set(); return; }
-  if (r === 'case') { selectCase(+b.dataset.v); return; }
-  if (r === 'reset') { selectCase(state.idx, false); return; }
+function onRail(r, b) {
   if (r === 'first') { stop(); goto(0); renderRail(); return; }
   if (r === 'prev') { stop(); goto(stepIdx() - 1); renderRail(); return; }
   if (r === 'next') { stop(); goto(stepIdx() + 1); renderRail(); return; }
@@ -520,38 +497,25 @@ $('rail').addEventListener('click', e => {
   if (r === 'n') { state.s.n = +b.dataset.v; update(); return; }
   if (r === 'reseed') { state.seed += 1; update(); return; }
   if (r.startsWith('sp')) { const sp = state.s.species[+r.slice(2)]; sp.on = !sp.on; data.renderSpecies(); update(); }
-});
+}
 
-const panels = initWorkbench({ redraw: draw, renderRail });
-const selector = caseSelector({ list: CASES, onSelect: i => selectCase(i) });
-
-function selectCase(idx, push = true, carried = null) {
+/** state.s is new: a case picked or reset, or data carried from another page. */
+function apply() {
   stop();
-  state.idx = idx;
-  state.s = { ...clone(CASES[idx].s), ...(carried ? clone(carried) : {}) };
   state.s.k = clamp(state.s.k, 0, state.s.q - 1);
-  selector.mark(idx);
   data.renderSpecies();
   compute(); limits();
   if (shownSteps !== NSTEP) { shownSteps = NSTEP; controls.fill(document.querySelector('.sgroup[data-g="run"]')); }
-  if (push) { try { const u = new URL(location.href); u.searchParams.set('case', CASES[idx].id); u.searchParams.delete('data'); history.replaceState(null, '', u); } catch { /* not essential */ } }
-  draw(); markChanged();
 }
+const page = casePage({
+  state, cases: CASES, displayOnly: DISPLAY_ONLY, dropParams: ['data'], apply, draw, changed: () => data.refresh(), renderRail, onRail,
+  general: GENERAL, equations: EQUATIONS, sources: SOURCES,
+});
 
-$('general').innerHTML = GENERAL;
-$('equations').innerHTML = `<h2>Equations</h2>${EQUATIONS.join('')}`;
-$('caseTexts').innerHTML = CASES.map(c => `<div>${c.text}</div>`).join('');
-state.s = clone(CASES[state.idx].s);
 compute(); limits();
 controls.fill(document);
-const wanted = new URLSearchParams(location.search).get('case');
-const start = CASES.findIndex(c => c.id === wanted);
 /* data carried from a Rank page open on the three-species input (a guess from the data, no stored step), with the number of components chosen there */
 const carried = carriedData(), nCarried = parseInt(new URLSearchParams(location.search).get('n'), 10);
 if (carried) carried.n = clamp(nCarried >= 1 ? nCarried : (carried.species ?? []).filter(sp => sp.on).length || 1, 1, NMAX);   // no number given: one component per species switched on
 const CARRIED_CASE = CASES.findIndex(c => c.id === 'three');
-(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
-  fitWorkbench();
-  selectCase(start >= 0 ? start : carried ? CARRIED_CASE : state.idx, false, carried);
-  renderCitations([$('general'), $('equations'), $('caseTexts')], $('refs'), SOURCES);
-});
+page.start(carried, CARRIED_CASE);

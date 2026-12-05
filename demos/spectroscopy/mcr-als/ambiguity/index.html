@@ -18,7 +18,7 @@
   Sources: de Juan et al., Anal. Methods 2014 (the ambiguities of MCR);
   Lawton & Sylvestre, Technometrics 1971 (the bands of a two-component
   system under non-negativity); Golshan et al., Anal. Chim. Acta 2011.
-  The data (../../rank/mixture.js) and their controls (../../rank/common.js)
+  The data (../../_matrix/mixture.js) and their controls (../../_matrix/data-controls.js)
   are those of the Rank pages, with two species slots instead of four. All numbers are illustrative.
 
   URL parameters: ?case=<id> picks the case, ?data=<…> carries the data from
@@ -34,127 +34,87 @@
 <link rel="stylesheet" href="../../../../assets/site.css">
 </head>
 <body>
-<main class="page-wb">
-  <div class="workbench" id="workbench">
-    <aside class="wb-side wb-left" id="left" aria-label="Settings">
-      <div class="side-open">
-        <section class="sgroup" data-g="case" id="caseSelect">
-          <div class="sg-head">
-            <button type="button" class="sg-toggle" aria-expanded="true" title="The case: a stored set of values for every setting below. Click to fold"><span class="sg-name">case</span><span class="sg-sum"></span></button>
-            <span class="changed-mark" title="A setting differs from the case">changed</span>
-            <button type="button" class="side-toggle" id="leftToggle" title="Collapse the settings to quick switches">◀</button>
-          </div>
-          <div class="sg-body">
-            <div class="case-select">
-              <button type="button" id="caseBtn" aria-haspopup="listbox" aria-expanded="false"></button>
-              <ul id="caseMenu" role="listbox" aria-label="Case" hidden></ul>
-            </div>
-            <button class="btn" id="resetCase" type="button" disabled>reset to the case</button>
-          </div>
-        </section>
-
-        <section class="sgroup" data-g="rotation">
-          <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The matrix T that mixes the two species: a adds the first profile to the second and takes the second spectrum out of the first, b the reverse, d scales the first species. Zero, zero, one is the truth. Click to fold"><span class="sg-name">rotation</span><span class="sg-sum"></span></button></div>
-          <div class="sg-body">
-            <div class="ctl vctl" data-k="a"></div>
-            <div class="ctl vctl" data-k="b"></div>
-            <div class="ctl vctl" data-k="d"></div>
-          </div>
-        </section>
-
-        <section class="sgroup" data-g="constraints">
-          <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="What an answer has to obey: no negative concentration, no negative spectrum, each within a tolerance. Click to fold"><span class="sg-name">constraints</span><span class="sg-sum"></span></button></div>
-          <div class="sg-body">
-            <div class="ctl"><span>non-negative <b>C</b></span>
-              <span class="seg" id="nnC"><button type="button" data-v="0" title="concentrations may go below zero">off</button><button type="button" data-v="1" title="no concentration below zero">on</button></span></div>
-            <div class="ctl"><span>non-negative <b>S</b></span>
-              <span class="seg" id="nnS"><button type="button" data-v="0" title="spectra may go below zero">off</button><button type="button" data-v="1" title="no spectrum below zero">on</button></span></div>
-            <div class="ctl vctl" data-k="tol"></div>
-          </div>
-        </section>
-
-        <section class="sgroup" data-g="species">
-          <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The two species, each one band (or one edge), and where each comes from. Two, because T is then 2 × 2 and its two free elements fit in a plane. Click to fold"><span class="sg-name">species</span><span class="sg-sum"></span></button></div>
-          <div class="sg-body">
-            <div id="species"></div>
-          </div>
-        </section>
-
-        <section class="sgroup closed" data-g="measurement">
-          <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="false" title="The spectral axis, the number of spectra and what a measurement adds: noise and a drifting baseline. Click to fold"><span class="sg-name">measurement</span><span class="sg-sum"></span></button></div>
-          <div class="sg-body">
-            <label class="ctl"><span>spectral axis</span><select id="axis"></select></label>
-            <div class="ctl vctl" data-k="q"></div>
-            <div class="ctl vctl" data-k="noise"></div>
-            <div class="ctl vctl" data-k="drift"></div>
-            <div class="check-row"><button class="btn" id="reseed" type="button">new noise</button></div>
-          </div>
-        </section>
-      </div>
-      <div class="rail" id="rail" aria-label="Quick switches"></div>
-    </aside>
-
-    <div class="wb-main" id="wbMain">
-      <div class="wb-stage" id="stage">
-        <div class="wb-head">
-          <p class="crumbs"><a href="../index.html">MCR-ALS</a> · Ambiguity</p>
-          <h1>Ambiguity: One Fit, Many Answers</h1>
-          <p class="lead">Two species, mixed by a matrix that leaves the fit untouched. Drag the green point, watch profiles and spectra change while the data do not, and see what each constraint rules out.</p>
-        </div>
-        <div class="wb-center">
-          <section class="panel">
-            <div class="title-row"><h3>1 · Data Matrix</h3><span class="seg view-seg" id="view1"><button type="button" data-v="spectra">spectra</button><button type="button" data-v="map">map</button><button type="button" data-v="truth">species</button></span></div>
-            <p class="sub" id="subData"></p>
-            <canvas id="cData"></canvas>
-            <div class="legend" id="legData"></div>
-          </section>
-          <section class="panel">
-            <div class="title-row"><h3>2 · Rotation</h3><span class="seg view-seg" id="view2"><button type="button" data-v="plane">plane</button><button type="button" data-v="blocks">blocks</button><button type="button" data-v="numbers">numbers</button></span></div>
-            <p class="sub" id="subRot"></p>
-            <canvas id="cRot" class="interactive"></canvas>
-            <div class="legend" id="legRot"></div>
-          </section>
-          <section class="panel">
-            <div class="title-row"><h3>3 · Concentrations</h3></div>
-            <p class="sub" id="subC"></p>
-            <canvas id="cC"></canvas>
-            <div class="legend" id="legC"></div>
-          </section>
-          <section class="panel">
-            <div class="title-row"><h3>4 · Spectra</h3></div>
-            <p class="sub" id="subS"></p>
-            <canvas id="cS"></canvas>
-            <div class="legend" id="legS"></div>
-          </section>
-        </div>
-      </div>
-
-      <div class="wb-below" id="below">
-        <section class="explain">
-          <article id="general"></article>
-          <article id="equations"></article>
-        </section>
-        <section class="refs-section">
-          <h2>References</h2>
-          <ol class="refs" id="refs"></ol>
-          <p class="note">All numbers on this page are illustrative: simulated spectra and first-order kinetics, not a measurement.</p>
-        </section>
-      </div>
-    </div>
-
-    <aside class="wb-side wb-right" id="right" aria-label="Values">
-      <div class="side-head">
-        <span class="side-title">values</span>
-        <button type="button" class="side-toggle" id="rightToggle" title="Hide the values">▶</button>
-      </div>
-      <div class="readout-wrap"><table class="readout side" id="readout"></table></div>
-      <p class="side-note" id="sideNote"></p>
-    </aside>
-    <button type="button" class="right-tab" id="rightOpen" title="Show the values" hidden>◀ values</button>
+<main class="page-wb" data-word="case">
+  <div class="wb-head">
+    <p class="crumbs"><a href="../index.html">MCR-ALS</a> · Ambiguity</p>
+    <h1>Ambiguity: One Fit, Many Answers</h1>
+    <p class="lead">Two species, mixed by a matrix that leaves the fit untouched. Drag the green point, watch profiles and spectra change while the data do not, and see what each constraint rules out.</p>
   </div>
 
-  <div id="caseTexts" hidden></div>
-  <div class="tip" id="tip" role="tooltip" hidden></div>
+  <div class="side-open">
+    <section class="sgroup" data-g="rotation">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The matrix T that mixes the two species: a adds the first profile to the second and takes the second spectrum out of the first, b the reverse, d scales the first species. Zero, zero, one is the truth. Click to fold"><span class="sg-name">rotation</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl vctl" data-k="a"></div>
+        <div class="ctl vctl" data-k="b"></div>
+        <div class="ctl vctl" data-k="d"></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="constraints">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="What an answer has to obey: no negative concentration, no negative spectrum, each within a tolerance. Click to fold"><span class="sg-name">constraints</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl"><span>non-negative <b>C</b></span>
+          <span class="seg" id="nnC"><button type="button" data-v="0" title="concentrations may go below zero">off</button><button type="button" data-v="1" title="no concentration below zero">on</button></span></div>
+        <div class="ctl"><span>non-negative <b>S</b></span>
+          <span class="seg" id="nnS"><button type="button" data-v="0" title="spectra may go below zero">off</button><button type="button" data-v="1" title="no spectrum below zero">on</button></span></div>
+        <div class="ctl vctl" data-k="tol"></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="species">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The two species, each one band (or one edge), and where each comes from. Two, because T is then 2 × 2 and its two free elements fit in a plane. Click to fold"><span class="sg-name">species</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div id="species"></div>
+      </div>
+    </section>
+
+    <section class="sgroup closed" data-g="measurement">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="false" title="The spectral axis, the number of spectra and what a measurement adds: noise and a drifting baseline. Click to fold"><span class="sg-name">measurement</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <label class="ctl"><span>spectral axis</span><select id="axis"></select></label>
+        <div class="ctl vctl" data-k="q"></div>
+        <div class="ctl vctl" data-k="noise"></div>
+        <div class="ctl vctl" data-k="drift"></div>
+        <div class="check-row"><button class="btn" id="reseed" type="button">new noise</button></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="wb-center">
+    <section class="panel">
+      <div class="title-row"><h3>1 · Data Matrix</h3><span class="seg view-seg" id="view1"><button type="button" data-v="spectra">spectra</button><button type="button" data-v="map">map</button><button type="button" data-v="truth">species</button></span></div>
+      <p class="sub" id="subData"></p>
+      <canvas id="cData"></canvas>
+      <div class="legend" id="legData"></div>
+    </section>
+    <section class="panel">
+      <div class="title-row"><h3>2 · Rotation</h3><span class="seg view-seg" id="view2"><button type="button" data-v="plane">plane</button><button type="button" data-v="blocks">blocks</button><button type="button" data-v="numbers">numbers</button></span></div>
+      <p class="sub" id="subRot"></p>
+      <canvas id="cRot" class="interactive"></canvas>
+      <div class="legend" id="legRot"></div>
+    </section>
+    <section class="panel">
+      <div class="title-row"><h3>3 · Concentrations</h3></div>
+      <p class="sub" id="subC"></p>
+      <canvas id="cC"></canvas>
+      <div class="legend" id="legC"></div>
+    </section>
+    <section class="panel">
+      <div class="title-row"><h3>4 · Spectra</h3></div>
+      <p class="sub" id="subS"></p>
+      <canvas id="cS"></canvas>
+      <div class="legend" id="legS"></div>
+    </section>
+  </div>
+
+  <aside class="wb-side wb-right" aria-label="Values">
+    <span class="side-title">values</span>
+    <div class="readout-wrap"><table class="readout side" id="readout"></table></div>
+    <p class="side-note" id="sideNote"></p>
+  </aside>
+
+  <p class="note">All numbers on this page are illustrative: simulated spectra and first-order kinetics, not a measurement.</p>
 </main>
 <script type="module" src="ambiguity.js"></script>
 </body>

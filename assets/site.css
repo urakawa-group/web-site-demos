@@ -139,6 +139,8 @@ ol.refs .loc { font-size: var(--t-ref-loc-size); color: var(--t-ref-loc-color); 
    changes size when a setting changes: subtitles and legends keep a fixed
    height, so the plots never jump. */
 .page-wb { margin: 0; }
+/* a page holds only its own parts until layout() in workbench.js has built the frame around them */
+.page-wb:has(> .side-open) { visibility: hidden; }
 body.wb-locked { overflow: hidden; }
 .workbench { position: relative; display: grid; grid-template-columns: 360px minmax(0, 1fr) 360px; align-items: stretch; }
 .workbench.left-closed { grid-template-columns: 44px minmax(0, 1fr) 360px; }

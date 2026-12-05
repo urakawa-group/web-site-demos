@@ -7,21 +7,24 @@
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { plot, ticks } from '../../../../assets/plot.js';
-import { renderCitations } from '../../../../assets/cite.js';
 import { svd, sumSq, fTail, mul, transpose, solve, det } from '../../../../assets/linalg.js';
 import {
-  fitWorkbench, initWorkbench, valueControls, foldingGroups, caseSelector, tooltip,
-  setSeg, rail, grip, dragRuler, localIn, clamp, reserveLegends,
+  valueControls, foldingGroups, tooltip, setSeg, rail, grip, dragRuler, localIn, clamp, reserveLegends, layout, casePage, segClick,
 } from '../../../../assets/workbench.js';
-import { T_END, build } from '../mixture.js';
+import { T_END, build } from '../../_matrix/mixture.js';
 import {
-  $, clone, M, SOURCES as COMMON_SOURCES, DATA_BASE, caseOf, XAS_SPECIES, KEPT, DROPPED, CUT, LEVEL, COLOR,
-  residual, fmtS, fmtPct, SC, T_TICKS, XLAB_T, axOf, xRangeOf, LOG_TICKS, legend, legendHtml, heatmap, MAP_LEGEND,
-  dataLimits, drawData, dataLegends, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC, dataControls, techniqueSwitch, carriedData, nameOf, dragDataK, lin,
-  callout, frac, sum, EQ_BILINEAR, EQ_NOISE,
-} from '../common.js';
+  $, M, DATA_BASE, caseOf, XAS_SPECIES, KEPT, DROPPED, CUT, LEVEL, COLOR, fmtS, fmtPct, nameOf, SOURCES as COMMON_SOURCES, clone,
+} from '../../_matrix/data.js';
+import {
+  SC, T_TICKS, XLAB_T, axOf, xRangeOf, LOG_TICKS, legend, legendHtml, heatmap, MAP_LEGEND, dataLimits, drawData, drawBlocks, BLOCK_LEGEND,
+  BLOCK_LEGEND_STATIC, dragDataK, dataLegends,
+} from '../../_matrix/draw.js';
+import { dataControls, carriedData, lin } from '../../_matrix/data-controls.js';
+import { callout, frac, sum, EQ_BILINEAR, EQ_NOISE } from '../../_matrix/formulas.js';
+import { residual, techniqueSwitch } from '../rank.js';
 
 initShell({ page: 'demo', views: true });
+layout();
 
 const SOURCES = {
   ...COMMON_SOURCES,
@@ -30,7 +33,7 @@ const SOURCES = {
 };
 
 /* ---------------------------------------------------------------------------
-   Settings: the data (common.js) plus
+   Settings: the data (_matrix/data.js) plus
      n      components kept (what the reader decides, not the data)
      kv     key spectra OPALS selects (OPA), p
      view1  'spectra' | 'map' | 'truth';  view2 'scree' | 'ftest' | 'opals';  view3 'loadings' | 'scores' | 'plane'
@@ -421,15 +424,13 @@ function draw() {
   drawDataPanel(); drawScree(); drawComp(); drawFit(); drawTable();
   sums(); controls.refresh();
 }
-function update() { compute(); draw(); markChanged(); }
+function update() { compute(); draw(); page.markChanged(); }
 
 /* ---------------------------------------------------------------------------
    Controls
    --------------------------------------------------------------------------- */
-const snap = s => JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k]) => !DISPLAY_ONLY.includes(k))));
 const caseS = () => CASES[state.idx].s;
 const data = dataControls(state, caseS);
-function markChanged() { selector.changed(snap(state.s) !== snap(caseS())); data.refresh(); renderRail(); }
 const sums = foldingGroups(() => ({
   case: `${state.idx + 1} · ${CASES[state.idx].title}`,
   technique: 'SVD',
@@ -446,14 +447,12 @@ const controls = valueControls({
     data.refresh();
   },
 });
-data.attach(controls, { update, changed: markChanged, labels: () => drawDataPanel(), relimit: () => { compute(); limits(); draw(); markChanged(); } });
+data.attach(controls, { update, changed: () => page.markChanged(), labels: () => drawDataPanel(), relimit: () => { compute(); limits(); draw(); page.markChanged(); } });
 techniqueSwitch('svd', state);
 
 const setN = n => { const c = clamp(Math.round(n), 1, Math.min(NMAX, S.r.s.length)); if (c !== state.s.n) { state.s.n = c; draw(); } };
-const segClick = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) fn(b.dataset.v); });
 segClick('nSeg', v => setN(+v));
 for (const k of ['view1', 'view2', 'view3', 'view4']) segClick(k, x => { state.s[k] = x; draw(); });
-$('resetCase').addEventListener('click', () => selectCase(state.idx, false));
 
 /* panel 2: drag the cut, hover a point for its values, click it to cut after it */
 const cScree = $('cScree');
@@ -499,7 +498,7 @@ cFit.addEventListener('pointermove', e => { cFit.style.cursor = barAt(e) ? 'poin
    Panels and the rail
    --------------------------------------------------------------------------- */
 function renderRail() {
-  if (panels.left || !state.s) { $('rail').innerHTML = ''; return; }
+  if (page.panels.left || !state.s) { $('rail').innerHTML = ''; return; }
   const st = state.s, changed = $('caseSelect').classList.contains('changed');
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
@@ -512,45 +511,22 @@ function renderRail() {
     rail.rule, rail.btn('reseed', '⟳', 'New noise', { text: true }),
   ].join('');
 }
-$('rail').addEventListener('click', e => {
-  const b = e.target.closest('[data-r]');
-  if (!b) return;
-  const r = b.dataset.r;
-  rail.open = null;
-  if (r === 'open') { panels.left = true; panels.set(); return; }
-  if (r === 'case') { selectCase(+b.dataset.v); return; }
-  if (r === 'reset') { selectCase(state.idx, false); return; }
+function onRail(r, b) {
   if (r === 'n') { setN(+b.dataset.v); renderRail(); return; }
   if (r === 'reseed') { state.seed += 1; update(); return; }
   if (r.startsWith('sp')) { const sp = state.s.species[+r.slice(2)]; sp.on = !sp.on; data.renderSpecies(); update(); }
-});
-
-const panels = initWorkbench({ redraw: draw, renderRail });
-const selector = caseSelector({ list: CASES, onSelect: i => selectCase(i) });
-
-function selectCase(idx, push = true, carried = null) {
-  state.idx = idx;
-  state.s = { ...clone(CASES[idx].s), ...(carried ? clone(carried) : {}) };
-  state.hover = null;
-  selector.mark(idx);
-  data.renderSpecies();
-  compute(); limits();
-  if (push) { try { const u = new URL(location.href); u.searchParams.set('case', CASES[idx].id); u.searchParams.delete('data'); history.replaceState(null, '', u); } catch { /* not essential */ } }
-  draw(); markChanged();
 }
 
-/* ---------------------------------------------------------------------------
-   Start: texts once (their markers are numbered once), then a case
-   --------------------------------------------------------------------------- */
-$('general').innerHTML = GENERAL;
-$('equations').innerHTML = `<h2>Equations</h2>${EQUATIONS.join('')}`;
-$('caseTexts').innerHTML = CASES.map(c => `<div>${c.text}</div>`).join('');
-state.s = clone(CASES[state.idx].s);
-controls.fill(document);
-const wanted = new URLSearchParams(location.search).get('case');
-const start = CASES.findIndex(c => c.id === wanted);
-(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
-  fitWorkbench();
-  selectCase(start < 0 ? state.idx : start, false, carriedData());
-  renderCitations([$('general'), $('equations'), $('caseTexts')], $('refs'), SOURCES);
+/** state.s is new: a case picked or reset, or data carried from another page. */
+function apply() {
+  state.hover = null;
+  data.renderSpecies();
+  compute(); limits();
+}
+const page = casePage({
+  state, cases: CASES, displayOnly: DISPLAY_ONLY, dropParams: ['data'], apply, draw, changed: () => data.refresh(), renderRail, onRail,
+  general: GENERAL, equations: EQUATIONS, sources: SOURCES,
 });
+
+controls.fill(document);
+page.start(carriedData());

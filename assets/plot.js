@@ -173,3 +173,17 @@ export function ticks(a, b, n = 5, fmt = v => String(+v.toFixed(3))) {
   for (let v = lo; v <= Math.max(a, b) + 1e-9; v += s) out.push([v, fmt(Math.abs(v) < 1e-12 ? 0 : v)]);
   return out;
 }
+
+/** A hex colour with an alpha: rgba('#rrggbb', 0.5). */
+export const rgba = (hex, al) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',')},${al})`;
+
+/** Fill between two curves lo and hi over xs, inside the frame of plot p. */
+export function fillBetween(p, xs, lo, hi, color) {
+  const { ctx, inner } = p, n = xs.length;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(inner.l, inner.t, inner.r - inner.l, inner.b - inner.t); ctx.clip();
+  ctx.fillStyle = color; ctx.beginPath();
+  for (let i = 0; i < n; i++) (i ? ctx.lineTo : ctx.moveTo).call(ctx, p.X(xs[i]), p.Y(hi[i]));
+  for (let i = n - 1; i >= 0; i--) ctx.lineTo(p.X(xs[i]), p.Y(lo[i]));
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}

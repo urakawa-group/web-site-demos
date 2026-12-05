@@ -7,23 +7,22 @@
  */
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
-import { plot, ticks } from '../../../../assets/plot.js';
-import { renderCitations } from '../../../../assets/cite.js';
+import { plot, ticks, rgba, fillBetween } from '../../../../assets/plot.js';
 import { svd } from '../../../../assets/linalg.js';
 import {
-  fitWorkbench, initWorkbench, valueControls, foldingGroups, caseSelector,
-  setSeg, rail, grip, localIn, onJump, clamp, reserveLegends,
+  valueControls, foldingGroups, setSeg, rail, grip, localIn, onJump, clamp, reserveLegends, layout, casePage, segClick,
 } from '../../../../assets/workbench.js';
-import { T_END, build } from '../../rank/mixture.js';
+import { T_END, build } from '../../_matrix/mixture.js';
+import { $, clone, M, DATA_BASE, caseOf, XAS_SPECIES, COLOR, fmtPct, nameOf, SOURCES as COMMON_SOURCES } from '../../_matrix/data.js';
 import {
-  $, clone, M, SOURCES as COMMON_SOURCES, DATA_BASE, caseOf, XAS_SPECIES, COLOR,
-  fmtPct, SC, T_TICKS, XLAB_T, legend, legendHtml, lin, axOf, xRangeOf,
-  dataLimits, drawData, dataLegends, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC, dataControls, carriedData, nameOf,
-  callout, frac, mat, EQ_BILINEAR,
-} from '../../rank/common.js';
+  SC, T_TICKS, XLAB_T, legend, legendHtml, axOf, xRangeOf, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC, dataLegends,
+} from '../../_matrix/draw.js';
+import { dataControls, carriedData, lin } from '../../_matrix/data-controls.js';
+import { callout, frac, mat, EQ_BILINEAR } from '../../_matrix/formulas.js';
 import { R_MAX, rotate, bounds, negativity, lackOfFit, envelope } from '../rotate.js';
 
 initShell({ page: 'demo', views: true });
+layout();
 
 const SOURCES = {
   ...COMMON_SOURCES,
@@ -31,7 +30,7 @@ const SOURCES = {
 };
 
 /* ---------------------------------------------------------------------------
-   Settings: the data (rank/common.js) plus
+   Settings: the data (_matrix/data.js) plus
      a, b   the off-diagonal elements of T = [1 a; b 1]
      d      the scale of the first species (profile × d, spectrum / d)
      nnC    concentrations must not be negative
@@ -133,7 +132,6 @@ const GENERAL = `<h2>What This Page Shows</h2>
    --------------------------------------------------------------------------- */
 const state = { idx: 0, s: null, seed: 1 };
 let D = null, R = null, LIM = null;
-const rgba = (hex, al) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',')},${al})`;
 const CUT = C['data-highlight'], REGION = rgba(CUT, 0.22), NEG = rgba(C['map-neg'], 0.55), TRUE = C['ink-500'], BAND = rgba(C['ink-700'], 0.16);
 
 /** The data: X, its two-component floor, and the two species. */
@@ -260,16 +258,6 @@ function drawRot() {
   if (state.s.view2 === 'plane') drawPlane(); else drawOperation();
 }
 
-/** Fill between two curves, inside the frame. */
-function fillBetween(p, xs, lo, hi, color) {
-  const { ctx, inner } = p, n = xs.length;
-  ctx.save();
-  ctx.beginPath(); ctx.rect(inner.l, inner.t, inner.r - inner.l, inner.b - inner.t); ctx.clip();
-  ctx.fillStyle = color; ctx.beginPath();
-  for (let i = 0; i < n; i++) (i ? ctx.lineTo : ctx.moveTo).call(ctx, p.X(xs[i]), p.Y(hi[i]));
-  for (let i = n - 1; i >= 0; i--) ctx.lineTo(p.X(xs[i]), p.Y(lo[i]));
-  ctx.closePath(); ctx.fill(); ctx.restore();
-}
 const curveLegend = () => [
   ...D.pair.map(sp => [`${nameOf(state.s, state.s.species.indexOf(sp))}, mixed`, COLOR[sp.key], '']),
   ['true', TRUE, 'dashed'], ['where it can lie', BAND, 'bar'], ['below zero', NEG, 'bar'],
@@ -332,15 +320,13 @@ function draw() {
   drawDataPanel(); drawRot(); drawC(); drawS(); drawTable();
   sums(); controls.refresh();
 }
-function update() { compute(); draw(); markChanged(); }
+function update() { compute(); draw(); page.markChanged(); }
 
 /* ---------------------------------------------------------------------------
    Controls
    --------------------------------------------------------------------------- */
-const snap = s => JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k]) => !DISPLAY_ONLY.includes(k))));
 const caseS = () => CASES[state.idx].s;
 const data = dataControls(state, caseS);
-function markChanged() { selector.changed(snap(state.s) !== snap(caseS())); data.refresh(); renderRail(); }
 const onOff = v => (v ? 'on' : 'off');
 const sums = foldingGroups(() => ({
   case: `${state.idx + 1} · ${CASES[state.idx].title}`,
@@ -359,7 +345,7 @@ function bindOf(key) {
   if (key === 'tol') return { label: 'tolerance <i>τ</i>', unit: 'of max', ...lin(0, 0.1, 0.005, 3), get: () => st().tol, set: v => { st().tol = clamp(v, 0, 0.2); }, caseV: () => caseS().tol, def: 0, off: () => !st().nnC && !st().nnS, redraw: 'draw' };
   throw new Error(`no control ${key}`);
 }
-const redraw = () => { draw(); markChanged(); };
+const redraw = () => { draw(); page.markChanged(); };
 const controls = valueControls({
   bindOf, update, draw: redraw,
   after: () => {
@@ -369,13 +355,11 @@ const controls = valueControls({
     data.refresh();
   },
 });
-data.attach(controls, { update, changed: markChanged, labels: () => { drawDataPanel(); drawC(); drawS(); }, relimit: () => { compute(); limits(); draw(); markChanged(); } });
+data.attach(controls, { update, changed: () => page.markChanged(), labels: () => { drawDataPanel(); drawC(); drawS(); }, relimit: () => { compute(); limits(); draw(); page.markChanged(); } });
 
-const segClick = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) fn(b.dataset.v); });
 segClick('nnC', v => { state.s.nnC = v === '1'; redraw(); });
 segClick('nnS', v => { state.s.nnS = v === '1'; redraw(); });
 for (const k of ['view1', 'view2']) segClick(k, x => { state.s[k] = x; draw(); });
-$('resetCase').addEventListener('click', () => selectCase(state.idx, false));
 
 /* panel 2, the plane: the point moves a and b, a line moves one of them, a click on the ring of the truth puts both back to zero */
 {
@@ -419,7 +403,7 @@ $('resetCase').addEventListener('click', () => selectCase(state.idx, false));
    Panels and the rail
    --------------------------------------------------------------------------- */
 function renderRail() {
-  if (panels.left || !state.s) { $('rail').innerHTML = ''; return; }
+  if (page.panels.left || !state.s) { $('rail').innerHTML = ''; return; }
   const st = state.s, changed = $('caseSelect').classList.contains('changed');
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
@@ -433,42 +417,23 @@ function renderRail() {
     rail.rule, rail.btn('reseed', '⟳', 'New noise', { text: true }),
   ].join('');
 }
-$('rail').addEventListener('click', e => {
-  const b = e.target.closest('[data-r]');
-  if (!b) return;
-  const r = b.dataset.r;
-  rail.open = null;
-  if (r === 'open') { panels.left = true; panels.set(); return; }
-  if (r === 'case') { selectCase(+b.dataset.v); return; }
-  if (r === 'reset') { selectCase(state.idx, false); return; }
+function onRail(r, b) {
   if (r === 'truth') { Object.assign(state.s, { a: 0, b: 0, d: 1 }); redraw(); return; }
   if (r === 'nnC' || r === 'nnS') { state.s[r] = !state.s[r]; redraw(); return; }
   if (r === 'reseed') { state.seed += 1; update(); return; }
   if (r.startsWith('sp')) { const sp = state.s.species[+r.slice(2)]; sp.on = !sp.on; data.renderSpecies(); update(); }
-});
-
-const panels = initWorkbench({ redraw: draw, renderRail });
-const selector = caseSelector({ list: CASES, onSelect: i => selectCase(i) });
-
-function selectCase(idx, push = true, carried = null) {
-  state.idx = idx;
-  state.s = { ...clone(CASES[idx].s), ...(carried ? TWO(clone(carried)) : {}) };
-  selector.mark(idx);
-  data.renderSpecies();
-  compute(); limits();
-  if (push) { try { const u = new URL(location.href); u.searchParams.set('case', CASES[idx].id); u.searchParams.delete('data'); history.replaceState(null, '', u); } catch { /* not essential */ } }
-  draw(); markChanged();
 }
 
-$('general').innerHTML = GENERAL;
-$('equations').innerHTML = `<h2>Equations</h2>${EQUATIONS.join('')}`;
-$('caseTexts').innerHTML = CASES.map(c => `<div>${c.text}</div>`).join('');
-state.s = clone(CASES[state.idx].s);
-controls.fill(document);
-const wanted = new URLSearchParams(location.search).get('case');
-const start = CASES.findIndex(c => c.id === wanted);
-(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
-  fitWorkbench();
-  selectCase(start < 0 ? state.idx : start, false, carriedData());
-  renderCitations([$('general'), $('equations'), $('caseTexts')], $('refs'), SOURCES);
+/** state.s is new: a case picked or reset, or data carried from another page. */
+function apply() {
+  data.renderSpecies();
+  compute(); limits();
+}
+const page = casePage({
+  state, cases: CASES, displayOnly: DISPLAY_ONLY, dropParams: ['data'], apply, draw, changed: () => data.refresh(), renderRail, onRail,
+  general: GENERAL, equations: EQUATIONS, sources: SOURCES,
 });
+
+controls.fill(document);
+const carried = carriedData();
+page.start(carried && TWO(carried));

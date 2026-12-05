@@ -20,9 +20,8 @@
  */
 
 /* ---------------------------------------------------------------------------
-   The PhD colour scheme (phd_ui/colors/scheme.py), copied verbatim. Every
-   colour below is one of these tones; the scheme itself is shown on the style
-   guide so a figure made in Python and a demo made here share one palette.
+   The colour scheme. Every colour below is one of these tones; the scheme
+   itself is shown on the style guide.
    --------------------------------------------------------------------------- */
 
 export const SCHEME = {
@@ -40,7 +39,7 @@ export const SCHEME = {
 
 export const SCHEME_NOTE =
   'Ten hues, four fill tones each (light, base, dark, darkest) and one line tone. ' +
-  'Fills use base, strokes and markers in a plot use line. Copied from phd_ui, never edited here.';
+  'Fills use base, strokes and markers in a plot use line. Every other colour token is one of these tones.';
 
 /* ---------------------------------------------------------------------------
    Colour roles
@@ -96,7 +95,7 @@ export const COLOR_GROUPS = [
   {
     key: 'data',
     title: 'Data Roles',
-    note: 'What a colour means in a demo plot, the same in every demo and in the phd_ui figures of the MES tutorials: red is the first half-period (stimulus on), blue the second, the first species orange, the second ink grey.',
+    note: 'What a colour means in a demo plot, the same in every demo: red is the first half-period (stimulus on), blue the second, the first species orange, the second ink grey.',
     tokens: {
       'data-on':        { value: SCHEME.red.line, usage: 'Stimulus on: the first half-period, its shading and its spectra' },
       'data-off':       { value: SCHEME.blue.line, usage: 'Stimulus off: the second half-period' },
@@ -120,7 +119,7 @@ export const COLOR_GROUPS = [
   {
     key: 'matrix',
     title: 'Matrix Blocks',
-    note: 'The static view of a matrix operation, as in the phd_ui matrix figures: every block filled by its role, not by its numbers. Light tones, so a block is never read as a sign or as stimulus on or off.',
+    note: 'The static view of a matrix operation: every block filled by its role, not by its numbers. Light tones, so a block is never read as a sign or as stimulus on or off.',
     tokens: {
       'block-data':      { value: SCHEME.grey.light, usage: 'A data matrix (X, its mean, a column of ones), and the residual E' },
       'block-data-edge': { value: SCHEME.grey.dark, usage: 'Frame and name of a data block' },
