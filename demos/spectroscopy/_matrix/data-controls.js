@@ -3,7 +3,7 @@
  * species cards, kinetics, measurement; and the data carried from one page to
  * the next in the address (?data=).
  */
-import { clamp, $, speciesCards } from '../../../assets/workbench.js';
+import { clamp, $, speciesCards, lin, log } from '../../../assets/workbench.js';
 import { AXES, spanOf, mapSpecies, sourceOf, BASE_SHAPE, BASE_TIME } from './mixture.js';
 import { clone, shapedLike } from '../../../assets/util.js';
 import { COLOR, DATA_KEYS, nameOf, schemeOf, DATA_BASE } from './data.js';
@@ -14,11 +14,7 @@ import { COLOR, DATA_KEYS, nameOf, schemeOf, DATA_BASE } from './data.js';
 const kFromR = r => (r <= 0 ? 0 : 0.005 * Math.pow(200, (r - 1) / 99));
 const rFromK = k => (k <= 0 ? 0 : clamp(Math.round(1 + 99 * Math.log(k / 0.005) / Math.log(200)), 1, 100));
 /** The scale of a value control: lin, the slider is the value; log, 40 slider steps between lo and hi. Spread into a binding. */
-export const lin = (min, max, step, d) => ({ min, max, step, toR: v => v, fromR: r => r, fmt: v => (+v).toFixed(d) });
-export const log = (lo, hi, digits = 2) => {
-  const a = Math.log10(lo), span = Math.log10(hi) - a;
-  return { min: 0, max: 40, step: 1, toR: v => Math.round(40 * (Math.log10(clamp(v, lo, hi)) - a) / span), fromR: r => 10 ** (a + span * r / 40), fmt: v => (+v).toPrecision(digits) };
-};
+export { lin, log };   // the slider scales, shared with pages outside spectroscopy
 
 /**
  * The data controls of a page. state.s holds the settings, caseS() the

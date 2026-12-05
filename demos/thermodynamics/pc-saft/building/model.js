@@ -1,0 +1,64 @@
+/**
+ * PC-SAFT · Building the Model, without the page: the settings, the cases with
+ * their texts, and solve(). No drawing and no document in here, so
+ * tests/claims.mjs can run every case and check what its text says.
+ *
+ * Settings:
+ *   level    how much of the model is on: 0 ideal gas, 1 hard spheres, 2 + chain, 3 + dispersion,
+ *            4 + association, 5 + quadrupole (fluid.js)
+ *   m, sigma, eps, kappa, epsAB, Q   the molecule (pcsaft.js)
+ *   T        the temperature of panels 2, 3 and the isotherm, K
+ *   view3    'a' | 'Z';  view4 'envelope' | 'isotherm'
+ */
+import { termsOf, subOf, envelope, isotherm, contributions, boilingAt } from '../fluid.js';
+import { substance } from '../parameters.js';
+
+const pick = (id, ...keys) => Object.fromEntries(keys.map(k => [k, substance(id)[k] ?? 0]));
+export const MOLECULE = ['m', 'sigma', 'eps', 'kappa', 'epsAB', 'Q'];
+const methanol = pick('methanol', ...MOLECULE), co2 = pick('co2', ...MOLECULE);
+export const base = { level: 5, ...methanol, T: 300, view3: 'a', view4: 'envelope' };
+const cs = o => ({ ...base, ...o });
+
+export const CASES = [
+  {
+    id: 'ideal', title: 'The Ideal Gas', s: cs({ level: 0, T: 400, view3: 'Z', view4: 'isotherm' }),
+    text: `<p>Methanol with no residual term at all: molecules as points that never meet. <i>Z</i> = 1 at every density and the pressure rises in a straight line, <i>p</i> = <i>ρkT</i>.</p><p>There is no liquid at any temperature, so panel 4 has no envelope. Every term that follows is a correction to this line.</p>`,
+  },
+  {
+    id: 'spheres', title: 'Hard Spheres', s: cs({ level: 1, T: 400, view3: 'Z', view4: 'isotherm' }),
+    text: `<p>The 1.53 segments of methanol as hard spheres of diameter <i>d</i>(<i>T</i>), not yet bonded. Repulsion only: at a packing fraction of 0.3, <i>Z</i> is already 5.5, and it diverges as the spheres fill space.</p><p>Repulsion alone gives no liquid. Raise <i>T</i>: <i>d</i> shrinks a little (panel 2), so the same density packs less.</p>`,
+  },
+  {
+    id: 'chains', title: 'Spheres into Chains', s: cs({ level: 2, T: 400, view3: 'Z', view4: 'isotherm' }),
+    text: `<p>The segments bonded into one chain. Fewer independent particles hit a wall, so the pressure drops: at a packing fraction of 0.3, <i>Z</i> falls from 5.5 to 5.0. The chain term is negative and grows with <i>m</i>; try <i>m</i> = 4.</p><p>Still no liquid: nothing pulls the chains together.</p>`,
+  },
+  {
+    id: 'dispersion', title: 'Dispersion: A Liquid Appears', s: cs({ level: 3, T: 250, view4: 'envelope' }),
+    text: `<p>Attraction between segments, a well of depth <i>ε</i>. The isotherm gets a loop below the critical point, and vapour and liquid coexist (panel 4).</p><p>With dispersion only, methanol would be critical at 297 K: at 25 °C it could not be liquefied, however high the pressure. Larger <i>ε</i> or <i>m</i> lifts the envelope.</p>`,
+  },
+  {
+    id: 'association', title: 'Hydrogen Bonds', s: cs({ level: 4, T: 300, view4: 'envelope' }),
+    text: `<p>Two sites per molecule, a donor and an acceptor (2B). The critical temperature jumps from 297 K (dashed, without the bonds) to 532 K, and the model boils at 338 K under one atmosphere.</p><p>At 300 K only 3 % of the sites in the liquid are free, against 92 % in the vapour. The bonds hold the liquid together, which dispersion of this strength cannot.</p>`,
+  },
+  {
+    id: 'quadrupole', title: 'A Quadrupole', s: cs({ level: 5, ...co2, T: 250, view4: 'envelope' }),
+    text: `<p>Carbon dioxide, with parameters fitted together with its quadrupole moment. Switched off (dashed), the same <i>m</i>, <i>σ</i> and <i>ε</i> give a critical point at 256 K; with it, 305 K.</p><p>Without the term, a fit can still reach the data with other parameters: the Pure Substances page has CO₂ both ways.</p>`,
+  },
+];
+
+/** Envelopes depend on the molecule and the level only, not on T: pass a Map to keep them between calls. */
+export function solve(st, cache = new Map()) {
+  const sub = subOf(st), terms = termsOf(st.level), prev = st.level > 0 ? termsOf(st.level - 1) : null;
+  const env = lv => {
+    const key = JSON.stringify([sub, lv]);
+    if (!cache.has(key)) cache.set(key, envelope(sub, termsOf(lv)));
+    return cache.get(key);
+  };
+  const E = env(st.level), G = prev ? env(st.level - 1) : null;
+  const iso = isotherm(sub, st.T, terms), ghostIso = prev ? isotherm(sub, st.T, prev) : null;
+  return {
+    sub, terms, env: E, ghost: G, iso, ghostIso, sat: iso.sat,
+    con: contributions(sub, st.T, terms),
+    boil: E ? boilingAt(sub, terms, E.crit) : null,
+  };
+}

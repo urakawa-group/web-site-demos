@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<!--
+  PC-SAFT · Building the Model: the equation of state put together one term at
+  a time on one molecule. Ideal gas, hard spheres, the chain, dispersion, then
+  hydrogen bonds (methanol) and a quadrupole (carbon dioxide). Four panels: the
+  molecule as the model sees it, the pair potential of a segment with its
+  temperature-dependent diameter, every term of the Helmholtz energy (or of Z)
+  over density, and the phase envelope or an isotherm with the step before
+  dashed.
+
+  Sources: Gross and Sadowski, Ind. Eng. Chem. Res. 2001 (Eqs. 1, 3 and
+  Appendix A, Table 1); Gross and Sadowski, Ind. Eng. Chem. Res. 2002
+  (association, Table 1); Gross, AIChE J. 2005 (quadrupole, Tables 2 and A1);
+  Chapman et al., Fluid Phase Equilib. 1989 (Eqs. 2, 3, 6). The engine is
+  checked against FeOs in tests/engines.mjs.
+
+  URL parameters: ?case=<id> picks the case, ?present=1 (or 1.25 to 2) opens
+  the presentation view.
+
+  Author: Julius Sommer, 2026-12-05.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PC-SAFT: Building the Model One Term at a Time</title>
+<link rel="stylesheet" href="../../../../assets/site.css">
+<link rel="modulepreload" href="../../../../assets/shell.js">
+<link rel="modulepreload" href="../../../../assets/tokens.js">
+<link rel="modulepreload" href="../../../../assets/formulas.js">
+<link rel="modulepreload" href="../../../../assets/plot.js">
+<link rel="modulepreload" href="../../../../assets/workbench.js">
+<link rel="modulepreload" href="../../../../assets/cite.js">
+<link rel="modulepreload" href="../../../../assets/util.js">
+<link rel="modulepreload" href="../fluid.js">
+<link rel="modulepreload" href="../pcsaft.js">
+<link rel="modulepreload" href="../parameters.js">
+<link rel="modulepreload" href="../draw.js">
+<link rel="modulepreload" href="model.js">
+</head>
+<body>
+<main class="page-wb" data-word="case">
+  <div class="wb-head">
+    <p class="crumbs"><a href="../index.html">PC-SAFT</a> · Building the Model</p>
+    <h1>PC-SAFT: Building the Model</h1>
+    <p class="lead">A molecule as a chain of spheres, and one term of the Helmholtz energy for each thing those spheres do. Switch the terms on one at a time and see when a liquid appears.</p>
+  </div>
+
+  <div class="side-open">
+    <section class="sgroup" data-g="model">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="How much of the model is on: each step adds one term to the one before. Click to fold"><span class="sg-name">model</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl"><span>model up to</span>
+          <span class="seg ladder" id="levelSeg"><button type="button" data-v="0" title="no residual term: Z = 1">0 · ideal gas</button><button type="button" data-v="1" title="repulsion: hard spheres of diameter d(T)">1 · hard spheres</button><button type="button" data-v="2" title="the spheres bonded into chains of m segments">2 · + chain</button><button type="button" data-v="3" title="attraction between segments: PC-SAFT itself">3 · + dispersion</button><button type="button" data-v="4" title="hydrogen bonds between a donor and an acceptor site">4 · + association</button><button type="button" data-v="5" title="the quadrupole moment: PCP-SAFT">5 · + quadrupole</button></span></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="molecule">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The pure-component parameters: segments, their size, their attraction, the hydrogen bond and the quadrupole. A parameter is grey while its term is off. Click to fold"><span class="sg-name">molecule</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl vctl" data-k="m"></div>
+        <div class="ctl vctl" data-k="sigma"></div>
+        <div class="ctl vctl" data-k="eps"></div>
+        <div class="ctl vctl" data-k="kappa"></div>
+        <div class="ctl vctl" data-k="epsAB"></div>
+        <div class="ctl vctl" data-k="Q"></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="state">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The temperature of panels 2 and 3, of the isotherm and of the line in the envelope. Click to fold"><span class="sg-name">state</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl vctl" data-k="T"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="wb-center">
+    <section class="panel">
+      <h3>1 · The Molecule</h3>
+      <p class="sub" id="subMol"></p>
+      <div class="legend" id="legMol"></div>
+      <canvas id="cMol"></canvas>
+    </section>
+    <section class="panel">
+      <h3>2 · Pair Potential</h3>
+      <p class="sub" id="subPot"></p>
+      <div class="legend" id="legPot"></div>
+      <canvas id="cPot"></canvas>
+    </section>
+    <section class="panel">
+      <div class="title-row"><h3>3 · Terms over Density</h3><span class="seg view-seg" id="view3"><button type="button" data-v="a" title="each term of the residual Helmholtz energy">Helmholtz</button><button type="button" data-v="Z" title="each term's share of the compressibility factor">pressure</button></span></div>
+      <p class="sub" id="subTerms"></p>
+      <div class="legend" id="legTerms"></div>
+      <canvas id="cTerms"></canvas>
+    </section>
+    <section class="panel">
+      <div class="title-row"><h3>4 · What It Predicts</h3><span class="seg view-seg" id="view4"><button type="button" data-v="envelope" title="temperature over density: where vapour and liquid coexist">envelope</button><button type="button" data-v="isotherm" title="pressure over density at T">isotherm</button></span></div>
+      <p class="sub" id="subPhase"></p>
+      <div class="legend" id="legPhase"></div>
+      <canvas id="cPhase"></canvas>
+    </section>
+  </div>
+
+  <aside class="wb-side wb-right" aria-label="Values">
+    <span class="side-title">values</span>
+    <div class="readout-wrap"><table class="readout side" id="readout"></table></div>
+    <p class="side-note" id="sideNote"></p>
+  </aside>
+
+  <p class="note">The parameters are published ones (methanol, carbon dioxide); every value on this page is the model's, not a measurement.</p>
+</main>
+<script type="module" src="building.js"></script>
+</body>
+</html>

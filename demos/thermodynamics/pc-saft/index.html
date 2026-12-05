@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!--
+  PC-SAFT: the topic page. The equation of state put together term by term on
+  one molecule (building/), then the same model with published parameters for
+  six pure substances (pure/). Both pages share the engine (pcsaft.js), the
+  parameters (parameters.js) and the drawing (draw.js).
+  Author: Julius Sommer, 2026-12-05.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PC-SAFT: An Equation of State from Chains of Spheres</title>
+<link rel="stylesheet" href="../../../assets/site.css">
+</head>
+<body>
+<main class="page">
+  <p class="crumbs"><a href="../../../index.html">Demos</a> · Thermodynamics</p>
+  <h1>PC-SAFT</h1>
+  <p class="lead">An equation of state that sees a molecule as a chain of spheres. First the model, one term at a time; then the same model with the parameters of real substances.</p>
+  <div class="cards">
+    <a class="card" href="building/index.html">
+      <span class="card-title">1 · Building the Model</span>
+      <span class="card-desc">From the ideal gas to hard spheres, chains, dispersion, hydrogen bonds and a quadrupole. For each step the molecule, the pair potential, every term of the Helmholtz energy over density, and the phase envelope it predicts, with the step before dashed.</span>
+    </a>
+    <a class="card" href="pure/index.html">
+      <span class="card-title">2 · Pure Substances</span>
+      <span class="card-desc">Argon, nitrogen, carbon dioxide with and without its quadrupole, water and methanol, each with its published parameters: vapour pressure, phase envelope and an isotherm. Factors on m, σ and ε show what each parameter does.</span>
+    </a>
+  </div>
+</main>
+<script type="module">
+  import { initShell } from '../../../assets/shell.js';
+  initShell({ page: 'demos' });
+</script>
+</body>
+</html>

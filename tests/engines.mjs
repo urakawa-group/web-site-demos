@@ -15,6 +15,8 @@ import { efa } from '../demos/spectroscopy/_matrix/efa.js';
 import { rotate, relativeError as relErrTwo } from '../demos/spectroscopy/mcr-als/rotate.js';
 import { run, lsC, lsS, relativeError, unimodalFit, chain, congruence, match } from '../demos/spectroscopy/mcr-als/als.js';
 import { bandTest } from '../demos/spectroscopy/mcr-als/bands.js';
+import { readFileSync } from 'node:fs';
+import { saturation, critical, pressure, N_A } from '../demos/thermodynamics/pc-saft/pcsaft.js';
 
 const close = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} against ${b}`);
 const test = (name, fn) => { fn(); console.log(`ok   ${name}`); };
@@ -121,6 +123,23 @@ test('data from an address: numbers, switches and plain names get in, nothing el
   const got = shapedLike(base, { q: '99', on: 'yes', name: '<img src=x onerror=alert(1)>', list: [{ c: 7, label: 'B', more: 1 }, { c: 2 }], extra: 1 });
   assert.deepEqual(got, { q: 60, on: true, name: 'img src=x onerror=alert(1)', list: [{ c: 7, label: 'B' }] });
   assert.deepEqual(shapedLike(DATA_BASE, DATA_BASE), DATA_BASE);
+});
+
+test('PC-SAFT: critical point, saturation and pressure match FeOs', () => {
+  // reference values in tests/pcsaft-feos.json; the quadrupole uses the paper's k = 1.380658e-23, FeOs a newer one
+  const { fluids } = JSON.parse(readFileSync(new URL('./pcsaft-feos.json', import.meta.url), 'utf8'));
+  const toA3 = molm3 => molm3 * N_A * 1e-30;
+  for (const [name, r] of Object.entries(fluids)) {
+    const [m, sigma, eps, kappa, epsAB, Q] = r.par, sub = { m, sigma, eps, kappa, epsAB, Q }, tol = Q ? 1e-4 : 1e-5;
+    const c = critical(sub);
+    close(c.T / r.Tc, 1, tol, `${name} Tc`); close(c.p / r.pc, 1, tol, `${name} pc`); close(c.rho / toA3(r.rhoc), 1, 1e-3, `${name} ρc`);
+    for (const [T, p, rv, rl] of r.sat) {
+      const s = saturation(sub, T);
+      close(s.p / p, 1, tol, `${name} psat ${T}`); close(s.rhoV / toA3(rv), 1, tol, `${name} ρV`); close(s.rhoL / toA3(rl), 1, tol, `${name} ρL`);
+    }
+    const [T, rho, p] = r.state;
+    close(pressure(sub, T, toA3(rho)) / p, 1, tol, `${name} p(T, ρ)`);
+  }
 });
 
 console.log('engines: all checks hold');

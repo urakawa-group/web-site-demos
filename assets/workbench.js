@@ -485,6 +485,12 @@ export function speciesCards({ host, items, describe, act, drawn = () => {}, sta
    differs from the case and puts it back; a double-click on the slider sets
    the default.
    --------------------------------------------------------------------------- */
+/** Slider scales for a binding: linear with d decimals, or logarithmic between lo and hi in 40 steps. */
+export const lin = (min, max, step, d) => ({ min, max, step, toR: v => v, fromR: r => r, fmt: v => (+v).toFixed(d) });
+export const log = (lo, hi, digits = 2) => {
+  const a = Math.log10(lo), span = Math.log10(hi) - a;
+  return { min: 0, max: 40, step: 1, toR: v => Math.round(40 * (Math.log10(clamp(v, lo, hi)) - a) / span), fromR: r => 10 ** (a + span * r / 40), fmt: v => (+v).toPrecision(digits) };
+};
 export function valueControls({ bindOf, update, draw, after = () => {} }) {
   const refresh = () => {
     document.querySelectorAll('.vctl').forEach(el => {

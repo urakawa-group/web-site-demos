@@ -27,7 +27,8 @@ const PAGES = [
   'mes-psd/cases', 'mes-psd/transformation',
   'rank/svd', 'rank/pca', 'rank/efa',
   'mcr-als/solving', 'mcr-als/compare', 'mcr-als/ambiguity', 'mcr-als/cases',
-].map(p => `../demos/spectroscopy/${p}/index.html`);
+].map(p => `../demos/spectroscopy/${p}/index.html`).concat(
+  ['pc-saft/building', 'pc-saft/pure'].map(p => `../demos/thermodynamics/${p}/index.html`));
 
 // pressing stops after this long on a page (ms): a page that computes for seconds per switch would take all day
 const BUDGET = 45000;

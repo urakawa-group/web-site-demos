@@ -414,6 +414,10 @@ canvas.interactive { touch-action: none; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
 .seg button { font: inherit; font-size: var(--t-control-size); color: var(--t-control-color); background: var(--surface); border: 0; border-left: 1px solid var(--line); padding: 4px 10px; min-height: 30px; cursor: pointer; }
 .seg button:first-child { border-left: 0; }
+/* a switch whose choices build on each other (a ladder): one per line, the same width */
+.seg.ladder { display: grid; align-self: stretch; }
+.seg.ladder button { border-left: 0; border-top: 1px solid var(--line); text-align: left; }
+.seg.ladder button:first-child { border-top: 0; }
 .seg button[aria-pressed="true"] { background: var(--accent-tint); color: var(--accent); font-weight: var(--t-control-value-weight); }
 .ctl-actions { display: flex; gap: var(--space-2); margin-left: auto; }
 [data-w="compact"] .ctl-actions { margin-left: 0; }

@@ -1,0 +1,207 @@
+/**
+ * PC-SAFT for one pure substance, without the page: the residual Helmholtz
+ * energy and what follows from it. Every equation is from Appendix A of Gross
+ * and Sadowski, Ind. Eng. Chem. Res. 2001, 40, 1244; the numbers after "A."
+ * are theirs. The universal constants are their Table 1.
+ *
+ * A substance is { m, sigma, eps }: the number of segments, their diameter in
+ * Å and the depth of the well ε/k in K. One that forms hydrogen bonds also has
+ * { kappa, epsAB }: the volume and the energy (as ε/k, in K) of a bond between
+ * its two sites, one donor and one acceptor (the 2B scheme of Gross and
+ * Sadowski, Ind. Eng. Chem. Res. 2002, 41, 5510). A state is a temperature T in K and a
+ * number density rho of molecules in Å⁻³. `terms` says how much of the model
+ * is switched on, which is how the pages build it up step by step:
+ *   { hs: false, ... all false }    the ideal gas: no residual part at all
+ *   { chain: false, disp: false }   hard spheres (m of them, not bonded)
+ *   { chain: true,  disp: false }   the hard chain
+ *   { chain: true,  disp: true }    PC-SAFT
+ *   { chain: true,  disp: true, assoc: true, quad: true }   with hydrogen bonds and the quadrupole (the
+ *                                   default; a term changes nothing for a substance without its parameter)
+ * A substance with a quadrupole also has Q, its quadrupole moment in DÅ
+ * (PCP-SAFT: Gross, AIChE J. 2005, 51, 2556); { quad: true } switches the
+ * term on, and it is in the default. Dipoles are not in here yet.
+ *
+ *   helmholtz(sub, T, rho, terms)   { hs, chain, disp, assoc, quad, res, X }: ã per molecule, in units of kT; hs is m ã_hs,
+ *                                   chain the bonding term, so hs + chain is the hard chain of A.4
+ *   compressibility(...)            Z = 1 + ρ ∂ã/∂ρ (A.22)
+ *   pressure(...)                   in Pa (A.23)
+ *   lnPhi(...)                      ln of the fugacity coefficient (A.32 and A.33 for one substance)
+ *   packing(sub, T, rho)            η, the share of space the segments fill
+ *   densityAt(sub, T, eta)          the density that gives this packing (A.20)
+ *   spinodals(sub, T, terms)        [ηV, ηL] where the isotherm turns, or null above the critical temperature
+ *   saturation(sub, T, terms)       { p, rhoV, rhoL, etaV, etaL } where vapour and liquid coexist, or null
+ *   critical(sub, terms)            { T, p, rho, eta }, or null where the model has no liquid
+ */
+
+const A0 = [0.9105631445, 0.6361281449, 2.6861347891, -26.547362491, 97.759208784, -159.59154087, 91.297774084];
+const A1 = [-0.3084016918, 0.1860531159, -2.5030047259, 21.419793629, -65.255885330, 83.318680481, -33.746922930];
+const A2 = [-0.0906148351, 0.4527842806, 0.5962700728, -1.7241829131, -4.1302112531, 13.776631870, -8.6728470368];
+const B0 = [0.7240946941, 2.2382791861, -4.0025849485, -21.003576815, 26.855641363, 206.55133841, -355.60235612];
+const B1 = [-0.5755498075, 0.6995095521, 3.8925673390, -17.215471648, 192.67226447, -161.82646165, -165.20769346];
+const B2 = [0.0976883116, -0.2557574982, -9.1558561530, 20.642075974, -38.804430052, 93.626774077, -29.666905585];
+// the quadrupole term: Gross, AIChE J. 2005, 51, 2556, Table 2 (index n = 0 … 4)
+const QA0 = [1.2378308, 2.4355031, 1.6330905, -1.6118152, 6.9771185];
+const QA1 = [1.2854109, -11.465615, 22.086893, 7.4691383, -17.197772];
+const QA2 = [1.7942954, 0.7695103, 7.2647923, 94.486699, -77.148458];
+const QB0 = [0.4542718, -4.5016264, 3.5858868, 0, 0];
+const QB1 = [-0.8137340, 10.064030, -10.876631, 0, 0];
+const QB2 = [6.8682675, -5.1732238, -17.240207, 0, 0];
+const QC0 = [-0.5000437, 6.5318692, -16.014780, 14.425970, 0];
+const QC1 = [2.0002094, -6.7838658, 20.383246, -10.895984, 0];
+const QC2 = [3.1358271, 7.2475888, 3.0759478, 0, 0];
+
+export const K_B = 1.380649e-23;   // J/K
+export const N_A = 6.02214076e23;  // 1/mol
+const ALL = { hs: true, chain: true, disp: true, assoc: true, quad: true };
+
+/** The segment diameter at a temperature: the soft repulsion makes it a little smaller than σ (A.9). */
+export const diameter = (sub, T) => sub.sigma * (1 - 0.12 * Math.exp(-3 * sub.eps / T));
+export const packing = (sub, T, rho) => Math.PI / 6 * rho * sub.m * diameter(sub, T) ** 3;
+export const densityAt = (sub, T, eta) => 6 / Math.PI * eta / (sub.m * diameter(sub, T) ** 3);
+
+export function helmholtz(sub, T, rho, terms = ALL) {
+  const { m, sigma, eps } = sub, d = diameter(sub, T);
+  // A.8: for one substance the four ζ differ only in the power of d
+  const z = [0, 1, 2, 3].map(n => Math.PI / 6 * rho * m * d ** n), eta = z[3], v = 1 - eta;
+  // A.6, the hard sphere, per segment
+  const perSeg = rho > 0 ? (3 * z[1] * z[2] / v + z[2] ** 3 / (z[3] * v * v) + (z[2] ** 3 / (z[3] * z[3]) - z[0]) * Math.log(v)) / z[0] : 0;
+  const hs = terms.hs === false ? 0 : m * perSeg;
+  // A.7 at contact of two segments of the same kind, and the bonding term of A.4
+  const g = 1 / v + (d / 2) * 3 * z[2] / (v * v) + (d / 2) ** 2 * 2 * z[2] * z[2] / v ** 3;
+  const chain = terms.chain ? -(m - 1) * Math.log(g) : 0;
+  let disp = 0;
+  if (terms.disp) {
+    // A.18 and A.19: the constants of the two integrals for this chain length; A.16 and A.17: the integrals
+    const f1 = (m - 1) / m, f2 = f1 * (m - 2) / m;
+    let I1 = 0, I2 = 0;
+    for (let i = 6; i >= 0; i--) { I1 = I1 * eta + A0[i] + f1 * A1[i] + f2 * A2[i]; I2 = I2 * eta + B0[i] + f1 * B1[i] + f2 * B2[i]; }
+    // A.11
+    const C1 = 1 / (1 + m * (8 * eta - 2 * eta * eta) / v ** 4 + (1 - m) * (20 * eta - 27 * eta ** 2 + 12 * eta ** 3 - 2 * eta ** 4) / ((1 - eta) * (2 - eta)) ** 2);
+    // A.12 and A.13 for one substance, then A.10
+    const e = eps / T, m2es3 = m * m * e * sigma ** 3, m2e2s3 = m * m * e * e * sigma ** 3;
+    disp = -2 * Math.PI * rho * I1 * m2es3 - Math.PI * rho * m * C1 * I2 * m2e2s3;
+  }
+  // hydrogen bonds, 2B: X is the share of sites not bonded, the same for the donor and the acceptor; the
+  // strength Δ takes σ³ (Gross and Sadowski 2002) where Chapman et al. 1989, eq 12, take d³
+  let assoc = 0, X = 1;
+  if (terms.assoc && sub.kappa > 0 && rho > 0) {
+    const D = g * sub.kappa * sigma ** 3 * (Math.exp(sub.epsAB / T) - 1), q = rho * D;
+    X = 2 / (1 + Math.sqrt(1 + 4 * q));   // the root of X = 1 / (1 + ρ X Δ), written so it stays exact for small ρΔ
+    assoc = 2 * (Math.log(X) - X / 2 + 0.5);
+  }
+  // the quadrupole, pure substance (Gross 2005: eqs 8 to 17, J3,ij = 0, n_Q = 1, the reduced moment of A14)
+  let quad = 0;
+  if (terms.quad && sub.Q > 0 && rho > 0) {
+    const Q2 = sub.Q ** 2 * 1e-69 / (m * eps * 1.380658e-23 * sigma ** 5 * 1e-50), e = eps / T;
+    const f1 = (m - 1) / m, f2 = f1 * (m - 2) / m;
+    let J2 = 0, J3 = 0;
+    for (let n = 4; n >= 0; n--) {
+      J2 = J2 * eta + (QA0[n] + f1 * QA1[n] + f2 * QA2[n]) + (QB0[n] + f1 * QB1[n] + f2 * QB2[n]) * e;
+      J3 = J3 * eta + QC0[n] + f1 * QC1[n] + f2 * QC2[n];
+    }
+    const A2 = -Math.PI * 9 / 16 * rho * e * e * sigma ** 3 * Q2 * Q2 * J2;
+    const A3 = 4 * Math.PI ** 2 / 3 * 27 / 64 * rho * rho * e ** 3 * sigma ** 6 * Q2 ** 3 * J3;
+    quad = A2 / (1 - A3 / A2);
+  }
+  return { hs, chain, disp, assoc, quad, X, res: hs + chain + disp + assoc + quad };
+}
+
+/** Z = 1 + ρ ∂ã/∂ρ (A.22). The slope is taken numerically: one formula to trust, not a second set to keep in step. */
+export function compressibility(sub, T, rho, terms = ALL) {
+  if (!(rho > 0)) return 1;
+  const h = rho * 1e-4;
+  return 1 + rho * (helmholtz(sub, T, rho + h, terms).res - helmholtz(sub, T, rho - h, terms).res) / (2 * h);
+}
+/** In Pa (A.23): ρ is in Å⁻³, hence the 10³⁰. */
+export const pressure = (sub, T, rho, terms = ALL) => compressibility(sub, T, rho, terms) * K_B * T * rho * 1e30;
+/** ln φ = ã + (Z − 1) − ln Z, which is A.32 with A.33 for one substance. */
+export function lnPhi(sub, T, rho, terms = ALL) {
+  const Z = compressibility(sub, T, rho, terms);
+  return helmholtz(sub, T, rho, terms).res + Z - 1 - Math.log(Z);
+}
+
+const ETA_MAX = 0.7;   // beyond the closest packing of spheres (0.7405) the model means nothing
+const pAt = (sub, T, eta, terms) => pressure(sub, T, densityAt(sub, T, eta), terms);
+/** The slope of the isotherm, dp/dη, at log packing x. */
+const slopeAt = (sub, T, x, terms) => (pAt(sub, T, Math.exp(x + 1e-5), terms) - pAt(sub, T, Math.exp(x - 1e-5), terms)) / (2e-5 * Math.exp(x));
+/**
+ * The steepest fall of the isotherm: { x, slope } at the log packing x where dp/dη is lowest. A coarse scan on a
+ * log scale (at low T the gas side ends at a tiny density), then a golden section around the lowest point.
+ */
+function steepest(sub, T, terms) {
+  const N = 90, lo = Math.log(1e-9), hi = Math.log(ETA_MAX), at = i => lo + (hi - lo) * i / N;
+  let best = 0, bv = Infinity;
+  for (let i = 0; i <= N; i++) { const v = slopeAt(sub, T, at(i), terms); if (v < bv) { bv = v; best = i; } }
+  let a = at(Math.max(0, best - 1)), b = at(Math.min(N, best + 1));
+  const G = (Math.sqrt(5) - 1) / 2;
+  for (let k = 0; k < 50; k++) { const c = b - G * (b - a), e = a + G * (b - a); if (slopeAt(sub, T, c, terms) < slopeAt(sub, T, e, terms)) b = e; else a = c; }
+  const x = (a + b) / 2;
+  return { x, slope: slopeAt(sub, T, x, terms) };
+}
+/** Where the isotherm turns: [η of its maximum on the gas side, η of its minimum on the liquid side], or null above the critical temperature. */
+export function spinodals(sub, T, terms = ALL) {
+  const st = steepest(sub, T, terms);
+  if (!(st.slope < 0)) return null;
+  const root = (a, b) => {   // the slope changes sign between a and b: bisection on log η
+    const sa = slopeAt(sub, T, a, terms) > 0;
+    for (let k = 0; k < 60; k++) { const c = (a + b) / 2; if ((slopeAt(sub, T, c, terms) > 0) === sa) a = c; else b = c; }
+    return Math.exp((a + b) / 2);
+  };
+  return [root(Math.log(1e-15), st.x), root(st.x, Math.log(ETA_MAX))];
+}
+/** The packing on one branch of the isotherm, between lo and hi, where the pressure is p: Newton, kept in the bracket. */
+function etaAt(sub, T, p, lo, hi, start, terms) {
+  const f = eta => pAt(sub, T, eta, terms) - p;
+  let a = lo, b = hi, fa = f(a), x = Math.min(Math.max(start, a), b);
+  for (let k = 0; k < 100; k++) {
+    const fx = f(x);
+    if (fx === 0) return x;
+    if ((fx > 0) === (fa > 0)) { a = x; fa = fx; } else b = x;
+    const h = 1e-7 * x, slope = (f(x + h) - f(x - h)) / (2 * h);
+    let next = x - fx / slope;
+    if (!(next > a && next < b)) next = (a + b) / 2;   // a Newton step out of the bracket: halve instead
+    if (Math.abs(next - x) < 1e-14 * x) return next;
+    x = next;
+  }
+  return x;
+}
+
+/** Where vapour and liquid have the same pressure and the same fugacity at T; null where there is one phase only. */
+export function saturation(sub, T, terms = ALL) {
+  if (!terms.disp) return null;   // without attraction nothing holds a liquid together
+  const t = spinodals(sub, T, terms);
+  if (!t) return null;
+  const pMax = pAt(sub, T, t[0], terms), pMin = pAt(sub, T, t[1], terms);
+  // a first guess from a liquid in equilibrium with an ideal gas: p = ρ kT exp(ã + Z − 1), the fugacity of the liquid
+  let etaL = etaAt(sub, T, Math.max(pMin, 0), t[1], ETA_MAX, ETA_MAX * 0.9, terms), etaV = t[0] * 0.5;
+  const rL = densityAt(sub, T, etaL), h = helmholtz(sub, T, rL, terms);
+  let lo = Math.log(Math.max(pMin, pMax * 1e-300, 1e-300)), hi = Math.log(pMax);
+  let x = Math.log(rL * 1e30 * K_B * T * Math.exp(h.res + compressibility(sub, T, rL, terms) - 1));
+  if (!(x > lo && x < hi)) x = (lo + hi) / 2;
+  for (let k = 0; k < 100; k++) {
+    const p = Math.exp(x);
+    etaV = etaAt(sub, T, p, 1e-15, t[0], etaV, terms); etaL = etaAt(sub, T, p, t[1], ETA_MAX, etaL, terms);
+    const rV = densityAt(sub, T, etaV), rhoL = densityAt(sub, T, etaL);
+    const f = lnPhi(sub, T, rhoL, terms) - lnPhi(sub, T, rV, terms);
+    // too high a pressure favours the liquid: its fugacity is then the lower one
+    if (f < 0) hi = x; else lo = x;
+    // Newton on ln p: d(ln φL − ln φV)/d ln p = p (vL − vV) / kT
+    const slope = p * (1 / rhoL - 1 / rV) * 1e-30 / (K_B * T);
+    let next = x - f / slope;
+    if (!(next > lo && next < hi)) next = (lo + hi) / 2;
+    if (Math.abs(next - x) < 1e-13 || Math.abs(f) < 1e-13) { x = next; break; }
+    x = next;
+  }
+  const p = Math.exp(x);
+  return { p, etaV, etaL, rhoV: densityAt(sub, T, etaV), rhoL: densityAt(sub, T, etaL) };
+}
+
+/** The critical point: the temperature at which the steepest fall of the isotherm just vanishes (dp/dρ = d²p/dρ² = 0). */
+export function critical(sub, terms = ALL) {
+  if (!terms.disp) return null;
+  let lo = 0.3 * sub.eps, hi = 30 * sub.eps * Math.max(1, sub.m);
+  if (!(steepest(sub, lo, terms).slope < 0)) return null;
+  for (let k = 0; k < 50; k++) { const T = (lo + hi) / 2; if (steepest(sub, T, terms).slope < 0) lo = T; else hi = T; }
+  const T = (lo + hi) / 2, eta = Math.exp(steepest(sub, T, terms).x), rho = densityAt(sub, T, eta);
+  return { T, eta, rho, p: pressure(sub, T, rho, terms) };
+}
