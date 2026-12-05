@@ -36,7 +36,7 @@ import { bandTest } from '../bands.js';
 export const NMAX = 6;
 const base = {
   ...clone(DATA_BASE), noise: 0.004, n: 3, init: 'data', solver: 'nnls', lambda: 0.01, tol: 0.1, maxit: 200,
-  nnC: true, nnS: true, norm: true, closure: false, unimodal: false, windows: false, hard: false, known: [], base: 'none', baseHeld: true, baseNNc: true, baseNNs: true, baseClosure: true, spread: false,
+  nnC: true, nnS: true, norm: true, closure: false, unimodal: false, windows: false, hard: false, known: [], base: 'none', baseHeld: false, baseNNc: true, baseNNs: true, baseClosure: false, spread: false,
   view1: 'spectra', view2: 'fit',
 };
 const cs = (o, f) => caseOf(base, o, f);
