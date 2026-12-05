@@ -33,7 +33,7 @@ const DISPLAY_ONLY = ['phi', 'clean', 'kUpTo', 'view4'];
 
 const EQUATIONS = [
   callout({
-    title: 'Phase-Sensitive Detection',
+    title: 'Phase-Sensitive Detection', panel: [1, 2],
     math: `<i>A<sub>k</sub></i>(<i>φ</i>) = ${frac('2', '<i>T</i>')} ${integral('0', '<i>T</i>')} <i>A</i>(<i>t</i>) sin(<i>kωt</i> + <i>φ</i>) d<i>t</i>, &emsp; <i>ω</i> = ${frac('2π', '<i>T</i>')}`,
     text: 'Section 1 draws this equation term by term: the reference, the product, the integral up to <i>t</i>. A constant in <i>A</i>(<i>t</i>) meets the sine with zero area and drops out [@handbook, Fig. 42.1, p. 969] [@weyel, Eq. 1].',
     symbols: [
@@ -44,7 +44,7 @@ const EQUATIONS = [
     ],
   }),
   callout({
-    title: 'The Phasor Form',
+    title: 'The Phasor Form', panel: 3,
     math: `<i>A<sub>k</sub></i>(<i>φ</i>) = <i>I<sub>k</sub></i> cos <i>φ</i> + <i>Q<sub>k</sub></i> sin <i>φ</i> = |<i>A<sub>k</sub></i>| cos(<i>φ</i> − <i>φ</i><sub>max</sub>)`,
     text: 'sin(<i>kωt</i> + <i>φ</i>) = sin <i>kωt</i> cos <i>φ</i> + cos <i>kωt</i> sin <i>φ</i>, so two integrals give the result at every <i>φ</i>. That is why the phase domain is always a pure cosine, whatever the signal. Standard trigonometry, written out for this page.',
     symbols: [
@@ -55,13 +55,13 @@ const EQUATIONS = [
     ],
   }),
   callout({
-    title: 'Time Value',
+    title: 'Time Value', panel: 3,
     math: `<i>t</i><sub>con</sub> = ${frac('360° − <i>φ</i><sub>max</sub>', '360°')} · ${frac('<i>T</i>', '<i>k</i>')}`,
     text: 'Reads the angle of the arrow as a delay after the stimulus [@weyel, Eq. 2]; divided by <i>k</i> because the period of harmonic <i>k</i> is <i>T</i>/<i>k</i>.',
     symbols: [['<i>t</i><sub>con</sub>', 'time value, between 0 and <i>T</i>/<i>k</i>']],
   }),
   callout({
-    title: 'The Period as a Sum of Harmonics',
+    title: 'The Period as a Sum of Harmonics', panel: 4,
     math: `<i>A</i>(<i>t</i>) = <i>a</i>₀ + ${sum('<i>k</i> = 1', '∞')} [<i>I<sub>k</sub></i> sin(<i>kωt</i>) + <i>Q<sub>k</sub></i> cos(<i>kωt</i>)]`,
     text: 'The Fourier series of the period: PSD at harmonic <i>k</i> picks one term out of it. Section 3 stops the sum after <i>n</i> terms. For an on/off square wave only odd <i>k</i> are non-zero [@handbook, Eq. 42.1, p. 970]. Standard Fourier analysis.',
     symbols: [['<i>a</i>₀', 'the mean of the period, which PSD never sees']],

@@ -15,10 +15,10 @@
   every spectrum or held as one more component; the range of the answers
   over eight initial guesses; a kinetic model (consecutive first-order steps, rate constants fitted in
   every round); known spectra, held. The run ends when a round changes the
-  lack of fit by less than the tolerance (0.1 % of its value by default) or
+  residual error by less than the tolerance (0.1 % of its value by default) or
   at the largest number of rounds.
 
-  Panels: the data; the run (lack of fit per round against the level of the
+  Panels: the data; the run (residual error per round against the level of the
   SVD, the residual as a map, or the model as matrices); the resolved
   profiles and spectra against the true ones. A component takes the colour
   of the true species its spectrum is closest to (highest summed cosine).
@@ -27,7 +27,7 @@
   criterion); Bro & Sidiropoulos, J. Chemom. 1998 (unimodality); de Juan et
   al., Chemom. Intell. Lab. Syst. 2000 (kinetic model inside the loop);
   Passos et al., Ch. 29 of the Springer Handbook of Advanced Catalyst
-  Characterization (lack of fit). The data and their
+  Characterization (residual error). The data and their
   controls are those of the Rank pages. All numbers
   are illustrative.
 
@@ -121,7 +121,7 @@
       <div class="legend" id="legData"></div>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>2 · The Run</h3><span class="seg view-seg" id="view2"><button type="button" data-v="fit" title="the lack of fit after every round">fit</button><button type="button" data-v="residual" title="what the model leaves over, as a map">residual</button><button type="button" data-v="matrices" title="the model as matrices">matrices</button></span></div>
+      <div class="title-row"><h3>2 · The Run</h3><span class="seg view-seg" id="view2"><button type="button" data-v="fit" title="the residual error after every round">fit</button><button type="button" data-v="residual" title="what the model leaves over, as a map">residual</button><button type="button" data-v="matrices" title="the model as matrices">matrices</button></span></div>
       <p class="sub" id="subRun"></p>
       <canvas id="cRun"></canvas>
       <div class="legend" id="legRun"></div>

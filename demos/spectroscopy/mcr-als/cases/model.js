@@ -15,7 +15,7 @@ import { run, match } from '../als.js';
      n        number of components
      init     'data' | 'efa' | 'svd' | 'random'
      solver   'nnls' | 'clip' | 'minvol';  lambda: the weight of the volume term
-     tol      the run stops when a round changes the lack of fit by less than tol % of its value
+     tol      the run stops when a round changes the residual error by less than tol % of its value
      maxit    the most rounds
      nnC, nnS non-negative concentrations, spectra
      norm     each spectrum scaled to a maximum of 1 (not under closure)
@@ -42,78 +42,63 @@ const SLOW = { B: { k: 0.15 }, C: { k: 0.03 } };
 export const CASES = [
   {
     id: 'three', title: 'Three Species, Run to a Stop', s: cs(),
-    text: `<p>A turns into B and B into C, with noise. The run starts from three measured spectra, keeps concentrations and spectra non-negative, and ends by itself when a round changes the lack of fit by less than 0.1 % of its value [@tauler, p. 141]. That takes about twenty rounds.</p>
-      <p>The fit ends just above what three components of the SVD leave, and the profiles are close to the true ones (dashed). B is the least well resolved: it is never alone. Lower the stop tolerance on the left and the run goes on for longer and gains a little; where a run stops is part of its result.</p>`,
+    text: `<p>A → B → C with noise, started from three measured spectra, concentrations and spectra non-negative. The run stops when a round changes the residual error by less than 0.1 % of its value [@tauler, p. 141]: about twenty rounds.</p><p>The fit ends just above the level of three SVD components. The profiles are close to the true ones (dashed); B, which is never alone, is resolved worst. A lower stop tolerance runs longer and gains a little.</p>`,
   },
   {
     id: 'noise', title: 'A Noisy Measurement', s: cs({ noise: 0.03, unimodal: true }, { B: { c: 1610, w: 80 } }),
-    text: `<p>Noise at a twentieth of the band heights, and B's band overlapping A's. The lack of fit is now mostly noise, which is fine: it sits just above the SVD level. What suffers are the profiles. Non-negativity cannot tell a real change from a noisy one, so they ripple.</p>
-      <p>Here each profile is also asked to have one maximum only, which irons the ripples out and brings A's profile a little closer to the truth; switch it off to compare. It is a mild constraint that most reactions obey. It does not remove the overlap problem: for that, switch the kinetic model on.</p>`,
+    text: `<p>Noise at a twentieth of the band heights; B's band overlaps A's. The residual error is mostly noise and sits just above the SVD level. Non-negativity cannot tell a real change from a noisy one, so the profiles ripple.</p><p>Here each profile is also held to one maximum. That removes the ripples and brings A's profile closer to the truth; switch it off to compare. It does not resolve the overlap: for that, switch the kinetic model on.</p>`,
   },
   {
     id: 'formates', title: 'Two Similar Species, Slow Conversion', s: cs({ n: 2, spread: true }, { A: { c: 1595, w: 30 }, B: { c: 1580, w: 30, k: 0.01 }, ...NO_C }),
-    text: `<p>Two species with almost the same band, 15 cm⁻¹ apart, as two formates on different sites might have, and a conversion that is only half done when the run ends. Every initial guess gives a fit at the noise level, but not the same answer: the shaded range in panels 3 and 4 is what eight different guesses returned.</p>
-      <p>A is never gone, so no spectrum shows B alone, and B's resolved spectrum can carry part of A's band. This is the common situation on a working catalyst. Run the reaction longer, add a reference spectrum, or accept the range as the result.</p>`,
+    text: `<p>Two species with almost the same band, 15 cm⁻¹ apart, as two formates on different sites, and a conversion only half done at the end. Every initial guess fits at the noise level, but the answers differ: the shaded range in panels 3 and 4 is what eight guesses returned.</p><p>A is never gone, so no spectrum shows B alone, and B's resolved spectrum can carry part of A's band. Remedies: a longer run, a reference spectrum, or the range reported as the result.</p>`,
   },
   {
     id: 'drift', title: 'A Drifting Baseline', s: cs({ drift: 0.15, base: 'subtract' }),
-    text: `<p>A baseline that tilts more and more over the run, as it does when a sample heats up or settles. Here it is caught before the analysis: a straight line through the two ends of every spectrum, where no species absorbs, is taken off. The three species come out as if there had been no drift.</p>
-      <p>Set the baseline to "none" and the tilt leaks into the spectra of B and C. Set it to "one more component" with four components: the run is given the straight line as a known spectrum, yet C's spectrum stays tilted, because a baseline that grows like a product can be traded against it. Removing a baseline first is safer than asking the method to resolve it.</p>`,
+    text: `<p>A baseline that tilts more and more over the run. Here a straight line through the two ends of every spectrum is taken off before the analysis, and the three species come out as without drift.</p><p>Baseline "none": the tilt leaks into the spectra of B and C. "One more component" with four components: C's spectrum stays tilted, because a baseline that grows like a product can be traded against it. Remove a baseline first; do not resolve it.</p>`,
   },
   {
     id: 'shift', title: 'A Band That Moves', s: cs({}, { B: { shift: 20 } }),
-    text: `<p>The band of B shifts by 20 cm⁻¹ as B builds up, as bands do with coverage. A shifting band is not one spectrum times an amount, so the model no longer holds exactly. With three components the fit stays a little above the SVD level and B's spectrum is a compromise.</p>
-      <p>Set the number of components to 4: the fit improves, and the extra component is not a species. It is what the shift leaves over. More components always fit better; that does not make them chemistry.</p>`,
+    text: `<p>The band of B shifts by 20 cm⁻¹ as B builds up. A shifting band is not one spectrum times an amount, so the bilinear model no longer holds exactly: with three components the fit stays above the SVD level and B's spectrum is a compromise.</p><p>With four components the fit improves, and the fourth is not a species but what the shift leaves over.</p>`,
   },
   {
     id: 'few', title: 'Too Few Components', s: cs({ n: 2 }),
-    text: `<p>The same data resolved with two components. The run is content after a few rounds, but the lack of fit is several times the noise, and the residual in panel 2 is not noise: it has bands and a course in time. That is a third species asking to be let in.</p>
-      <p>The two components found are mixtures of the three real ones. Deciding the number is the job of the Rank pages; here a wrong number shows as structure in what is left over.</p>`,
+    text: `<p>The same data with two components. The run stops after a few rounds, but the residual error is several times the noise, and the residual in panel 2 has bands and a course in time: a third species is missing.</p><p>The two components found are mixtures of the three real ones. The number of components is the subject of the Rank pages; here a wrong number shows as structure in the residual.</p>`,
   },
   {
     id: 'many', title: 'Too Many Components', s: cs({ n: 4 }),
-    text: `<p>Four components for three species. The lack of fit hardly improves over three, because there is nothing left to explain but noise. The extra component has to come from somewhere, and it takes a share of the real species: two resolved spectra now carry the same bands, and the profiles turn jagged, because the run can move signal between the two freely.</p>
-      <p>Nothing in the fit warns of this. The sign is resolved spectra that look alike, and profiles that only make sense added together.</p>`,
+    text: `<p>Four components for three species. The residual error hardly improves over three: only noise is left to explain. The extra component takes a share of the real species, so two resolved spectra carry the same bands and the profiles turn jagged.</p><p>The fit gives no warning. The signs are resolved spectra that look alike and profiles that only make sense added together.</p>`,
   },
   {
     id: 'coevolve', title: 'Two Species, One Profile', s: cs({}, { D: { on: true } }),
-    text: `<p>D forms together with C and has exactly its profile. Three components fit the four species to the noise: the third carries the bands of C and D in one spectrum, because nothing in this run ever changes one without the other.</p>
-      <p>No constraint on this page separates them. It takes a second experiment in which C and D behave differently, analysed together with this one, or a reference spectrum of one of them.</p>`,
+    text: `<p>D forms together with C and has exactly its profile. Three components fit the four species to the noise: the third carries the bands of C and D in one spectrum, because the two never change independently.</p><p>No constraint on this page separates them. That takes a second experiment in which C and D behave differently, analysed together with this one, or a reference spectrum.</p>`,
   },
   {
     id: 'parallel', title: 'Two Products in Parallel', s: cs({}, { C: { src: 'from:A' } }),
-    text: `<p>A now turns into B and into C side by side. Both products grow with the same shape in time, only at different amounts, so the data hold two independent profiles, not three. The run stops after a few rounds with a fit at the noise, and the spectra of B and C come out mixed.</p>
-      <p>Set the number of components to 2: the fit is as good. Three species are there, two can be resolved, and one of them is the sum of both products.</p>`,
+    text: `<p>A turns into B and into C side by side. Both products grow with the same shape in time, at different amounts, so the data hold two independent profiles, not three. The run stops after a few rounds at the noise level, with the spectra of B and C mixed.</p><p>Two components fit as well. Three species are present, two can be resolved, and one of the two is the sum of both products.</p>`,
   },
   {
     id: 'closure', title: 'Closure with a Species Out of Sight', s: cs({ n: 2, closure: true }, { C: { on: false } }),
-    text: `<p>Closure says that the concentrations of every spectrum add up to 1: nothing is lost. It fixes the scale, which no other constraint here does, and so gives concentrations in real units. But it is only true if every species is seen.</p>
-      <p>Here C forms from B and has no band. A and B no longer add up to 1, and forcing them to ruins the fit: the lack of fit is several times what two components can reach. Switch closure off and the run recovers. A constraint that is wrong shows in the fit, if the fit is compared with what the SVD leaves.</p>`,
+    text: `<p>Closure: the concentrations of every spectrum add up to 1. It is the only constraint here that fixes the scale, and it holds only if every species is seen.</p><p>Here C forms from B and has no band. A and B no longer add up to 1, and forcing them to raises the residual error to several times the level of two SVD components. With closure off the run recovers. A wrong constraint shows in the fit.</p>`,
   },
   {
     id: 'known', title: 'A Known Spectrum', s: cs({ n: 2, known: ['B'] }, { A: { c: 1600, w: 120 }, B: { c: 1600, w: 40, k: 0.01 }, ...NO_C }),
-    text: `<p>The hard case of the Ambiguity page: a narrow band inside a broad one and a reaction that stops halfway, so that a whole area of answers fits. Here the spectrum of B is given and held, as from a reference measurement, and the run lands on the truth.</p>
-      <p>Switch the known spectrum from B to A: A's spectrum was never in doubt in this run, so knowing it changes nothing and B's spectrum is still wrong. A reference helps where the ambiguity is, not anywhere.</p>`,
+    text: `<p>The hard case of the Ambiguity page: a narrow band inside a broad one and a reaction that stops halfway, so an area of answers fits. Here the spectrum of B is given and held, as from a reference measurement, and the run returns the truth.</p><p>With the known spectrum switched from B to A, nothing changes and B's spectrum is still wrong: A's spectrum was never in doubt. A reference helps only where the ambiguity is.</p>`,
   },
   {
     id: 'windows', title: 'Windows from EFA', s: cs({ init: 'efa', windows: true }, SLOW),
-    text: `<p>A fast first and a slow second step. The run starts from evolving factor analysis and also keeps its windows: outside the window of a species its concentration is set to zero [@tauler, p. 139]. Where a species really is absent, that removes ambiguity.</p>
-      <p>Here it costs fit instead. An EFA window is where a species can be detected above the noise, and it closes while the species is still there. Compare the lack of fit with the windows switched off. A window from a blank or a known time before dosing is safe; one read off the noise level is a guess.</p>`,
+    text: `<p>A fast first and a slow second step. The run starts from evolving factor analysis and keeps its windows: outside the window of a species its concentration is set to zero [@tauler, p. 139].</p><p>Here that costs fit. An EFA window is where a species is detected above the noise, and it closes while the species is still there; compare the residual error with the windows off. A window from a blank or a known time before dosing is safe.</p>`,
   },
   {
     id: 'hard', title: 'Kinetics as a Constraint', s: cs({ hard: true }, { B: { c: 1610, w: 80 } }),
-    text: `<p>B's band overlaps A's. Without help, non-negativity leaves B's spectrum and profile slightly off. Here the run is also told how the reaction goes: A turns into B and B into C, each step first order [@hardsoft]. In every round it takes the profiles it has just found, fits the two rate constants that describe them best, and replaces the profiles by those smooth model curves.</p>
-      <p>That is good when the mechanism is right, as here: the profiles can no longer be anything but the model's shape, so the ambiguity is gone, and the result is two rate constants (in the values table, beside the true ones). It is bad when the mechanism is wrong; see the next case.</p>`,
+    text: `<p>B's band overlaps A's, and non-negativity alone leaves B slightly off. Here the run also uses a kinetic model, A → B → C, each step first order [@hardsoft]: in every round the rate constants are fitted to the profiles, and the profiles are replaced by the model's.</p><p>With the right mechanism, as here, the ambiguity is gone and the result is two rate constants (values table). With a wrong mechanism it misleads; see the next case.</p>`,
   },
   {
     id: 'wrong', title: 'The Wrong Kinetic Model', s: cs({ hard: true }, { C: { src: 'from:A' } }),
-    text: `<p>The two products in parallel, analysed with the model of consecutive steps. The lack of fit is almost the same as without the model, and the run returns two rate constants without complaint. They mean nothing: there is no second step.</p>
-      <p>The data hold only two independent profiles, and the wrong model can describe them. A kinetic constraint is as good as the mechanism behind it, and the fit alone cannot tell a right mechanism from a wrong one that is flexible enough.</p>`,
+    text: `<p>The two products in parallel, analysed with the model of consecutive steps. The residual error is almost the same as without the model, and the run returns two rate constants. They are meaningless: there is no second step.</p><p>The data hold only two independent profiles, and the wrong model can describe them. The fit cannot tell a right mechanism from a wrong one that is flexible enough.</p>`,
   },
   {
     id: 'xas', title: 'XAS with a Kinetic Model', s: cs({ axis: 'xas', noise: 0.002, hard: true }, { A: XAS_SPECIES.A, B: { ...XAS_SPECIES.B, k: 0.15 }, C: { ...XAS_SPECIES.C, k: 0.03 } }),
-    text: `<p>Three absorption edges 3 eV apart, a fast first and a slow second step. The spectra overlap everywhere above the edge and differ mostly in where they rise, which is hard on a method that looks for differences.</p>
-      <p>With the kinetic model the three edges and both rate constants come out close to the truth. Switch the model off: non-negativity alone still does well on these data, because the first species is alone at the start and the last nearly alone at the end.</p>`,
+    text: `<p>Three absorption edges 3 eV apart, a fast first and a slow second step. The spectra overlap everywhere above the edge and differ mainly in where they rise.</p><p>With the kinetic model the three edges and both rate constants come out close to the truth. Without it, non-negativity alone still does well on these data, because the first species is alone at the start and the last nearly alone at the end.</p>`,
   },
 ];
 
@@ -137,7 +122,7 @@ const GUESSES = [['data', 1], ['efa', 1], ['svd', 1], ['random', 1], ['random', 
 /**
  * The data of the settings st (noise from seed), the run to its stop (a random guess from gseed), and which
  * true species each component is. Returns { B, X, n, tr, fin, truth, of, spread, floor, rounds, stopped,
- * fallback, windows, trueK, lofs }: floor is what n components of the SVD leave, lofs the lack of fit per round.
+ * fallback, windows, trueK, relErrs }: floor is what n components of the SVD leave, relErrs the residual error per round.
  */
 export function solve(st, seed = 1, gseed = 1) {
   const B = build(st, seed), n = clamp(st.n, 1, NMAX);
@@ -168,21 +153,21 @@ export function solve(st, seed = 1, gseed = 1) {
     floor: tot > 0 ? 100 * Math.sqrt(s.slice(n).reduce((a, x) => a + x * x, 0) / tot) : 0,
     rounds: tr.rounds, stopped: tr.stopped, fallback: tr[0].fallback, windows: tr[0].windows,
     trueK: isChain ? on.slice(1).map(o => o.sp.k) : null,
-    lofs: tr.filter(t => t.kind === 'conS').map(t => t.lof),
+    relErrs: tr.filter(t => t.kind === 'conS').map(t => t.relErr),
   };
 }
 /**
  * The same run from eight initial guesses: for every true species, the lowest and highest value its resolved
- * profile and spectrum take over the runs, and the range of the lack of fit. A component is given to the
+ * profile and spectrum take over the runs, and the range of the residual error. A component is given to the
  * species its spectrum is most like, as in the main run.
  */
 function spreadOf(X, opts, truth) {
-  const band = truth.map(() => ({ c: null, s: null })), lofs = [];
+  const band = truth.map(() => ({ c: null, s: null })), relErrs = [];
   const widen = (b, v) => (b ? { min: b.min.map((x, i) => Math.min(x, v[i])), max: b.max.map((x, i) => Math.max(x, v[i])) } : { min: Array.from(v), max: Array.from(v) });
   for (const [init, seed] of GUESSES) {
     const tr = run(X, { ...opts, init, seed, windows: opts.windows && init === 'efa' }), fin = tr[tr.length - 1];
-    lofs.push(fin.lof);
+    relErrs.push(fin.relErr);
     match(fin.S, truth.map(t => t.s)).forEach((j, i) => { if (j >= 0) { band[j].c = widen(band[j].c, fin.C[i]); band[j].s = widen(band[j].s, fin.S[i]); } });
   }
-  return { band, lo: Math.min(...lofs), hi: Math.max(...lofs) };
+  return { band, lo: Math.min(...relErrs), hi: Math.max(...relErrs) };
 }

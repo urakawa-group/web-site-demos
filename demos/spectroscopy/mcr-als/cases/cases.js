@@ -2,12 +2,12 @@
  * MCR-ALS · Cases: the method run to its stop on realistic data, with every
  * setting on a control: number of components, initial guess, solver, the
  * constraints and the stop criterion. The result against the truth, the
- * lack of fit over the run, the residual. See the comment block in
+ * residual error over the run, the residual. See the comment block in
  * index.html; the cases and solve() are in model.js, the engine is ../als.js.
  */
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
-import { callout, frac } from '../../../../assets/formulas.js';
+import { callout, frac, onPanel } from '../../../../assets/formulas.js';
 import { plot, ticks, rgba, fillBetween, legend, legendHtml, heatmap } from '../../../../assets/plot.js';
 import { svd } from '../../../../assets/linalg.js';
 import {
@@ -29,7 +29,7 @@ layout();
 /* Locators read from the PDFs: Bro & Sidiropoulos 1998, p. 229 (a rising and a falling regression either side
    of a fixed peak position) and p. 230 (the search over all peak positions); Tauler 1995, p. 139 (the constraints:
    non-negativity, selectivity and zero-concentration windows, unimodality,
-   closure) and p. 141 (the run ends when the lack of fit changes by less
+   closure) and p. 141 (the run ends when the residual error changes by less
    than 0.1 % between iterations, footnote of the table). */
 const SOURCES = {
   ...COMMON_SOURCES,
@@ -42,34 +42,34 @@ const SOURCES = {
 const DISPLAY_ONLY = ['view1', 'view2', 'spread'];
 
 const EQUATIONS = [
-  EQ_BILINEAR,
+  onPanel(EQ_BILINEAR, 1),
   callout({
-    title: 'When the Run Stops',
-    math: `${frac('| LoF<sub><i>r</i> − 1</sub> − LoF<sub><i>r</i></sub> |', 'LoF<sub><i>r</i> − 1</sub>')} · 100 &lt; tolerance`,
-    text: 'After every round the lack of fit is compared with the one before. The run ends when it changes by less than the tolerance, 0.1 % in the original method [@tauler, p. 141], or at the largest number of rounds. A flat stretch is not the end of the road: a run can crawl for a long time and still be moving.',
-    symbols: [['LoF<sub><i>r</i></sub>', 'the lack of fit after round <i>r</i>, in %']],
+    title: 'When the Run Stops', panel: 2,
+    math: `${frac('| err<sub><i>r</i> − 1</sub> − err<sub><i>r</i></sub> |', 'err<sub><i>r</i> − 1</sub>')} · 100 &lt; tolerance`,
+    text: 'After every round the residual error is compared with the one before. The run ends when it changes by less than the tolerance, 0.1 % in the original method [@tauler, p. 141], or at the largest number of rounds. A flat stretch is not the end of the road: a run can crawl for a long time and still be moving.',
+    symbols: [['err<sub><i>r</i></sub>', 'the residual error after round <i>r</i>, in %']],
   }),
   callout({
-    title: 'Closure',
+    title: 'Closure', panel: 3,
     math: `<i>c<sub>ki</sub></i> ← ${frac('<i>c<sub>ki</sub></i>', 'Σ<sub><i>i</i></sub> <i>c<sub>ki</sub></i>')}`,
     text: 'The concentrations of every spectrum are divided by their sum, so that they add up to 1 [@tauler, p. 139]. This is a mass balance, and the only constraint here that fixes the scale. Under closure the spectra are not scaled to a maximum of 1; they come out in units of signal per unit concentration.',
     symbols: [['<i>c<sub>ki</sub></i>', 'concentration of species <i>i</i> in spectrum <i>k</i>']],
   }),
   callout({
-    title: 'Unimodality and Windows',
+    title: 'Unimodality and Windows', panel: 3,
     math: '<b>c</b><sub><i>i</i></sub> ← the closest curve with one maximum; &emsp; <i>c<sub>ki</sub></i> ← 0 outside the window of species <i>i</i>',
     text: 'Unimodality replaces each profile by the nearest one that rises to a single maximum and falls again, found by fitting a rising and a falling curve on either side of every possible peak position [@unimodal, pp. 229–230]. Windows set a concentration to zero where the species is known to be absent; here the windows are those of evolving factor analysis [@tauler, p. 139].',
     symbols: [],
   }),
   callout({
-    title: 'The Kinetic Model',
+    title: 'The Kinetic Model', panel: 3,
     math: `${frac('d<i>c</i><sub>1</sub>', 'd<i>t</i>')} = −<i>k</i><sub>1</sub> <i>c</i><sub>1</sub>, &emsp; ${frac('d<i>c</i><sub>2</sub>', 'd<i>t</i>')} = <i>k</i><sub>1</sub> <i>c</i><sub>1</sub> − <i>k</i><sub>2</sub> <i>c</i><sub>2</sub>, &emsp; …`,
     text: 'Consecutive first-order steps 1 → 2 → … → <i>N</i>. In every round the components are put in the order in which they peak, the rate constants are fitted to their profiles, and the profiles are replaced by the model, each times its own scale [@hardsoft]. The page offers this one mechanism; a real analysis has to choose its own.',
     symbols: [['<i>k</i><sub>1</sub>, <i>k</i><sub>2</sub>', 'rate constants, fitted between 0.001 and 2 min⁻¹']],
   }),
   callout({
-    title: 'Lack of Fit',
-    math: `LoF (%) = 100 √(${frac('Σ <i>e<sub>ij</sub></i>²', 'Σ <i>x<sub>ij</sub></i>²')}), &emsp; <b>E</b> = <b>X</b> − <b>C</b> <b>S</b><sup>T</sup>`,
+    title: 'Residual Error', panel: 2,
+    math: `residual error (%) = 100 √(${frac('Σ <i>e<sub>ij</sub></i>²', 'Σ <i>x<sub>ij</sub></i>²')}), &emsp; <b>E</b> = <b>X</b> − <b>C</b> <b>S</b><sup>T</sup>`,
     text: 'The size of what the model leaves over, as a percentage of the size of the data [@ch29, Eq. 29.2, p. 627]. It cannot fall below what the first <i>N</i> components of the SVD leave. Close to that level, the constraints cost nothing; well above it, a constraint or the number of components is at odds with the data.',
     symbols: [['<i>e<sub>ij</sub></i>, <i>x<sub>ij</sub></i>', 'an element of the residual and of the data']],
   }),
@@ -77,8 +77,8 @@ const EQUATIONS = [
 
 const GENERAL = `<h2>What This Page Shows</h2>
   <p>The Solving page takes the method apart step by step. This page runs it to its stop, as it is used, and puts every choice an analysis makes on a control: the number of components, the initial guess, the solver, the constraints [@tauler, p. 139] and the stop criterion.</p>
-  <p>Panel 1 is the data. Panel 2 is the run: the lack of fit after every round against the level the SVD leaves, or the residual as a map, or the model as matrices. Panels 3 and 4 are the resolved profiles and spectra (solid) over the true ones (dashed). A component has the colour of the true species its spectrum is closest to; one without a partner is grey.</p>
-  <p>Two numbers on the right are worth watching in every case: the lack of fit against the SVD level, which says whether the constraints agree with the data, and how like the truth each profile and spectrum is, which a measurement can never show. Several cases have a good first number and a bad second one.</p>
+  <p>Panel 1 is the data. Panel 2 is the run: the residual error after every round against the level the SVD leaves, or the residual as a map, or the model as matrices. Panels 3 and 4 are the resolved profiles and spectra (solid) over the true ones (dashed). A component has the colour of the true species its spectrum is closest to; one without a partner is grey.</p>
+  <p>Two numbers on the right are worth watching in every case: the residual error against the SVD level, which says whether the constraints agree with the data, and how like the truth each profile and spectrum is, which a measurement can never show. Several cases have a good first number and a bad second one.</p>
   <h2>Using the Plots</h2>
   <p>Every setting is on the left and stays there; a case only sets values, hover it for what it shows. Most case texts end with something to change.</p>`;
 
@@ -94,7 +94,7 @@ function limits() {
   const cm = st.closure ? 1 : Math.max(0.1, ...D.truth.map(t => Math.max(...t.c)));
   const sm = st.closure ? Math.max(0.1, ...D.truth.map(t => Math.max(...t.s))) : 1;
   const lo = clamp(Math.floor(Math.log10(Math.max(D.floor, 1e-12))), -4, 0);
-  LIM = { ...L, c: [-0.3 * cm, 1.5 * cm], s: [-0.3 * sm, 1.3 * sm], lof: [lo, 2.5], rounds: Math.max(60, clamp(Math.round(st.maxit), 2, 500) <= 60 ? 60 : 0) };
+  LIM = { ...L, c: [-0.3 * cm, 1.5 * cm], s: [-0.3 * sm, 1.3 * sm], relErr: [lo, 2.5], rounds: Math.max(60, clamp(Math.round(st.maxit), 2, 500) <= 60 ? 60 : 0) };
 }
 const colourFor = t => (t.base ? C['ink-300'] : COLOR[t.sp.key]);
 const colourOf = i => (D.of[i] ? colourFor(D.of[i]) : DROPPED);
@@ -109,17 +109,17 @@ function drawDataPanel() {
   $('subData').textContent = st.base === 'subtract' && st.view1 !== 'truth' ? `${o.sub.slice(0, -1)}, after a straight line through both ends of each spectrum was taken off.` : o.sub; legend($('legData'), o.leg);
 }
 
-const fitLegend = () => [['lack of fit', C['ink-700'], ''], [`the first ${D.n} of the SVD`, LEVEL, 'dashed'], ['where the run stopped', STOP, 'dot']];
+const fitLegend = () => [['residual error', C['ink-700'], ''], [`the first ${D.n} of the SVD`, LEVEL, 'dashed'], ['where the run stopped', STOP, 'dot']];
 function drawFit() {
-  const cv = $('cRun'), L = LIM.lof, xmax = Math.max(60, D.rounds), lofs = D.lofs;
+  const cv = $('cRun'), L = LIM.relErr, xmax = Math.max(60, D.rounds), relErrs = D.relErrs;
   const lg = v => clamp(Math.log10(Math.max(v, 1e-300)), L[0], L[1]);
-  const p = plot(cv, { x: [0, xmax], y: L, xlabel: 'round / –', ylabel: 'lack of fit / %', xticks: ticks(0, xmax, 6, v => v.toFixed(0)).filter(([v]) => v < xmax), yticks: LOG_TICKS.filter(([v]) => v >= L[0] && v <= L[1]), scale: SC() });
+  const p = plot(cv, { x: [0, xmax], y: L, xlabel: 'round / –', ylabel: 'residual error / %', xticks: ticks(0, xmax, 6, v => v.toFixed(0)).filter(([v]) => v < xmax), yticks: LOG_TICKS.filter(([v]) => v >= L[0] && v <= L[1]), scale: SC() });
   p.line([0, xmax], [lg(D.floor), lg(D.floor)], LEVEL, CHART.lineThin, CHART.dash);
-  p.line(lofs.map((_, i) => i + 1), lofs.map(lg), C['ink-700'], CHART.lineData);
-  p.dot(lofs.length, lg(lofs[lofs.length - 1]), STOP, 5);
-  p.text(`${D.rounds} rounds`, Math.min(lofs.length + 0.03 * xmax, 0.8 * xmax), lg(lofs[lofs.length - 1]) + 0.12 * (L[1] - L[0]), STOP, 'left');
+  p.line(relErrs.map((_, i) => i + 1), relErrs.map(lg), C['ink-700'], CHART.lineData);
+  p.dot(relErrs.length, lg(relErrs[relErrs.length - 1]), STOP, 5);
+  p.text(`${D.rounds} rounds`, Math.min(relErrs.length + 0.03 * xmax, 0.8 * xmax), lg(relErrs[relErrs.length - 1]) + 0.12 * (L[1] - L[0]), STOP, 'left');
   p.axes();
-  $('subRun').textContent = D.stopped === 'tol' ? `Lack of fit after every round, log scale. Stopped by the tolerance after ${D.rounds} rounds.` : `Lack of fit after every round, log scale. Not settled after ${D.rounds} rounds, the most allowed.`;
+  $('subRun').textContent = D.stopped === 'tol' ? `Residual error after every round, log scale. Stopped by the tolerance after ${D.rounds} rounds.` : `Residual error after every round, log scale. Not settled after ${D.rounds} rounds, the most allowed.`;
   legend($('legRun'), fitLegend());
 }
 function drawResidual() {
@@ -175,8 +175,8 @@ function drawTable() {
   const st = state.s, c = D.fin, f3 = v => v.toFixed(3), f4 = v => v.toFixed(4);
   let rows = `<tr><th>the run</th><th>rounds</th><th>stopped by</th></tr>
     <tr><td></td><td>${D.rounds}</td><td>${D.stopped === 'tol' ? 'tolerance' : 'the limit'}</td></tr>
-    <tr><th>lack of fit / %</th><th>at the end</th><th>SVD, ${D.n}</th></tr>
-    <tr><td></td><td>${fmtPct(c.lof)}</td><td>${fmtPct(D.floor)}</td></tr>
+    <tr><th>residual error / %</th><th>at the end</th><th>SVD, ${D.n}</th></tr>
+    <tr><td></td><td>${fmtPct(c.relErr)}</td><td>${fmtPct(D.floor)}</td></tr>
     <tr><td>8 guesses</td><td colspan="2">${D.spread ? `${fmtPct(D.spread.lo)} … ${fmtPct(D.spread.hi)}` : '–'}</td></tr>
     <tr><th>like the truth</th><th>profile</th><th>spectrum</th></tr>`;
   for (let i = 0; i < D.n; i++) {
@@ -194,7 +194,7 @@ function drawTable() {
   if (st.windows && !D.windows) notes.push('The windows are not applied: they need the EFA initial guess, a window for every species and no known spectrum.');
   if (st.base === 'component' && st.closure) notes.push('Closure counts the baseline as a species here, which it is not.');
   if (st.closure && st.norm) notes.push('Under closure the spectra are not scaled to a maximum of 1.');
-  $('sideNote').innerHTML = `${notes.length ? `<b>${notes.join(' ')}</b> ` : ''}The lack of fit is the size of what the model leaves over, as a percentage of the size of the data; "SVD, ${D.n}" is the least ${D.n === 1 ? 'one component' : `${D.n} components`} can leave. "like the truth" is the cosine of the angle between a curve and the true one: 1 for the same shape, whatever the scale. "8 guesses" is the range of the lack of fit when the same run starts from eight different initial guesses (data, EFA, SVD and five random ones); the shaded ranges in panels 3 and 4 are what those runs returned. A true rate constant is shown where the species that are switched on form the consecutive steps the model assumes.`;
+  $('sideNote').innerHTML = `${notes.length ? `<b>${notes.join(' ')}</b> ` : ''}The residual error is the size of what the model leaves over, as a percentage of the size of the data; "SVD, ${D.n}" is the least ${D.n === 1 ? 'one component' : `${D.n} components`} can leave. "like the truth" is the cosine of the angle between a curve and the true one: 1 for the same shape, whatever the scale. "8 guesses" is the range of the residual error when the same run starts from eight different initial guesses (data, EFA, SVD and five random ones); the shaded ranges in panels 3 and 4 are what those runs returned. A true rate constant is shown where the species that are switched on form the consecutive steps the model assumes.`;
 }
 
 function draw() {

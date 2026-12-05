@@ -7,7 +7,7 @@
  */
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
-import { callout, frac, mat } from '../../../../assets/formulas.js';
+import { callout, frac, mat, onPanel } from '../../../../assets/formulas.js';
 import { plot, ticks, rgba, fillBetween, legend, legendHtml } from '../../../../assets/plot.js';
 import {
   valueControls, foldingGroups, setSeg, rail, grip, localIn, onJump, clamp, reserveLegends, layout, casePage, segClick, SC, $,
@@ -50,15 +50,15 @@ const SOURCES = {
    --------------------------------------------------------------------------- */
 const DISPLAY_ONLY = ['view1', 'view2'];
 const EQUATIONS = [
-  EQ_BILINEAR,
+  onPanel(EQ_BILINEAR, 1),
   callout({
-    title: 'The Same Fit, Mixed',
+    title: 'The Same Fit, Mixed', panel: 2,
     math: '<b>X</b> = <b>C</b> <b>S</b><sup>T</sup> = (<b>C</b> <b>T</b>) (<b>T</b><sup>−1</sup> <b>S</b><sup>T</sup>)',
     text: 'Any matrix <b>T</b> that can be inverted may be put between the profiles and the spectra together with its inverse: the product, and so the fit, is the same [@dejuan]. If <b>T</b> mixes the columns it is the rotational ambiguity, if it only scales them the intensity ambiguity, and if it swaps them the order of the species, which the data do not fix either.',
     symbols: [['<b>T</b>', '<i>N</i> × <i>N</i>, here 2 × 2'], ['<b>C</b> <b>T</b>', 'the new profiles: each a mixture of the old ones'], ['<b>T</b><sup>−1</sup> <b>S</b><sup>T</sup>', 'the new spectra, mixed the opposite way']],
   }),
   callout({
-    title: 'Two Species',
+    title: 'Two Species', panel: [3, 4],
     math: `<b>T</b> = ${mat([['1', '<i>a</i>'], ['<i>b</i>', '1']])}, &emsp; det <b>T</b> = 1 − <i>a</i> <i>b</i><br>
       <b>c</b><sub>A</sub>′ = <b>c</b><sub>A</sub> + <i>b</i> <b>c</b><sub>B</sub>, &emsp; <b>s</b><sub>A</sub>′ = ${frac('<b>s</b><sub>A</sub> − <i>a</i> <b>s</b><sub>B</sub>', 'det <b>T</b>')}<br>
       <b>c</b><sub>B</sub>′ = <b>c</b><sub>B</sub> + <i>a</i> <b>c</b><sub>A</sub>, &emsp; <b>s</b><sub>B</sub>′ = ${frac('<b>s</b><sub>B</sub> − <i>b</i> <b>s</b><sub>A</sub>', 'det <b>T</b>')}`,
@@ -66,14 +66,14 @@ const EQUATIONS = [
     symbols: [['<i>a</i>, <i>b</i>', 'the two sliders, each from −0.5 to 0.5, so that det <b>T</b> stays at or above 0.75'], ['′', 'after mixing; without it, the truth']],
   }),
   callout({
-    title: 'Where Nothing Is Negative',
+    title: 'Where Nothing Is Negative', panel: 2,
     math: `− min<sub><i>t</i></sub> ${frac('<i>c</i><sub>B</sub>', '<i>c</i><sub>A</sub>')} ≤ <i>a</i> ≤ min<sub><i>ν</i></sub> ${frac('<i>s</i><sub>A</sub>', '<i>s</i><sub>B</sub>')}, &emsp; − min<sub><i>t</i></sub> ${frac('<i>c</i><sub>A</sub>', '<i>c</i><sub>B</sub>')} ≤ <i>b</i> ≤ min<sub><i>ν</i></sub> ${frac('<i>s</i><sub>B</sub>', '<i>s</i><sub>A</sub>')}`,
     text: 'Asking each of the four curves above to stay at or above zero gives one limit each: the profiles limit <i>a</i> and <i>b</i> from below, the spectra from above. A limit is zero, and that side is pinned, when there is a time with one species and not the other, or a point of the spectrum where one absorbs and the other does not; for windows in time these are the conditions of the resolution theorems of Manne [@manne, Theorems 1 and 2, pp. 91–92]. That non-negativity leaves a band of answers for two components goes back to Lawton and Sylvestre [@lawton]; for more components the band is found numerically, between the largest and the smallest contribution a species can have [@bands, Section 3.2, pp. 99–100]. With a tolerance <i>τ</i> the page asks for min ≥ −<i>τ</i> · max of each curve and finds the limits numerically.',
     symbols: [['min<sub><i>t</i></sub>, min<sub><i>ν</i></sub>', 'the smallest value over the run, and over the spectrum']],
   }),
   callout({
-    title: 'Lack of Fit',
-    math: `LoF (%) = 100 √(${frac('Σ <i>e<sub>ij</sub></i>²', 'Σ <i>x<sub>ij</sub></i>²')}), &emsp; <b>E</b> = <b>X</b> − <b>C</b>′ <b>S</b>′<sup>T</sup>`,
+    title: 'Residual Error',
+    math: `residual error (%) = 100 √(${frac('Σ <i>e<sub>ij</sub></i>²', 'Σ <i>x<sub>ij</sub></i>²')}), &emsp; <b>E</b> = <b>X</b> − <b>C</b>′ <b>S</b>′<sup>T</sup>`,
     text: 'The fit measure reported for MCR-ALS [@ch29, Eq. 29.2, p. 627], computed here from the mixed profiles and spectra at every move. It stays where it is, and it is never below what the first two components of the SVD leave, the best any two components can do.',
     symbols: [['<i>e<sub>ij</sub></i>, <i>x<sub>ij</sub></i>', 'an element of the residual and of the data']],
   }),
@@ -243,8 +243,8 @@ function drawTable() {
     <tr><td><i>d</i></td><td>${st.d.toFixed(2)}</td><td>any</td></tr>
     <tr><td>det <b>T</b></td><td>${R.cur.det.toFixed(3)}</td><td></td></tr>
     <tr><th></th><th>mixed</th><th>SVD, 2</th></tr>
-    <tr><td>LoF / %</td><td>${fmtPct(R.lof)}</td><td>${fmtPct(D.pca2)}</td></tr>`;
-  $('sideNote').innerHTML = `"&lt; 0" is how far a curve goes below zero, in % of its own maximum. "allowed" is where neither profile nor spectrum does so by more than the tolerance; "set by" names what gives the lower and the upper limit, <b>C</b>, <b>S</b> or the edge of the slider. "SVD, 2" is the lack of fit of the first two components, the least two components can leave.`;
+    <tr><td>error / %</td><td>${fmtPct(R.relErr)}</td><td>${fmtPct(D.pca2)}</td></tr>`;
+  $('sideNote').innerHTML = `"&lt; 0" is how far a curve goes below zero, in % of its own maximum. "allowed" is where neither profile nor spectrum does so by more than the tolerance; "set by" names what gives the lower and the upper limit, <b>C</b>, <b>S</b> or the edge of the slider. "SVD, 2" is the residual error of the first two components, the least two components can leave.`;
 }
 
 function draw() {

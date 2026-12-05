@@ -10,10 +10,11 @@ import { C, CHART } from '../../../../assets/tokens.js';
 import { plot, ticks, richText } from '../../../../assets/plot.js';
 import { frac, integral, sum, callout } from '../../../../assets/formulas.js';
 import {
-  AXES, DYN_COLORS, SLOTS, MAX_SPECIES, DEFAULT_SLOTS, mapAxis, CASES, M, SIG_MAX, sigmaFromSlider, isStatic, liveOf, isDyn, solve,
+  AXES, DYN_COLORS, SLOTS, MAX_SPECIES, DEFAULT_SLOTS, mapAxis, CASES, M, SIG_MAX, sigmaFromSlider, isStatic, liveOf, isDyn, solve, sp,
+  driverOf,
 } from './model.js';
 import { SHAPE_NAME } from '../stimulus.js';
-import { valueControls, foldingGroups, tooltip, setSeg, rail, clamp, layout, casePage, SC, $ } from '../../../../assets/workbench.js';
+import { valueControls, foldingGroups, tooltip, setSeg, rail, clamp, layout, casePage, SC, $, speciesCards } from '../../../../assets/workbench.js';
 
 initShell({ page: 'demo', views: true });
 layout();
@@ -41,7 +42,7 @@ const GENERAL = `<h2>What This Page Shows</h2>
 
 const EQ = {
   psd: callout({
-    title: 'Phase-Sensitive Detection',
+    title: 'Phase-Sensitive Detection', panel: 3,
     math: `<i>A<sub>k</sub></i>(<i>φ</i>) = ${frac('2', '<i>T</i>')} ${integral('0', '<i>T</i>')} <i>A</i>(<i>t</i>) sin(<i>kωt</i> + <i>φ</i>) d<i>t</i>, &emsp; <i>ω</i> = ${frac('2π', '<i>T</i>')}`,
     text: 'Multiplies the averaged period by a sine of the <i>k</i>-th harmonic, shifted by <i>φ</i>, and integrates over one period. Whatever is constant over the period integrates to zero and drops out [@handbook, Fig. 42.1, p. 969] [@weyel, Eq. 1].',
     symbols: [
@@ -55,7 +56,7 @@ const EQ = {
     ],
   }),
   tcon: callout({
-    title: 'Time Value',
+    title: 'Time Value', panel: 4,
     math: `<i>t</i><sub>con</sub> = ${frac('360° − <i>φ</i><sub>max</sub>', '360°')} · ${frac('<i>T</i>', '<i>k</i>')}`,
     text: 'Reads the phase angle of the maximum back as a delay after the stimulus [@weyel, Eq. 2]. At harmonic <i>k</i> the period is <i>T</i>/<i>k</i>, so this page divides by <i>k</i>; at <i>k</i> = 1 it is the equation as published [@handbook, p. 970].',
     symbols: [
@@ -65,7 +66,7 @@ const EQ = {
     ],
   }),
   lag: callout({
-    title: 'One First-Order Step',
+    title: 'One First-Order Step', panel: 1,
     math: `<i>δ</i> = arctan(<i>ωτ</i>), &emsp; ${frac('|<i>A</i><sub>1</sub>|', '|<i>A</i><sub>1</sub>|<sub><i>τ</i> = 0</sub>')} = ${frac('1', '√(1 + (<i>ωτ</i>)²)')}`,
     text: 'A linear step d<i>y</i>/d<i>t</i> = (<i>u</i> − <i>y</i>)/<i>τ</i> driven at <i>ω</i> lags its input by <i>δ</i> and loses amplitude. The standard frequency response of a linear first-order system, not from the cited sources; the table checks it against the simulation.',
     symbols: [
@@ -76,7 +77,7 @@ const EQ = {
     ],
   }),
   square: callout({
-    title: 'A Square Wave as a Sum of Sines',
+    title: 'A Square Wave as a Sum of Sines', panel: 1,
     math: `SW(<i>t</i>) = ${frac('4', 'π')} <i>A</i><sub>SW</sub> ${sum('<i>n</i> = 1', '∞')} ${frac('sin[(2<i>n</i> − 1)<i>ωt</i>]', '2<i>n</i> − 1')}`,
     text: 'An on/off stimulus contains the fundamental and every odd harmonic, each smaller by its order, and no even one [@handbook, Eq. 42.1, p. 970]. The on/off wave of this page is ½ + ½ SW(<i>t</i>) with <i>A</i><sub>SW</sub> = 1.',
     symbols: [
@@ -452,31 +453,14 @@ function setPhi(v) {
    Controls: the species slots. Always five, in drive order: a slot can only
    follow the stimulus or a slot above it. Off keeps the values.
    --------------------------------------------------------------------------- */
-/** Species cards folded to their name row: all of them when the page opens, then the reader's choice. */
-const folded = new Set();
-let foldedInit = false;
-
 const freeColor = (except = null) => DYN_COLORS.find(c => !state.s.species.some(s => s !== except && isDyn(s) && s.color === c));
 const num = (v, d = 3) => String(+(+v).toFixed(d));
 
-function slotCard(s, i) {
+/** What a card holds below "follows": the time constants, the sign of the response and the band. */
+function slotBody(s, i) {
   const st = state.s, ax = AXES[st.axis], lo = Math.min(ax.from, ax.to), hi = Math.max(ax.from, ax.to);
-  const opts = [['stim', 'the stimulus'], ...st.species.slice(0, i).map(o => [o.key, `${o.label}${o.on ? '' : ' (off)'}`])]
-    .map(([v, t]) => `<option value="${v}"${s.drive === v ? ' selected' : ''}>${t}</option>`).join('')
-    + `<option value="static"${isStatic(s) ? ' selected' : ''}${!s.band ? ' disabled' : ''}>nothing (static)</option>`;
   const dis = on => (on ? ' disabled' : '');
-  return `<div class="sp-card${s.on ? '' : ' off'}${folded.has(s.key) ? ' folded' : ''}" data-i="${i}" style="--c:${colorOf(s)}">
-    <div class="sp-top">
-      <label class="switch" title="${s.on ? 'in the sample: click to take it out' : 'not in the sample: click to add it'}"><input type="checkbox" data-f="on"${s.on ? ' checked' : ''}><span></span></label>
-      <span class="sp-swatch${s.band ? '' : ' dashed'}"></span>
-      ${folded.has(s.key) ? `<span class="sp-label">${s.label}</span>` : `<input type="text" data-f="label" value="${s.label}" aria-label="name">`}
-      <button type="button" class="sp-fold" data-f="fold" aria-expanded="${!folded.has(s.key)}" title="${folded.has(s.key) ? 'Show the settings of this species' : 'Fold this species to its name'}">${folded.has(s.key) ? '▸' : '▾'}</button>
-      ${i < SLOTS ? `<button type="button" class="rst" data-f="resetSlot" title="this slot back to the case"${slotChanged(i) ? '' : ' hidden'}>↺</button>`
-        : '<button type="button" class="sp-x" data-f="remove" title="remove this added species">×</button>'}
-    </div>
-    <div class="sp-body">
-      <label class="ctl wide"><span>follows</span><select data-f="drive">${opts}</select></label>
-      <div class="ctl vctl wide" data-k="tau:${i}"></div>
+  return `<div class="ctl vctl wide" data-k="tau:${i}"></div>
       <div class="ctl vctl wide" data-k="lag:${i}"></div>
       <label class="ctl check wide" title="The species builds up with one time constant while the stimulus is on, and decays with another once it is off, e.g. fast adsorption and slow desorption. The off half is then no longer the mirror image of the on half, and that is what puts signal into the even harmonics (k = 2)."><input type="checkbox" data-f="asym"${s.tauOff != null ? ' checked' : ''}${dis(isStatic(s))}><span>decays at a different rate than it builds up</span></label>
       <div class="ctl vctl wide" data-k="tauOff:${i}"></div>
@@ -485,18 +469,41 @@ function slotCard(s, i) {
       <label class="ctl num"><span>centre</span><input type="number" data-f="c" min="${lo}" max="${hi}" step="${Math.abs(ax.step)}" value="${s.band ? num(s.band[0], 1) : ''}"${dis(!s.band)}></label>
       <label class="ctl num"><span>width</span><input type="number" data-f="w" min="${Math.abs(ax.step)}" max="${(hi - lo) / 2}" step="${Math.abs(ax.step)}" value="${s.band ? num(s.band[1], 1) : ''}"${dis(!s.band)}></label>
       <label class="ctl num"><span>height</span><input type="number" data-f="h" min="0.01" step="0.01" value="${s.band ? num(s.band[2], 3) : ''}"${dis(!s.band)}></label>
-      <label class="ctl num"><span>stays</span><input type="number" data-f="base" min="0" max="0.95" step="0.05" value="${num(s.base ?? 0, 2)}"${dis(!s.band || isStatic(s))}></label>
-    </div>
-  </div>`;
+      <label class="ctl num"><span>stays</span><input type="number" data-f="base" min="0" max="0.95" step="0.05" value="${num(s.base ?? 0, 2)}"${dis(!s.band || isStatic(s))}></label>`;
 }
+/** A species changed in a way that may need a colour (switched on, another driver, a band): refused if none is free. */
+function changeSlot(i, change) {
+  const s = state.s.species[i], before = clone(s);
+  change(s);
+  if (!claimColor(s)) { Object.assign(s, before); renderSpecies(); refuse($('species').children[i]); return; }
+  renderSpecies(); update();
+}
+const cards = speciesCards({
+  host: $('species'), items: () => state.s.species,
+  describe: (s, i) => {
+    const d = driverOf(state.s, s);
+    return {
+      label: s.label, tail: d ? `, from ${d.label.split(',')[0]}` : '', color: colorOf(s), dashed: !s.band, on: s.on, body: slotBody(s, i),
+      switchTitle: s.on ? 'in the sample: click to take it out' : 'not in the sample: click to add it',
+      changed: i < SLOTS ? slotChanged(i) : null, removable: i >= SLOTS,
+      source: {
+        word: 'follows', value: isStatic(s) ? 'static' : s.drive,
+        title: 'What drives this species: the stimulus, a species above it, or nothing (a static band)',
+        options: [['stim', 'the stimulus'], ...state.s.species.slice(0, i).map(o => [o.key, `${o.label}${o.on ? '' : ' (off)'}`]), ['static', 'nothing (static)', !s.band]],
+      },
+    };
+  },
+  act: {
+    toggle: (i, on) => changeSlot(i, s => { s.on = on; }),
+    rename: (i, text) => { state.s.species[i].label = text; legends(); update(); },
+    source: (i, v) => changeSlot(i, s => { s.drive = v; if (isStatic(s)) s.invert = false; }),
+    reset: i => { state.s.species[i] = caseSlot(i); renderSpecies(); update(); },
+    remove: i => { state.s.species.splice(i, 1); renderSpecies(); update(); },
+  },
+  drawn: () => { $('addSpecies').disabled = state.s.species.length >= MAX_SPECIES; controls.fill($('species')); legends(); },
+});
 
-function renderSpecies() {
-  if (!foldedInit) { state.s.species.forEach(s => folded.add(s.key)); foldedInit = true; }
-  $('species').innerHTML = state.s.species.map(slotCard).join('');
-  $('addSpecies').disabled = state.s.species.length >= MAX_SPECIES;
-  controls.fill($('species'));
-  legends();
-}
+const renderSpecies = () => cards.render();
 
 /** Turning a slot into a coloured band needs a free colour: A, B and C are the three there are. */
 function claimColor(s) {
@@ -515,10 +522,9 @@ function refuse(card) {
 
 $('species').addEventListener('input', e => {
   const t = e.target, f = t.dataset.f, card = t.closest('.sp-card');
-  if (!f || !card || f === 'on' || f === 'asym' || f === 'hasBand' || t.closest('.vctl')) return;
+  if (!f || !card || f === 'asym' || f === 'hasBand' || t.closest('.vctl')) return;
   const st = state.s, s = st.species[+card.dataset.i];
   const v = parseFloat(t.value);
-  if (f === 'label') { s.label = t.value; legends(); update(); return; }
   if (!Number.isFinite(v)) return;
   const ax = AXES[st.axis], lo = Math.min(ax.from, ax.to), hi = Math.max(ax.from, ax.to);
   if (f === 'c') s.band[0] = Math.min(hi, Math.max(lo, v));
@@ -532,48 +538,15 @@ $('species').addEventListener('input', e => {
 $('species').addEventListener('change', e => {
   const t = e.target, f = t.dataset.f, card = t.closest('.sp-card');
   if (!f || !card) return;
-  const st = state.s, s = st.species[+card.dataset.i];
-  const before = clone(s);
-  if (f === 'asym') { s.tauOff = t.checked ? s.tau : null; renderSpecies(); update(); return; }
-  if (f === 'on') s.on = t.checked;
-  else if (f === 'drive') { s.drive = t.value; if (isStatic(s)) s.invert = false; }
+  const i = +card.dataset.i, s = state.s.species[i];
+  if (f === 'asym') { s.tauOff = t.checked ? s.tau : null; renderSpecies(); update(); }
   else if (f === 'hasBand') {
-    const ax = AXES[st.axis];
-    s.band = t.checked ? [(ax.from + ax.to) / 2, Math.abs(ax.to - ax.from) / 6, 0.5] : null;
-  } else return;
-  if (!claimColor(s)) { Object.assign(s, before); renderSpecies(); refuse($('species').children[+card.dataset.i]); return; }
-  renderSpecies();
-  update();
+    const ax = AXES[state.s.axis];
+    changeSlot(i, o => { o.band = t.checked ? [(ax.from + ax.to) / 2, Math.abs(ax.to - ax.from) / 6, 0.5] : null; });
+  }
 });
 
 $('species').addEventListener('click', e => {
-  const fb = e.target.closest('[data-f="fold"]');
-  if (fb) {
-    const key = state.s.species[+fb.closest('.sp-card').dataset.i].key;
-    if (folded.has(key)) folded.delete(key); else folded.add(key);
-    renderSpecies();
-    return;
-  }
-  // a folded card opens on a click anywhere but its switch and buttons
-  const card = e.target.closest('.sp-card.folded');
-  if (card && !e.target.closest('.switch, button')) {
-    folded.delete(state.s.species[+card.dataset.i].key);
-    renderSpecies();
-    return;
-  }
-  const x = e.target.closest('[data-f="remove"]');
-  if (x) {
-    state.s.species.splice(+x.closest('.sp-card').dataset.i, 1);
-    renderSpecies(); update();
-    return;
-  }
-  const r = e.target.closest('[data-f="resetSlot"]');
-  if (r) {
-    const i = +r.closest('.sp-card').dataset.i;
-    state.s.species[i] = caseSlot(i);
-    renderSpecies(); update();
-    return;
-  }
   const b = e.target.closest('[data-f="invert"] button');
   if (!b) return;
   const s = state.s.species[+b.closest('.sp-card').dataset.i];
@@ -826,10 +799,7 @@ const controls = valueControls({
     if (document.activeElement !== pf) pf.value = Math.round(shown);
     pf.classList.toggle('preview', !!state.preview);
     $('kField').innerHTML = `<i>k</i> ${state.s.kUpTo ? '≤' : '='} ${state.s.k}, `;
-    document.querySelectorAll('.sp-card').forEach(c => {
-      const r = c.querySelector('[data-f="resetSlot"]');
-      if (r) r.hidden = !slotChanged(+c.dataset.i);
-    });
+    cards.refresh();
   },
 });
 $('phiField').addEventListener('change', e => {

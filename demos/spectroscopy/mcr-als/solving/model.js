@@ -48,48 +48,39 @@ export const BOTH = { A: { c: 1600, w: 120 }, B: { c: 1600, w: 40, k: 0.01 }, ..
 export const CASES = [
   {
     id: 'one', title: 'One Species', s: cs({ n: 1 }, { B: { on: false }, ...NO_C }),
-    text: `<p>One species that decays, and a guess of its spectrum made of random numbers. Press ▶. Step 1 asks, for every measured spectrum, how much of the guessed spectrum fits it best: one number per spectrum, and together they are the profile. With one species that already gives the true decay, whatever the guess was, because every spectrum is the same shape times an amount.</p>
-      <p>Step 3 turns it round: with the profile held, the spectrum that fits best at every wavenumber. After one round the fit is exact and nothing changes any more. That is all alternating least squares does; the rest of this page is what happens when there is more than one species.</p>`,
+    text: `<p>One species that decays, and a random guess of its spectrum. Step 1 finds, for every measured spectrum, how much of the guessed spectrum fits it best; these numbers are the profile. With one species that is already the true decay, whatever the guess, because every spectrum is the same shape times an amount.</p><p>Step 3 does the reverse: with the profile held, the spectrum that fits best at every wavenumber. After one round the fit is exact and nothing changes any more.</p>`,
   },
   {
     id: 'two', title: 'Two Species, Bands Apart', s: cs({}, NO_C),
-    text: `<p>A turns into B, and both spectra start as random numbers. The first profiles are poor, and the spectra step 3 finds for them are partly negative. Step 4 does not allow that; steps 2 and 4 set right whatever comes out negative, and round after round both come closer to the truth (dashed).</p>
-      <p>Panel 2 shows one spectrum taken apart with the current pure spectra; drag the green line in panel 3 to pick another. Switch panel 2 to the fit to see the lack of fit fall. Here the bands are apart, so there is one answer and the run finds it.</p>`,
+    text: `<p>A turns into B; both spectra start as random numbers. The first profiles are poor, and the spectra step 3 finds for them are partly negative. Steps 2 and 4 correct whatever comes out negative, and round by round both approach the truth (dashed).</p><p>Panel 2 shows one spectrum taken apart with the current pure spectra; the green line in panel 3 picks another. The bands are apart, so there is one answer and the run finds it.</p>`,
   },
   {
     id: 'free', title: 'No Constraints', s: cs({ nnC: false, nnS: false }, NO_C),
-    text: `<p>The same data and the same guess, but steps 2 and 4 are not allowed to correct anything. After one round the fit is as good as it can be, and the run stops moving: least squares is satisfied.</p>
-      <p>Yet the profiles are not the true ones, and both spectra have a negative band where the other species absorbs. Without constraints, alternating least squares returns the first pair of profiles and spectra that fits, and which one that is depends only on the initial guess. The Ambiguity page shows how many such pairs there are.</p>`,
+    text: `<p>The same data and guess, with steps 2 and 4 switched off. After one round the fit is as good as it can be and the run stops moving. The profiles are not the true ones, and both spectra have a negative band where the other species absorbs.</p><p>Without constraints, alternating least squares returns the first pair of profiles and spectra that fits; which one depends only on the initial guess. The Ambiguity page shows how many such pairs there are.</p>`,
   },
   {
     id: 'overlap', title: 'Overlapping Bands', s: cs({ noise: 0.004 }, { B: { c: 1620, w: 50 }, ...NO_C }),
-    text: `<p>The two bands now overlap, and there is noise. The run still gets there, but it needs more rounds: each step can only move as far as the other half, held fixed, lets it. Watch the fit view in panel 2: a fast drop in the first rounds, then a long, slow tail towards the level the first two components of the SVD leave.</p>
-      <p>Real programs stop when a round changes the fit by less than a set amount. Where that leaves the run on a slow tail is part of the result.</p>`,
+    text: `<p>The two bands overlap, with noise. The run needs more rounds: each step can move only as far as the other half, held fixed, allows. The fit view in panel 2 shows a fast drop in the first rounds, then a slow tail towards the level of two SVD components.</p><p>Programs stop when a round changes the fit by less than a set amount. Where that leaves the run on a slow tail is part of the result.</p>`,
   },
   {
     id: 'three', title: 'Three Species with Noise', s: cs({ n: 3, init: 'data', noise: 0.004 }),
-    text: `<p>A turns into B and B into C. The initial guess is no longer random: three measured spectra, picked to be as different from each other as possible. Such a guess is already close for the species that are alone at some time, A at the start and C at the end, and worst for B, which never is.</p>
-      <p>Step through the first rounds and watch B's spectrum shed the bands of A and C, quickly at first and then slowly: after 30 rounds a little of both is still in it. The run starts near the answer and so needs less correcting, which is why a guess from the data is the usual choice.</p>`,
+    text: `<p>A → B → C. The initial guess is three measured spectra, picked to be as different as possible. It is close for A and C, which are alone at the start and at the end, and worst for B, which never is.</p><p>Over the first rounds B's spectrum loses the bands of A and C, quickly and then slowly: after 30 rounds a little of both is still in it. A guess from the data starts near the answer, so it is the usual choice.</p>`,
   },
   {
     id: 'clip', title: 'Setting Negatives to Zero', s: cs({ n: 3, init: 'data', noise: 0.004, solver: 'clip' }),
-    text: `<p>The three species again, with the simplest way to enforce non-negativity: whatever comes out negative is set to zero. It is easy to follow in steps 2 and 4, but the values left untouched were fitted together with the negative ones and no longer fit best without them [@bro, pp. 393–394].</p>
-      <p>Compare the lack of fit at the end with the case before, where each constrained step is solved again as a least-squares problem that allows no negative value. Setting to zero ends with a worse fit, and its lack of fit can rise from one step to the next.</p>`,
+    text: `<p>The three species again, with negative values simply set to zero in steps 2 and 4. The values left untouched were fitted together with the negative ones and no longer fit best without them [@bro, pp. 393–394].</p><p>Compare the final residual error with the case before, where each constrained step is solved again as a least-squares problem without negative values. Setting to zero ends with a worse fit, and its residual error can rise from one step to the next.</p>`,
   },
   {
     id: 'guess', title: 'Another Initial Guess', s: cs({ init: 'data', noise: 0.004, step: LAST }, BOTH),
-    text: `<p>A narrow band inside a broad one, and a reaction that stops halfway: the case of the Ambiguity page where a whole area of answers fits. The run is shown at its end, started from spectra taken from the data.</p>
-      <p>Now switch the initial guess to random or to the SVD; the page stays at the last step. The lack of fit is nearly the same, the profiles and spectra are not. Every run did its job. Alternating least squares finds an answer that fits and obeys the constraints, not the answer, when there is more than one.</p>`,
+    text: `<p>A narrow band inside a broad one and a reaction that stops halfway: the case of the Ambiguity page where an area of answers fits. The run is shown at its end, started from spectra taken from the data.</p><p>Switch the initial guess to random or to the SVD; the page stays at the last step. The residual error is nearly the same, the profiles and spectra are not. Alternating least squares finds an answer that fits and obeys the constraints, not a unique one.</p>`,
   },
   {
     id: 'gradient', title: 'Small Steps Downhill', s: cs({ noise: 0.004, solver: 'pg', view2: 'fit' }, { B: { c: 1620, w: 50 }, ...NO_C }),
-    text: `<p>The overlapping bands again, with another solver. Projected gradient never solves a least-squares problem: steps 1 and 3 move the profiles and the spectra a little in the direction that lowers the misfit fastest, and steps 2 and 4 cut off what went negative.</p>
-      <p>One step is far less work than a least-squares solve and achieves far less, so the run here is 300 rounds, not 30. Set the tempo to fast and watch the fit view: the same floor is reached, by many small moves. Programs built on such steps do thousands of them and add tricks to speed them up.</p>`,
+    text: `<p>The overlapping bands with projected gradient. It never solves a least-squares problem: steps 1 and 3 move the profiles and the spectra a little in the direction that lowers the misfit fastest, and steps 2 and 4 cut off what went negative.</p><p>One step is far less work than a least-squares solve and achieves far less, so the run is 300 rounds, not 30. With the tempo on fast, the fit view shows the same floor reached by many small moves.</p>`,
   },
   {
     id: 'minvol', title: 'Minimum Volume Picks One', s: cs({ noise: 0.004, solver: 'minvol', lambda: 0.01, step: LAST }, BOTH),
-    text: `<p>The data of "Another Initial Guess", where a whole area of answers fits. Minimum volume adds a preference: of all spectra that fit, those that span the smallest volume, which here means spectra as alike as the data allow.</p>
-      <p>Change the initial guess: the run now ends in the same place every time, at a lack of fit a little above what ALS with NNLS reaches. Lower <i>λ</i> and the pull gets too weak to decide within 30 rounds; raise it and the fit suffers. The answer is reproducible because of a choice that was made, not because the data fix it, and here it is not the true one.</p>`,
+    text: `<p>The data of "Another Initial Guess", where an area of answers fits. Minimum volume prefers, of all spectra that fit, those that span the smallest volume: here, spectra as alike as the data allow.</p><p>With any initial guess the run ends in the same place, at a residual error a little above ALS with NNLS. A lower <i>λ</i> is too weak to decide within 30 rounds; a higher one costs fit. The answer is reproducible by choice, not by the data, and here it is not the true one.</p>`,
   },
 ];
 

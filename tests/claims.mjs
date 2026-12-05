@@ -26,7 +26,7 @@ const run = (id, change = {}) => solve({ ...caseS(id), ...change });
 /** How like the truth the resolved profile (what = 'c') or spectrum ('s') of every component is; the worst one. */
 const worst = (D, what) => Math.min(...D.of.map((t, i) => (t ? congruence(what === 'c' ? D.fin.C[i] : D.fin.S[i], t[what]) : 0)));
 const likeOf = (D, key, what) => { const i = D.of.findIndex(t => t?.sp.key === key); return i < 0 ? 0 : congruence(what === 'c' ? D.fin.C[i] : D.fin.S[i], D.of[i][what]); };
-const atFloor = D => D.fin.lof / D.floor;
+const atFloor = D => D.fin.relErr / D.floor;
 let failed = 0;
 function check(id, what, value, ok) {
   if (verbose || !ok) console.log(`${ok ? 'ok  ' : 'FAIL'} ${id.padEnd(9)} ${what}: ${typeof value === 'number' ? value.toPrecision(4) : value}`);
@@ -41,7 +41,7 @@ function check(id, what, value, ok) {
   check('three', 'B is the least well resolved', likeOf(D, 'B', 'c'), likeOf(D, 'B', 'c') === worst(D, 'c'));
   const L = run('three', { tol: 0.001 });
   check('three', 'a lower tolerance runs longer (rounds)', L.rounds, L.rounds > D.rounds);
-  check('three', 'and gains a little (lack of fit)', L.fin.lof, L.fin.lof < D.fin.lof); }
+  check('three', 'and gains a little (residual error)', L.fin.relErr, L.fin.relErr < D.fin.relErr); }
 
 { const D = run('noise'), off = run('noise', { unimodal: false });
   check('noise', 'fit just above the SVD level (ratio)', atFloor(D), atFloor(D) < 1.05);
@@ -59,21 +59,21 @@ function check(id, what, value, ok) {
 
 { const D = run('shift'), four = run('shift', { n: 4 }), plain = run('three');
   check('shift', 'three components: further above the SVD level than without a shift', atFloor(D), atFloor(D) > atFloor(plain));
-  check('shift', 'four components fit better', four.fin.lof, four.fin.lof < D.fin.lof); }
+  check('shift', 'four components fit better', four.fin.relErr, four.fin.relErr < D.fin.relErr); }
 
 { const D = run('few'), three = run('three');
-  check('few', 'lack of fit several times the noise level (ratio to three components)', D.fin.lof / three.fin.lof, D.fin.lof / three.fin.lof > 3);
+  check('few', 'residual error several times the noise level (ratio to three components)', D.fin.relErr / three.fin.relErr, D.fin.relErr / three.fin.relErr > 3);
   check('few', 'content after a few rounds', D.rounds, D.rounds <= 8); }
 
 { const D = run('many'), three = run('three');
-  check('many', 'hardly better than three components (ratio)', D.fin.lof / three.fin.lof, D.fin.lof / three.fin.lof > 0.95 && D.fin.lof <= three.fin.lof); }
+  check('many', 'hardly better than three components (ratio)', D.fin.relErr / three.fin.relErr, D.fin.relErr / three.fin.relErr > 0.95 && D.fin.relErr <= three.fin.relErr); }
 
 { const D = run('coevolve');
   check('coevolve', 'three components fit four species to the noise (ratio)', atFloor(D), atFloor(D) < 1.05); }
 
 { const D = run('parallel'), two = run('parallel', { n: 2 });
   check('parallel', 'stops after a few rounds', D.rounds, D.rounds <= 8);
-  check('parallel', 'two components fit as well (ratio)', two.fin.lof / D.fin.lof, two.fin.lof / D.fin.lof < 1.05); }
+  check('parallel', 'two components fit as well (ratio)', two.fin.relErr / D.fin.relErr, two.fin.relErr / D.fin.relErr < 1.05); }
 
 { const D = run('closure'), off = run('closure', { closure: false });
   check('closure', 'forced closure: several times what two components can reach', atFloor(D), atFloor(D) > 3);
@@ -84,7 +84,7 @@ function check(id, what, value, ok) {
   check('known', "A known instead: B's spectrum still wrong", likeOf(a, 'B', 's'), likeOf(a, 'B', 's') < 0.99); }
 
 { const D = run('windows'), off = run('windows', { windows: false });
-  check('windows', 'the windows cost fit (ratio to windows off)', D.fin.lof / off.fin.lof, D.fin.lof / off.fin.lof > 1.02); }
+  check('windows', 'the windows cost fit (ratio to windows off)', D.fin.relErr / off.fin.relErr, D.fin.relErr / off.fin.relErr > 1.02); }
 
 { const D = run('hard'), off = run('hard', { hard: false });
   const err = Math.max(...D.fin.ks.map((k, i) => Math.abs(k / D.trueK[i] - 1)));
@@ -92,7 +92,7 @@ function check(id, what, value, ok) {
   check('hard', "without the model B's profile is further off", likeOf(off, 'B', 'c'), likeOf(off, 'B', 'c') < likeOf(D, 'B', 'c')); }
 
 { const D = run('wrong'), off = run('wrong', { hard: false });
-  check('wrong', 'lack of fit almost as without the model (ratio)', D.fin.lof / off.fin.lof, D.fin.lof / off.fin.lof < 1.05);
+  check('wrong', 'residual error almost as without the model (ratio)', D.fin.relErr / off.fin.relErr, D.fin.relErr / off.fin.relErr < 1.05);
   check('wrong', 'two rate constants returned all the same', D.fin.ks.length, D.fin.ks.length === 2 && D.trueK === null); }
 
 { const D = run('xas'), off = run('xas', { hard: false });
@@ -209,16 +209,16 @@ const deg = x => x * 180 / Math.PI, lagOf = tau => deg(Math.atan(2 * Math.PI * t
 /* ---------------------------------------------------------------------------
    MCR-ALS · Solving
    --------------------------------------------------------------------------- */
-/** An input of the Solving page: the run, its end, the lack of fit after every round, and how like the truth the end is. */
+/** An input of the Solving page: the run, its end, the residual error after every round, and how like the truth the end is. */
 function step(id, change = {}, gseed = 1) {
   const st = { ...structuredClone(STEP_CASES.find(c => c.id === id).s), ...change }, D = stepSolve(st, 1, gseed), fin = D.tr.at(-1);
   const like = what => D.of.map((t, i) => (t ? congruence(what === 'c' ? fin.C[i] : fin.S[i], t[what]) : 0));
-  return { st, D, fin, lofs: D.tr.filter(t => t.kind === 'conS').map(t => t.lof), like, likeOf: (key, what) => like(what)[D.of.findIndex(t => t?.sp.key === key)] };
+  return { st, D, fin, relErrs: D.tr.filter(t => t.kind === 'conS').map(t => t.relErr), like, likeOf: (key, what) => like(what)[D.of.findIndex(t => t?.sp.key === key)] };
 }
 const least = v => Math.min(...v.flat());
 
 { const a = step('one');
-  check('one', 'after one round the fit is exact', a.lofs[0], a.lofs[0] < 1e-6);
+  check('one', 'after one round the fit is exact', a.relErrs[0], a.relErrs[0] < 1e-6);
   check('one', 'and the profile is the true decay', a.like('c')[0], a.like('c')[0] > 0.9999); }
 
 { const a = step('two'), first = a.D.tr.find(t => t.kind === 'lsS');
@@ -226,38 +226,38 @@ const least = v => Math.min(...v.flat());
   check('two', 'bands apart: the run finds the one answer (worst likeness)', Math.min(...a.like('s'), ...a.like('c')), Math.min(...a.like('s'), ...a.like('c')) > 0.999); }
 
 { const a = step('free');
-  check('free', 'after one round the fit is as good as it can be', a.lofs[0] - a.D.floor, a.lofs[0] < a.D.floor + 1e-6);
+  check('free', 'after one round the fit is as good as it can be', a.relErrs[0] - a.D.floor, a.relErrs[0] < a.D.floor + 1e-6);
   check('free', 'the spectra have a negative band', least(a.fin.S), least(a.fin.S) < -0.1);
   check('free', 'the profiles are not the true ones (worst likeness)', Math.min(...a.like('c')), Math.min(...a.like('c')) < 0.9); }
 
 { const a = step('overlap'), f = a.D.floor;
-  check('overlap', 'a fast drop in the first rounds (round 1 over round 5)', a.lofs[0] / a.lofs[4], a.lofs[0] > 3 * a.lofs[4]);
-  check('overlap', 'then a slow tail: round 5 still well above the SVD level', a.lofs[4] / f, a.lofs[4] > 1.2 * f);
-  check('overlap', 'which the run nearly reaches', a.lofs.at(-1) / f, a.lofs.at(-1) < 1.02 * f); }
+  check('overlap', 'a fast drop in the first rounds (round 1 over round 5)', a.relErrs[0] / a.relErrs[4], a.relErrs[0] > 3 * a.relErrs[4]);
+  check('overlap', 'then a slow tail: round 5 still well above the SVD level', a.relErrs[4] / f, a.relErrs[4] > 1.2 * f);
+  check('overlap', 'which the run nearly reaches', a.relErrs.at(-1) / f, a.relErrs.at(-1) < 1.02 * f); }
 
 { const a = step('three'), b = a.likeOf('B', 's');
   check('three (S)', 'the guess from the data is worst for B', b, b === Math.min(...a.like('s')));
   check('three (S)', 'after 30 rounds a little of A and C is still in it', b, b < 0.99 && b > 0.9); }
 
 { const a = step('clip'), nnls = step('three');
-  check('clip', 'ends with a worse fit than NNLS (ratio)', a.lofs.at(-1) / nnls.lofs.at(-1), a.lofs.at(-1) > 1.05 * nnls.lofs.at(-1));
-  check('clip', 'its lack of fit can rise from one step to the next', a.D.tr.some((t, i) => i > 1 && t.lof > a.D.tr[i - 1].lof + 1e-9), a.D.tr.some((t, i) => i > 1 && t.lof > a.D.tr[i - 1].lof + 1e-9)); }
+  check('clip', 'ends with a worse fit than NNLS (ratio)', a.relErrs.at(-1) / nnls.relErrs.at(-1), a.relErrs.at(-1) > 1.05 * nnls.relErrs.at(-1));
+  check('clip', 'its residual error can rise from one step to the next', a.D.tr.some((t, i) => i > 1 && t.relErr > a.D.tr[i - 1].relErr + 1e-9), a.D.tr.some((t, i) => i > 1 && t.relErr > a.D.tr[i - 1].relErr + 1e-9)); }
 
 { const a = step('guess'), r = step('guess', { init: 'random' }), v = step('guess', { init: 'svd' });
-  const lof = [a, r, v].map(x => x.lofs.at(-1)), b = [a, r, v].map(x => x.likeOf('B', 's'));
-  check('guess', 'the lack of fit is nearly the same from data, random and SVD (largest over smallest)', Math.max(...lof) / Math.min(...lof), Math.max(...lof) < 1.02 * Math.min(...lof));
+  const relErr = [a, r, v].map(x => x.relErrs.at(-1)), b = [a, r, v].map(x => x.likeOf('B', 's'));
+  check('guess', 'the residual error is nearly the same from data, random and SVD (largest over smallest)', Math.max(...relErr) / Math.min(...relErr), Math.max(...relErr) < 1.02 * Math.min(...relErr));
   check('guess', "the spectra are not (range of the likeness of B's spectrum)", Math.max(...b) - Math.min(...b), Math.max(...b) - Math.min(...b) > 0.02); }
 
 { const a = step('gradient'), f = a.D.floor;
-  check('gradient', 'the run is 300 rounds', a.lofs.length, a.lofs.length === 300);
-  check('gradient', 'after 30 of them it is far from done (over the SVD level)', a.lofs[29] / f, a.lofs[29] > 1.5 * f);
-  check('gradient', 'the same floor is reached', a.lofs.at(-1) / f, a.lofs.at(-1) < 1.02 * f); }
+  check('gradient', 'the run is 300 rounds', a.relErrs.length, a.relErrs.length === 300);
+  check('gradient', 'after 30 of them it is far from done (over the SVD level)', a.relErrs[29] / f, a.relErrs[29] > 1.5 * f);
+  check('gradient', 'the same floor is reached', a.relErrs.at(-1) / f, a.relErrs.at(-1) < 1.02 * f); }
 
 { const runs = [step('minvol'), step('minvol', { init: 'data' }), step('minvol', { init: 'svd' }), step('minvol', {}, 2)], nnls = step('guess');
-  const lof = runs.map(x => x.lofs.at(-1)), b = runs.map(x => x.likeOf('B', 's'));
-  check('minvol', 'the same place from every guess (range of the lack of fit, in %)', Math.max(...lof) - Math.min(...lof), Math.max(...lof) - Math.min(...lof) < 0.02);
+  const relErr = runs.map(x => x.relErrs.at(-1)), b = runs.map(x => x.likeOf('B', 's'));
+  check('minvol', 'the same place from every guess (range of the residual error, in %)', Math.max(...relErr) - Math.min(...relErr), Math.max(...relErr) - Math.min(...relErr) < 0.02);
   check('minvol', "and the same spectrum of B (range of its likeness)", Math.max(...b) - Math.min(...b), Math.max(...b) - Math.min(...b) < 0.01);
-  check('minvol', 'a lack of fit a little above ALS with NNLS (ratio)', lof[0] / nnls.lofs.at(-1), lof[0] > nnls.lofs.at(-1) && lof[0] < 1.25 * nnls.lofs.at(-1));
+  check('minvol', 'a residual error a little above ALS with NNLS (ratio)', relErr[0] / nnls.relErrs.at(-1), relErr[0] > nnls.relErrs.at(-1) && relErr[0] < 1.25 * nnls.relErrs.at(-1));
   check('minvol', 'it is not the true answer', b[0], b[0] < 0.95); }
 
 /* ---------------------------------------------------------------------------
@@ -266,14 +266,14 @@ const least = v => Math.min(...v.flat());
 const cmp = (id, change = {}) => { const st = { ...structuredClone(CMP_CASES.find(c => c.id === id).s), ...change }, D = cmpSolve(st); return { st, D, r: Object.fromEntries(D.runs.map(x => [x.solver, x])) }; };
 
 { const { r } = cmp('overlap');
-  check('overlap (C)', 'the two forms of ALS end in almost the same place (ratio of lack of fit)', r.clip.fin.lof / r.nnls.fin.lof, near(r.clip.fin.lof / r.nnls.fin.lof, 1, 0.01));
-  check('overlap (C)', 'projected gradient is still on its way after 100 rounds', r.pg.fin.lof / r.nnls.fin.lof, r.pg.fin.lof > 1.01 * r.nnls.fin.lof && r.pg.lofs[9] > 3 * r.nnls.lofs[9]);
-  check('overlap (C)', 'minimum volume fits a little worse', r.minvol.fin.lof / r.nnls.fin.lof, r.minvol.fin.lof > 1.05 * r.nnls.fin.lof && r.minvol.fin.lof < 1.5 * r.nnls.fin.lof); }
+  check('overlap (C)', 'the two forms of ALS end in almost the same place (ratio of residual error)', r.clip.fin.relErr / r.nnls.fin.relErr, near(r.clip.fin.relErr / r.nnls.fin.relErr, 1, 0.01));
+  check('overlap (C)', 'projected gradient is still on its way after 100 rounds', r.pg.fin.relErr / r.nnls.fin.relErr, r.pg.fin.relErr > 1.01 * r.nnls.fin.relErr && r.pg.relErrs[9] > 3 * r.nnls.relErrs[9]);
+  check('overlap (C)', 'minimum volume fits a little worse', r.minvol.fin.relErr / r.nnls.fin.relErr, r.minvol.fin.relErr > 1.05 * r.nnls.fin.relErr && r.minvol.fin.relErr < 1.5 * r.nnls.fin.relErr); }
 
 { const { r } = cmp('three'), long = cmp('three', { rounds: 500 }).r;
-  check('three (C)', 'setting to zero ends with a visibly worse fit than NNLS', r.clip.fin.lof / r.nnls.fin.lof, r.clip.fin.lof > 1.1 * r.nnls.fin.lof);
+  check('three (C)', 'setting to zero ends with a visibly worse fit than NNLS', r.clip.fin.relErr / r.nnls.fin.relErr, r.clip.fin.relErr > 1.1 * r.nnls.fin.relErr);
   check('three (C)', 'and a poorer worst spectrum', r.clip.worst - r.nnls.worst, r.clip.worst < r.nnls.worst - 0.02);
-  check('three (C)', 'projected gradient, given 500 rounds, ends close to NNLS (ratio of lack of fit)', long.pg.fin.lof / long.nnls.fin.lof, near(long.pg.fin.lof / long.nnls.fin.lof, 1, 0.02)); }
+  check('three (C)', 'projected gradient, given 500 rounds, ends close to NNLS (ratio of residual error)', long.pg.fin.relErr / long.nnls.fin.relErr, near(long.pg.fin.relErr / long.nnls.fin.relErr, 1, 0.02)); }
 
 { const { st, D, r } = cmp('ambiguous'), sp = spreadOf(D, st), mv = sp[3].map(x => x.like);
   check('ambiguous', 'the two forms of ALS land in one place (difference in worst likeness)', Math.abs(r.clip.worst - r.nnls.worst), Math.abs(r.clip.worst - r.nnls.worst) < 0.01);
@@ -284,7 +284,7 @@ const cmp = (id, change = {}) => { const st = { ...structuredClone(CMP_CASES.fin
 { const { D, r } = cmp('stop');
   check('stop', 'ALS is done after about twenty-five rounds', `${r.clip.rounds}, ${r.nnls.rounds}`, [r.clip.rounds, r.nnls.rounds].every(n => n >= 20 && n <= 30));
   check('stop', 'projected gradient needs about four times as many', r.pg.rounds / r.nnls.rounds, r.pg.rounds > 3 * r.nnls.rounds && r.pg.rounds < 5.5 * r.nnls.rounds);
-  check('stop', 'and stops a little further from the SVD level', (r.pg.fin.lof - r.nnls.fin.lof) / D.floor, r.pg.fin.lof > r.nnls.fin.lof); }
+  check('stop', 'and stops a little further from the SVD level', (r.pg.fin.relErr - r.nnls.fin.relErr) / D.floor, r.pg.fin.relErr > r.nnls.fin.relErr); }
 
 /* ---------------------------------------------------------------------------
    MCR-ALS · Ambiguity (a and b run from −0.5 to 0.5)
@@ -296,11 +296,11 @@ const room = r => r.hi - r.lo;
   check('apart', 'the green area is nearly a point (room of a, of b)', `${room(R.bd.a).toFixed(3)}, ${room(R.bd.b).toFixed(3)}`, room(R.bd.a) < 0.001 && room(R.bd.b) < 0.02);
   check('apart', 'b keeps a little room', room(R.bd.b), room(R.bd.b) > 0.001); }
 
-{ const one = amb('scale', { d: 1 }).R.lof, two = amb('scale').R.lof, five = amb('scale', { d: 5 }).R.lof;
-  check('scale', 'the lack of fit does not move with d', Math.max(one, two, five), Math.max(one, two, five) < 1e-9); }
+{ const one = amb('scale', { d: 1 }).R.relErr, two = amb('scale').R.relErr, five = amb('scale', { d: 5 }).R.relErr;
+  check('scale', 'the residual error does not move with d', Math.max(one, two, five), Math.max(one, two, five) < 1e-9); }
 
 { const { R } = amb('free');
-  check('free (A)', 'the same fit, with a profile and a spectrum below zero', R.lof, R.lof < 1e-9 && R.neg.cA > 0.1 && R.neg.sA > 0.1);
+  check('free (A)', 'the same fit, with a profile and a spectrum below zero', R.relErr, R.relErr < 1e-9 && R.neg.cA > 0.1 && R.neg.sA > 0.1);
   check('free (A)', 'nothing limits a or b', room(R.bd.a) + room(R.bd.b), near(room(R.bd.a), 1, 1e-9) && near(room(R.bd.b), 1, 1e-9)); }
 
 { const { R } = amb('inside');
@@ -313,7 +313,7 @@ const room = r => r.hi - r.lo;
 
 { const { R } = amb('both'), far = amb('both', { a: 0.4, b: -0.4 }).R;
   check('both', 'a and b are both free', `${room(R.bd.a).toFixed(2)}, ${room(R.bd.b).toFixed(2)}`, room(R.bd.a) > 0.4 && room(R.bd.b) > 0.4);
-  check('both', 'a point far inside fits equally and breaks no constraint', far.lof - R.lof, near(far.lof, R.lof, 1e-9) && far.inA && far.inB && Math.max(...Object.values(far.neg)) < 1e-9); }
+  check('both', 'a point far inside fits equally and breaks no constraint', far.relErr - R.relErr, near(far.relErr, R.relErr, 1e-9) && far.inA && far.inB && Math.max(...Object.values(far.neg)) < 1e-9); }
 
 { const { R } = amb('overlap'), exact = amb('overlap', { tol: 0 }).R, more = amb('overlap', { tol: 0.03 }).R, area = r => room(r.bd.a) * room(r.bd.b);
   check('overlap (A)', 'tolerance zero: nearly unique (room of a, of b)', `${room(exact.bd.a).toFixed(3)}, ${room(exact.bd.b).toFixed(3)}`, room(exact.bd.a) < 0.02 && room(exact.bd.b) < 0.02);
@@ -335,13 +335,13 @@ const from = (CASES, solveIt) => (id, change = {}, sp = {}) => {
 const sv = from(SVD_CASES, svdSolve), pc = from(PCA_CASES, pcaSolve), ef = from(EFA_CASES, efaSolve);
 const above = (s, level) => s.filter(x => x > level).length;
 
-{ const a = sv('one'); check('one (SVD)', 'the second singular value is rounding, the fit at n = 1 exact', a.r.s[1] / a.r.s[0], a.r.s[1] < 1e-6 * a.r.s[0] && a.lof[0] < 1e-4); }
+{ const a = sv('one'); check('one (SVD)', 'the second singular value is rounding, the fit at n = 1 exact', a.r.s[1] / a.r.s[0], a.r.s[1] < 1e-6 * a.r.s[0] && a.relErr[0] < 1e-4); }
 { const a = sv('two'); check('two (SVD)', 'two singular values, then rounding', a.r.s[2] / a.r.s[0], a.r.s[1] > 0.1 * a.r.s[0] && a.r.s[2] < 1e-6 * a.r.s[0]); }
 { const a = sv('three'); check('three (SVD)', 'three components above the noise, the fourth in it', above(a.r.s, a.level), above(a.r.s, a.level) === 3); }
 { const a = sv('weak'), top = Math.max(...a.B.prof.B);
   check('weak', 'B reaches at most about 16 %', top, top > 0.13 && top < 0.19);
   check('weak', 'its singular value sits just above the flat tail (σ₃ over σ₄)', a.r.s[2] / a.r.s[3], a.r.s[2] > a.level && a.r.s[2] < 2.5 * a.r.s[3]);
-  check('weak', 'the lack of fit hardly changes from n = 2 to 3', a.lof[2] / a.lof[1], a.lof[2] > 0.9 * a.lof[1]); }
+  check('weak', 'the residual error hardly changes from n = 2 to 3', a.relErr[2] / a.relErr[1], a.relErr[2] > 0.9 * a.relErr[1]); }
 { const a = sv('ftest'), calm = sv('ftest', { noise: 0.004 });
   check('ftest', 'component 3 at about 11 %', a.sl[2], a.sl[2] > 10 && a.sl[2] < 12.5);
   check('ftest', 'so the test says 2', a.n5, a.n5 === 2 && a.n10 === 2);
@@ -359,7 +359,7 @@ const above = (s, level) => s.filter(x => x > level).length;
   check('shift (SVD)', 'without the shift the fourth sinks into it', above(still.r.s, still.level), above(still.r.s, still.level) === 3); }
 { const a = sv('drift');
   check('drift (SVD)', 'four components above the noise: the fourth is the baseline', above(a.r.s, a.level), above(a.r.s, a.level) === 4);
-  check('drift (SVD)', 'keep 4 and the tilt is gone from the residual (lack of fit, n = 4 over n = 3)', a.lof[3] / a.lof[2], a.lof[3] < 0.9 * a.lof[2] && a.lof[3] < a.noiseLof); }
+  check('drift (SVD)', 'keep 4 and the tilt is gone from the residual (residual error, n = 4 over n = 3)', a.relErr[3] / a.relErr[2], a.relErr[3] < 0.9 * a.relErr[2] && a.relErr[3] < a.noiseRelErr); }
 { const a = sv('xas'); check('xas (SVD)', 'the first component is large, three stand above the noise', a.r.s[0] / a.r.s[1], a.r.s[0] > 5 * a.r.s[1] && above(a.r.s, a.level) === 3); }
 
 { const a = pc('cloud'); check('cloud', 'centred, the data vary along one line (share of p₁ in %)', a.ways.centre.share[0], a.ways.centre.share[0] > 99); }

@@ -17,6 +17,7 @@
  *   layout()                the frame of the page, built around the parts the page's HTML holds
  *   casePage(o)             the life of a page with cases: pick, reset, changed mark, address, texts
  *   segClick(id, fn)        a click on a segmented control
+ *   speciesCards(o)         the cards of the species, the same on every page
  *
  * layout() makes the ids the rest expects: workbench, left, leftToggle, rail,
  * wbMain, stage, below, general, equations, refs, right, rightToggle,
@@ -97,18 +98,42 @@ export function layout() {
   right.insertAdjacentHTML('afterbegin', '<div class="side-head"><button type="button" class="side-toggle" id="rightToggle" title="Hide the values">▶</button></div>');
   right.firstElementChild.prepend(title);
   $('rightOpen').before(right);
+  // every title sits in a row of its own, with or without a view switch beside it
+  for (const h3 of center.querySelectorAll(':scope > .panel > h3')) {
+    const row = document.createElement('div');
+    row.className = 'title-row';
+    h3.before(row); row.append(h3);
+  }
   main.classList.add('built');
 }
 
 /* ---------------------------------------------------------------------------
    Heights and panels
    --------------------------------------------------------------------------- */
+/** Per panel of the centre: the panel, its first row (the title) and its plot. */
+const headsOf = () => [...document.querySelectorAll('.wb-center > .panel')].map(panel => ({ panel, first: panel.firstElementChild, canvas: panel.querySelector('canvas') })).filter(h => h.canvas);
 export function fitWorkbench() {
   const wb = $('workbench'), stage = $('stage'), wide = document.documentElement.dataset.w === 'wide';
   document.body.classList.toggle('wb-locked', wide);
-  if (!wide) { wb.style.height = ''; stage.style.height = ''; return; }
+  if (!wide) { wb.style.height = ''; stage.style.height = ''; headsOf().forEach(h => { h.first.style.minHeight = ''; }); return; }
   wb.style.height = `${Math.max(560, window.innerHeight / zoomOf() - wb.offsetTop)}px`;
   stage.style.height = `${$('wbMain').clientHeight}px`;
+  fitHeads();
+  // a low window: the plots keep a height one can read, and the centre scrolls to the second row instead
+  const low = Math.min(...headsOf().map(h => h.canvas.clientHeight));
+  if (low < MIN_PLOT) stage.style.height = `${$('wbMain').clientHeight + 2 * (MIN_PLOT - low)}px`;
+}
+const MIN_PLOT = 170;   // px, the least height of a plot in the workbench
+function fitHeads() {
+  // the four plots keep one height: what stands above a plot (title, a view switch on a second line, a row with a
+  // control) is made as tall in every panel as in the one where it is tallest
+  const heads = headsOf();
+  heads.forEach(h => { h.first.style.minHeight = ''; });
+  const above = h => h.canvas.offsetTop - h.first.offsetTop, tall = Math.max(0, ...heads.map(above));
+  heads.forEach(h => {
+    h.first.style.minHeight = `${h.first.offsetHeight + tall - above(h)}px`;
+    h.panel.style.setProperty('--title-h', `${h.first.offsetHeight}px`);   // where the subtitle comes up (site.css)
+  });
 }
 
 /**
@@ -117,9 +142,12 @@ export function fitWorkbench() {
  * to the rail the page draws in renderRail()), and every resize refits and
  * redraws. Returns the panel state, { left, right, set() }.
  */
+const ROOMY = 1500;   // px of window width from which both side panels open with the page
 export function initWorkbench({ redraw, renderRail }) {
   $('below').append(document.querySelector('.site-footer'));
-  const panels = { left: true, right: true };
+  // on a window too narrow for both panels beside four plots, the values start folded away behind their tab
+  const panels = { left: true, right: window.innerWidth / zoomOf() >= ROOMY };
+  if (!panels.right) { $('workbench').classList.add('right-closed'); $('rightOpen').hidden = false; }
   panels.set = () => {
     const wb = $('workbench');
     wb.classList.toggle('left-closed', !panels.left);
@@ -251,6 +279,40 @@ export function caseSelector({ list, onSelect }) {
 }
 
 /* ---------------------------------------------------------------------------
+   Equations and their plots. An equation box that names its panel
+   (data-panel, from callout({ panel })) gets a mark "panel 2": on it, the
+   panel is highlighted, and a click goes up to it. The title of such a panel
+   gets a mark "eq." that goes down to its first equation.
+   --------------------------------------------------------------------------- */
+function linkEquations() {
+  const panels = [...document.querySelectorAll('.wb-center > .panel')];
+  const flash = el => { el.classList.add('acting'); setTimeout(() => el.classList.remove('acting'), 1600); };
+  const show = el => { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); flash(el); };
+  const seen = new Set();
+  document.querySelectorAll('#equations .eq-callout[data-panel]').forEach(box => {
+    for (const n of box.dataset.panel.split(' ').map(Number)) {
+      const panel = panels[n - 1];
+      if (!panel) continue;
+      const mark = document.createElement('button');
+      mark.type = 'button'; mark.className = 'eq-mark'; mark.textContent = `panel ${n}`;
+      mark.title = `Drawn in panel ${n}, ${panel.querySelector('h3').textContent.replace(/^\d+\s·\s/, '')}: click to go there`;
+      mark.addEventListener('mouseenter', () => panel.classList.add('acting'));
+      mark.addEventListener('mouseleave', () => panel.classList.remove('acting'));
+      mark.addEventListener('click', () => { $('wbMain').scrollTo({ top: 0, behavior: 'smooth' }); flash(panel); });
+      box.querySelector('.eq-head').append(mark);
+      if (seen.has(n)) continue;
+      seen.add(n);
+      const down = document.createElement('button');
+      down.type = 'button'; down.className = 'eq-mark'; down.textContent = 'eq.';
+      down.title = `The equation behind this panel: ${box.querySelector('.eq-head').firstChild.textContent}. Click to go there`;
+      down.addEventListener('click', () => show(box));
+      const h3 = panel.querySelector('h3');
+      h3.after(down);
+    }
+  });
+}
+
+/* ---------------------------------------------------------------------------
    A page with cases. A case is a stored set of values for every setting;
    picking one copies it into state.s, and the page is "changed" when state.s
    differs from it in a key that is not display only.
@@ -306,6 +368,7 @@ export function casePage({ state, cases, displayOnly = [], param = 'case', dropP
   $('general').innerHTML = general;
   $('equations').innerHTML = `<h2>Equations</h2>${equations.join('')}`;
   $('caseTexts').innerHTML = cases.map(c => `<div>${c.text}</div>`).join('');
+  linkEquations();
   state.s = clone(cases[state.idx].s);
   function start(carried = null, carriedIdx = state.idx) {
     const wanted = cases.findIndex(c => c.id === new URLSearchParams(location.search).get(param));
@@ -332,6 +395,95 @@ export function foldingGroups(summaries) {
       if (el) el.innerHTML = html;
     }
   };
+}
+
+/* ---------------------------------------------------------------------------
+   Species cards, the same on every page. A card is one species of the sample:
+
+     [switch] [line] name ............ [▸] [↺]      the row that is always there
+       comes from  [ select ]                        what it follows, first in the body
+       … the page's own controls …
+
+   The name is the label the reader can type (shown as a field while the card
+   is open) plus a tail the page derives from the source (", from A"); folded,
+   the card shows both. A folded card opens on a click anywhere but its
+   switch and buttons.
+
+   speciesCards({
+     host          the element the cards are drawn in
+     items()       the species, each with a stable `key`
+     describe(s, i) → {
+       label, tail,          the typed name and what the source adds to it
+       color, dashed,        of its line (dashed: a signal without a band)
+       on, switchTitle,      the switch and what it says on hover
+       source: { word, value, options: [[value, text, disabled?]], title } or null,
+       body,                 HTML of the page's own controls
+       changed,              true: ↺ shows (the card differs from the case); null: no ↺
+       removable,            true: × instead of ↺ (a species the reader added)
+     }
+     act: { toggle(i, on), rename(i, text), source(i, value), reset(i), remove(i) }
+                   what the page does; it changes its state and calls render() or refresh() itself
+     drawn()       after the cards are in the document (fill the value controls)
+     startFolded   true: every card folded when the page opens
+   })
+   returns { render(), refresh() }: refresh() updates names, the off state and ↺ without redrawing.
+   --------------------------------------------------------------------------- */
+export function speciesCards({ host, items, describe, act, drawn = () => {}, startFolded = true }) {
+  const folded = new Set();
+  let first = true;
+  const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  function card(s, i) {
+    const d = describe(s, i), f = folded.has(s.key), src = d.source;
+    const options = src ? src.options.map(([v, t, off]) => `<option value="${esc(v)}"${src.value === v ? ' selected' : ''}${off ? ' disabled' : ''}>${esc(t)}</option>`).join('') : '';
+    return `<div class="sp-card${d.on ? '' : ' off'}${f ? ' folded' : ''}" data-i="${i}" style="--c:${d.color}">
+      <div class="sp-top">
+        <label class="switch" title="${esc(d.switchTitle ?? '')}"><input type="checkbox" data-sp="on"${d.on ? ' checked' : ''}><span></span></label>
+        <span class="sp-swatch${d.dashed ? ' dashed' : ''}"></span>
+        ${f ? `<span class="sp-label">${esc(d.label + (d.tail ?? ''))}</span>` : `<input type="text" data-sp="label" value="${esc(d.label)}" aria-label="name" title="The name of this species${d.tail ? '; what it comes from is added to it' : ''}">`}
+        <button type="button" class="sp-fold" data-sp="fold" aria-expanded="${!f}" title="${f ? 'Show the settings of this species' : 'Fold this species to its name'}">${f ? '▸' : '▾'}</button>
+        ${d.removable ? '<button type="button" class="sp-x" data-sp="remove" title="remove this added species">×</button>'
+          : d.changed == null ? '' : `<button type="button" class="rst" data-sp="reset" title="this species back to the case"${d.changed ? '' : ' hidden'}>↺</button>`}
+      </div>
+      <div class="sp-body">
+        ${src ? `<label class="ctl wide"${src.title ? ` title="${esc(src.title)}"` : ''}><span>${src.word}</span><select data-sp="source">${options}</select></label>` : ''}
+        ${d.body}
+      </div>
+    </div>`;
+  }
+  function render() {
+    const list = items();
+    if (first && startFolded) list.forEach(s => folded.add(s.key));
+    first = false;
+    host.innerHTML = list.map(card).join('');
+    drawn();
+  }
+  function refresh() {
+    const list = items();
+    host.querySelectorAll('.sp-card').forEach((el, i) => {
+      if (!list[i]) return;
+      const d = describe(list[i], i);
+      el.classList.toggle('off', !d.on);
+      const lab = el.querySelector('.sp-label'); if (lab) lab.textContent = d.label + (d.tail ?? '');
+      const rst = el.querySelector('[data-sp="reset"]'); if (rst) rst.hidden = !d.changed;
+    });
+  }
+  const at = e => { const el = e.target.closest('.sp-card'); return el ? +el.dataset.i : -1; };
+  host.addEventListener('input', e => { if (e.target.dataset.sp === 'label') act.rename(at(e), e.target.value); });
+  host.addEventListener('change', e => {
+    const what = e.target.dataset.sp;
+    if (what === 'on') act.toggle(at(e), e.target.checked);
+    else if (what === 'source') act.source(at(e), e.target.value);
+  });
+  host.addEventListener('click', e => {
+    const i = at(e);
+    if (i < 0) return;
+    const key = items()[i].key, what = e.target.closest('[data-sp]')?.dataset.sp;
+    if (what === 'fold') { if (folded.has(key)) folded.delete(key); else folded.add(key); render(); }
+    else if (what === 'reset') act.reset(i);
+    else if (what === 'remove') act.remove(i);
+    else if (folded.has(key) && !e.target.closest('.switch, button')) { folded.delete(key); render(); }
+  });
+  return { render, refresh };
 }
 
 /* ---------------------------------------------------------------------------

@@ -11,8 +11,8 @@ import { svd, sumSq } from '../assets/linalg.js';
 import { build } from '../demos/spectroscopy/_matrix/mixture.js';
 import { DATA_BASE, caseOf } from '../demos/spectroscopy/_matrix/data.js';
 import { efa } from '../demos/spectroscopy/_matrix/efa.js';
-import { rotate, lackOfFit as lofTwo } from '../demos/spectroscopy/mcr-als/rotate.js';
-import { run, lsC, lsS, lackOfFit, unimodalFit, chain, congruence, match } from '../demos/spectroscopy/mcr-als/als.js';
+import { rotate, relativeError as relErrTwo } from '../demos/spectroscopy/mcr-als/rotate.js';
+import { run, lsC, lsS, relativeError, unimodalFit, chain, congruence, match } from '../demos/spectroscopy/mcr-als/als.js';
 
 const close = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} against ${b}`);
 const test = (name, fn) => { fn(); console.log(`ok   ${name}`); };
@@ -42,8 +42,8 @@ test('efa: three species in three windows', () => {
 test('ambiguity: mixing by T leaves the fit untouched', () => {
   const s = st({ noise: 0 }, { C: { on: false } }), B = build(s, 1);
   const two = { cA: B.prof.A, cB: B.prof.B, sA: B.pure.A, sB: B.pure.B };
-  close(lofTwo(B.X, two), 0, 1e-9, 'the truth fits');
-  close(lofTwo(B.X, rotate(two, 0.3, -0.2, 1.7)), 0, 1e-9, 'the mixed answer fits as well');
+  close(relErrTwo(B.X, two), 0, 1e-9, 'the truth fits');
+  close(relErrTwo(B.X, rotate(two, 0.3, -0.2, 1.7)), 0, 1e-9, 'the mixed answer fits as well');
 });
 
 test('least squares: the true spectra give back the true profiles, and the other way round', () => {
@@ -54,15 +54,15 @@ test('least squares: the true spectra give back the true profiles, and the other
 
 for (const solver of SOLVERS) test(`${solver}: never below the SVD level, nothing negative, spectra at a maximum of 1`, () => {
   const X = build(st(), 1).X, tr = run(X, { n: 3, init: 'data', seed: 1, solver, lambda: 0.01, iters: 60 }), fin = tr[tr.length - 1];
-  assert.ok(fin.lof >= floorOf(X, 3) - 1e-9, `lack of fit ${fin.lof}`);
-  close(fin.lof, lackOfFit(X, fin.C, fin.S), 1e-9, 'the reported lack of fit is that of the answer');
+  assert.ok(fin.relErr >= floorOf(X, 3) - 1e-9, `residual error ${fin.relErr}`);
+  close(fin.relErr, relativeError(X, fin.C, fin.S), 1e-9, 'the reported residual error is that of the answer');
   for (const v of [...fin.C, ...fin.S]) assert.ok(Math.min(...v) >= -1e-12);
   for (const sp of fin.S) close(Math.max(...sp), 1, 1e-9, 'maximum of a spectrum');
 });
 
-test('nnls: the lack of fit never rises from round to round', () => {
-  const X = build(st(), 1).X, lofs = run(X, { n: 3, init: 'data', seed: 1, solver: 'nnls', norm: false, iters: 40 }).filter(t => t.kind === 'conS').map(t => t.lof);
-  for (let i = 1; i < lofs.length; i++) assert.ok(lofs[i] <= lofs[i - 1] + 1e-9, `round ${i}: ${lofs[i - 1]} to ${lofs[i]}`);
+test('nnls: the residual error never rises from round to round', () => {
+  const X = build(st(), 1).X, relErrs = run(X, { n: 3, init: 'data', seed: 1, solver: 'nnls', norm: false, iters: 40 }).filter(t => t.kind === 'conS').map(t => t.relErr);
+  for (let i = 1; i < relErrs.length; i++) assert.ok(relErrs[i] <= relErrs[i - 1] + 1e-9, `round ${i}: ${relErrs[i - 1]} to ${relErrs[i]}`);
 });
 
 test('stop: by the tolerance before the most rounds, by the most rounds without one', () => {
@@ -74,8 +74,8 @@ test('stop: by the tolerance before the most rounds, by the most rounds without 
 
 test('random guess: the same seed gives the same run', () => {
   const X = build(st(), 1).X, o = { n: 3, init: 'random', iters: 10 };
-  assert.equal(run(X, { ...o, seed: 2 }).at(-1).lof, run(X, { ...o, seed: 2 }).at(-1).lof);
-  assert.notEqual(run(X, { ...o, seed: 2 }).at(-1).lof, run(X, { ...o, seed: 3 }).at(-1).lof);
+  assert.equal(run(X, { ...o, seed: 2 }).at(-1).relErr, run(X, { ...o, seed: 2 }).at(-1).relErr);
+  assert.notEqual(run(X, { ...o, seed: 2 }).at(-1).relErr, run(X, { ...o, seed: 3 }).at(-1).relErr);
 });
 
 test('closure: the concentrations of every spectrum add up to 1', () => {

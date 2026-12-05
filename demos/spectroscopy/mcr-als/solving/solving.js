@@ -7,7 +7,7 @@
  */
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
-import { callout, frac, sum } from '../../../../assets/formulas.js';
+import { callout, frac, sum, onPanel } from '../../../../assets/formulas.js';
 import { plot, ticks, rgba, fillBetween, legend, legendHtml } from '../../../../assets/plot.js';
 import { svd } from '../../../../assets/linalg.js';
 import {
@@ -58,34 +58,34 @@ const TEMPO = { slow: [1500, 1], normal: [350, 1], fast: [120, 4] };   // ms per
 let ITERS = 30, NSTEP = 4 * ITERS;   // of the solver in use, set in compute()
 const DISPLAY_ONLY = ['step', 'k', 'tempo', 'view1', 'view2'];
 const EQUATIONS = [
-  EQ_BILINEAR,
+  onPanel(EQ_BILINEAR, 1),
   callout({
-    title: 'Steps 1 and 3: Least Squares, Alternating',
+    title: 'Steps 1 and 3: Least Squares, Alternating', panel: [3, 4],
     math: `<b>C</b> = <b>X</b> <b>S</b> (<b>S</b><sup>T</sup> <b>S</b>)<sup>−1</sup>, &emsp; <b>S</b><sup>T</sup> = (<b>C</b><sup>T</sup> <b>C</b>)<sup>−1</sup> <b>C</b><sup>T</sup> <b>X</b>`,
     text: 'With the spectra held, the profiles that make ‖<b>X</b> − <b>C</b> <b>S</b><sup>T</sup>‖ smallest; then, with those profiles held, the spectra that do. Neither half is hard: the model is linear in <b>C</b> when <b>S</b> is known and linear in <b>S</b> when <b>C</b> is known. Solving for both at once is not linear, which is why the two are taken in turn, each time under the constraints [@tauler, p. 139] [@dejuan].',
     symbols: [['(<b>S</b><sup>T</sup> <b>S</b>)<sup>−1</sup>', 'the inverse of an <i>N</i> × <i>N</i> matrix: how much the pure spectra overlap'], ['‖ ‖', 'the root of the sum of all squared elements']],
   }),
   callout({
-    title: 'One Spectrum at a Time',
+    title: 'One Spectrum at a Time', panel: 2,
     math: `<b>x</b><sub><i>k</i></sub> ≈ ${sum('<i>i</i> = 1', '<i>N</i>')} <i>c<sub>ki</sub></i> <b>s</b><sub><i>i</i></sub>`,
     text: 'Step 1 is the same small problem once per spectrum: the weights of the <i>N</i> pure spectra that rebuild spectrum <i>k</i> best. Panel 2 shows it for the spectrum the green line stands at. Step 3 is its mirror image, once per point of the spectrum: the weights of the <i>N</i> profiles that rebuild the trace of that point in time.',
     symbols: [['<b>x</b><sub><i>k</i></sub>', 'spectrum <i>k</i>, a row of <b>X</b>'], ['<i>c<sub>ki</sub></i>', 'concentration of species <i>i</i> in spectrum <i>k</i>']],
   }),
   callout({
-    title: 'Steps 2 and 4: Non-Negativity',
+    title: 'Steps 2 and 4: Non-Negativity', panel: [3, 4],
     math: 'min ‖<b>x</b><sub><i>k</i></sub> − <b>S</b> <b>c</b><sub><i>k</i></sub>‖ &ensp; with every <i>c<sub>ki</sub></i> ≥ 0 &emsp; or &emsp; <i>c<sub>ki</sub></i> ← max(<i>c<sub>ki</sub></i>, 0)',
     text: 'Two ways to remove negative values. Non-negative least squares solves the small problem again and allows no negative weight: the best fit among the allowed ones. Setting to zero keeps the unconstrained weights and cuts off what is negative, which is simpler and no longer a least-squares fit, so nothing guarantees the quality of the result [@bro, pp. 393–394]. The page does one or the other, for <b>C</b> in step 2 and for <b>S</b> in step 4; with <i>N</i> this small it finds the non-negative solution exactly, by trying every choice of which weights are zero.',
     symbols: [['<b>c</b><sub><i>k</i></sub>', 'the <i>N</i> concentrations of spectrum <i>k</i>']],
   }),
   callout({
-    title: 'Step 4: The Scale',
+    title: 'Step 4: The Scale', panel: 4,
     math: `<b>s</b><sub><i>i</i></sub> ← ${frac('<b>s</b><sub><i>i</i></sub>', 'max <b>s</b><sub><i>i</i></sub>')}, &emsp; <b>c</b><sub><i>i</i></sub> ← <b>c</b><sub><i>i</i></sub> · max <b>s</b><sub><i>i</i></sub>`,
     text: 'The product <b>c</b><sub><i>i</i></sub> <b>s</b><sub><i>i</i></sub><sup>T</sup> does not change when one factor is multiplied and the other divided by the same number, so the scale of each species has to be set by hand. Here every spectrum gets a maximum of 1. The true curves are drawn the same way, the true spectra at a maximum of 1 and the true profiles times the height their spectra had.',
     symbols: [],
   }),
   callout({
-    title: 'Lack of Fit',
-    math: `LoF (%) = 100 √(${frac('Σ <i>e<sub>ij</sub></i>²', 'Σ <i>x<sub>ij</sub></i>²')}), &emsp; <b>E</b> = <b>X</b> − <b>C</b> <b>S</b><sup>T</sup>`,
+    title: 'Residual Error', panel: 2,
+    math: `residual error (%) = 100 √(${frac('Σ <i>e<sub>ij</sub></i>²', 'Σ <i>x<sub>ij</sub></i>²')}), &emsp; <b>E</b> = <b>X</b> − <b>C</b> <b>S</b><sup>T</sup>`,
     text: 'The fit measure reported for MCR-ALS [@ch29, Eq. 29.2, p. 627], here after every sub-step. A least-squares step can only lower it or leave it; a constraint step can raise it. It cannot fall below what the first <i>N</i> components of the SVD leave.',
     symbols: [['<i>e<sub>ij</sub></i>, <i>x<sub>ij</sub></i>', 'an element of the residual and of the data']],
   }),
@@ -94,8 +94,8 @@ const EQUATIONS = [
 const GENERAL = `<h2>What This Page Shows</h2>
   <p>Multivariate curve resolution looks for profiles <b>C</b> and pure spectra <b>S</b> whose product rebuilds the data [@tauler, p. 139] [@dejuan]. Every solver starts from a guess of one of the two, here the spectra, and then repeats four steps: update the profiles with the spectra held, constrain the profiles, update the spectra with the profiles held, constrain the spectra. The solvers differ in how they update and how they constrain; choose one on the left. This page runs them one step at a time.</p>
   <p>Two of the four are alternating least squares (ALS) and differ only in how a negative value is removed: set to zero, or solved again by non-negative least squares (NNLS). So NNLS is not an alternative to ALS but a way of doing its constrained steps. Projected gradient replaces the least-squares solves by small steps downhill [@lin]. Minimum volume is ALS with NNLS plus a preference among the answers that fit [@vasudevan]; the page uses a simple form of that idea, not the algorithm of the paper. Under the solver, the page names where each is found in the Python packages; that list comes from running them, not from their documentation.</p>
-  <p>Panel 1 is the data. Panel 2 is the current step: one spectrum taken apart into the current pure spectra times their concentrations, or the whole model as matrices with what is left over, or the lack of fit over the run. Panels 3 and 4 are the profiles and spectra after this step (solid), before it (grey) and the true ones (dashed). On the right, the four steps of a round: the one the page stands at is coloured and explained, and the panel it changes carries the same colour. A component has the colour of the true species its final spectrum is closest to.</p>
-  <p>The true curves are there because the data are made up. A measurement has only the lack of fit to go by, and several cases show how little that says.</p>
+  <p>Panel 1 is the data. Panel 2 is the current step: one spectrum taken apart into the current pure spectra times their concentrations, or the whole model as matrices with what is left over, or the residual error over the run. Panels 3 and 4 are the profiles and spectra after this step (solid), before it (grey) and the true ones (dashed). On the right, the four steps of a round: the one the page stands at is coloured and explained, and the panel it changes carries the same colour. A component has the colour of the true species its final spectrum is closest to.</p>
+  <p>The true curves are there because the data are made up. A measurement has only the residual error to go by, and several cases show how little that says.</p>
   <h2>Using the Plots</h2>
   <p>Step with ◀ and ▶ on the left or with the arrow keys, or let it play, slowly to follow every step or fast to get through the rounds; a click on one of the four blocks on the right goes to that step of the round. In the fit view of panel 2, drag the green line through the run. In panel 3, drag the green line to choose the spectrum panel 2 takes apart. Every setting is on the left and stays there; an input only sets values, hover it for what it shows.</p>`;
 
@@ -114,7 +114,7 @@ function limits() {
   const L = dataLimits(D.B.X, D.B.pure);
   const cm = Math.max(0.1, ...D.truth.map(t => Math.max(...t.c)));
   const lo = clamp(Math.floor(Math.log10(Math.max(D.floor, 1e-12))), -4, 0);
-  LIM = { ...L, c: [-0.3 * cm, 1.5 * cm], s: [-0.3, 1.3], lof: [lo, 2.5] };
+  LIM = { ...L, c: [-0.3 * cm, 1.5 * cm], s: [-0.3, 1.3], relErr: [lo, 2.5] };
 }
 const stepIdx = () => clamp(state.s.step, 0, D.tr.length - 1);
 const cur = () => D.tr[stepIdx()];
@@ -127,7 +127,7 @@ const compName = i => (D.of[i] ? D.of[i].sp.key : `${i + 1}`);
 function explain() {
   const st = state.s, c = cur(), N = D.n, sv = st.solver, exact = sv === 'nnls' || sv === 'minvol';
   const again = exact ? 'Where a value came out negative, the small fit of step {n} is done again with no negative weight allowed (NNLS).' : 'The negative values are set to zero and the rest is left as it was.';
-  const lof = c.lof == null ? '' : ` <b>Lack of fit now: ${fmtPct(c.lof)} %.</b>`;
+  const relErr = c.relErr == null ? '' : ` <b>Residual error now: ${fmtPct(c.relErr)} %.</b>`;
   if (c.kind === 'init') {
     const fromData = `${N === 1 ? 'the largest measured spectrum' : `${N} measured spectra, picked to be as different from each other as possible`}`;
     const what = c.fallback ? `Evolving factor analysis found no window for every species in these data, so there are no profiles to start from; the guess is ${fromData} instead.`
@@ -137,14 +137,14 @@ function explain() {
             : 'Here it is random numbers between 0 and 1.';
     return `The run needs something to start from: a guess of the pure spectra. ${what} There are no concentrations yet. Press ▶.`;
   }
-  if (sv === 'pg' && c.kind === 'lsC') return `The spectra in panel 4 are held. No fit is solved: every concentration moves one small step in the direction that lowers the misfit fastest. One step does not get far, which is why this solver needs many rounds.${lof}`;
-  if (sv === 'pg' && c.kind === 'lsS') return `Now the profiles in panel 3 are held, and every point of the spectra moves one small step in the direction that lowers the misfit fastest.${lof}`;
-  if (sv === 'minvol' && c.kind === 'lsS') return `The profiles in panel 3 are held and the spectra are fitted by least squares, as in ALS, with one addition: a pull, of weight <i>λ</i>, towards spectra that span a smaller volume. It costs a little fit.${lof}`;
-  if (c.kind === 'lsC') return `The spectra in panel 4 are held. Every measured spectrum is fitted as a sum of them, and the ${N === 1 ? 'weight it needs is its concentration' : `${N} weights it needs are its concentrations`}. All spectra together give the profiles in panel 3. Panel 2 shows the fit of spectrum <i>k</i>.${lof}`;
-  if (c.kind === 'lsS') return `Now the profiles in panel 3 are held. At every wavenumber, the trace of the signal in time is fitted as a sum of the profiles, and the weights are the pure spectra at that wavenumber. All wavenumbers together give the spectra in panel 4.${lof}`;
-  if (c.kind === 'conC') return (!st.nnC ? 'A concentration cannot be negative, but this constraint is switched off: nothing changes.' : c.changed ? `A concentration cannot be negative. ${again.replace('{n}', '1')}` : 'A concentration cannot be negative. None came out negative this time, so nothing changes.') + lof;
+  if (sv === 'pg' && c.kind === 'lsC') return `The spectra in panel 4 are held. No fit is solved: every concentration moves one small step in the direction that lowers the misfit fastest. One step does not get far, which is why this solver needs many rounds.${relErr}`;
+  if (sv === 'pg' && c.kind === 'lsS') return `Now the profiles in panel 3 are held, and every point of the spectra moves one small step in the direction that lowers the misfit fastest.${relErr}`;
+  if (sv === 'minvol' && c.kind === 'lsS') return `The profiles in panel 3 are held and the spectra are fitted by least squares, as in ALS, with one addition: a pull, of weight <i>λ</i>, towards spectra that span a smaller volume. It costs a little fit.${relErr}`;
+  if (c.kind === 'lsC') return `The spectra in panel 4 are held. Every measured spectrum is fitted as a sum of them, and the ${N === 1 ? 'weight it needs is its concentration' : `${N} weights it needs are its concentrations`}. All spectra together give the profiles in panel 3. Panel 2 shows the fit of spectrum <i>k</i>.${relErr}`;
+  if (c.kind === 'lsS') return `Now the profiles in panel 3 are held. At every wavenumber, the trace of the signal in time is fitted as a sum of the profiles, and the weights are the pure spectra at that wavenumber. All wavenumbers together give the spectra in panel 4.${relErr}`;
+  if (c.kind === 'conC') return (!st.nnC ? 'A concentration cannot be negative, but this constraint is switched off: nothing changes.' : c.changed ? `A concentration cannot be negative. ${again.replace('{n}', '1')}` : 'A concentration cannot be negative. None came out negative this time, so nothing changes.') + relErr;
   const neg = !st.nnS ? 'A spectrum should not be negative either, but this constraint is switched off.' : c.changed ? `A spectrum cannot be negative either. ${again.replace('{n}', '3')}` : 'A spectrum cannot be negative either. Nothing is negative this time.';
-  return `${neg}${st.norm ? ' Then each spectrum is divided by its maximum and its profile multiplied by it: the product stays the same, and the scale is fixed.' : ''}${lof}`;
+  return `${neg}${st.norm ? ' Then each spectrum is divided by its maximum and its profile multiplied by it: the product stays the same, and the scale is fixed.' : ''}${relErr}`;
 }
 const STEP_KINDS = ['lsC', 'conC', 'lsS', 'conS'];
 /** The stepper: the block of the current step in the accent colour, its explanation under the blocks, and the same colour on the panel the step acts on. */
@@ -167,7 +167,7 @@ function drawDataPanel() {
 
 let P2 = null;
 const partsLegend = () => [['spectrum <i>k</i>', CUT, ''], ...Array.from({ length: D.n }, (_, i) => [`<i>c</i> · <b>s</b> of ${compName(i)}`, colourOf(i), '']), ['their sum', SUM, 'dashed']];
-const fitLegend = () => [['lack of fit', C['ink-700'], ''], [`the first ${D.n} of the SVD`, LEVEL, 'dashed'], ['this step', CUT, 'dashed']];
+const fitLegend = () => [['residual error', C['ink-700'], ''], [`the first ${D.n} of the SVD`, LEVEL, 'dashed'], ['this step', CUT, 'dashed']];
 function drawParts() {
   const st = state.s, cv = $('cStep'), ax = axOf(st), c = cur(), k = kIdx(), grid = D.B.grid;
   const p = plot(cv, { x: xRangeOf(st), y: LIM.y, xlabel: ax.label, ylabel: 'signal / –', xticks: ax.ticks, yticks: ticks(LIM.y[0], LIM.y[1], 4), scale: SC() });
@@ -200,17 +200,17 @@ function drawMatrix() {
   legend($('legStep'), BLOCK_LEGEND.slice(0, 2));
 }
 function drawFit() {
-  const cv = $('cStep'), L = LIM.lof, tr = D.tr;
+  const cv = $('cStep'), L = LIM.relErr, tr = D.tr;
   const lg = v => clamp(Math.log10(Math.max(v, 1e-300)), L[0], L[1]);
-  const p = plot(cv, { x: [0, ITERS], y: L, xlabel: 'round / –', ylabel: 'lack of fit / %', xticks: ticks(0, ITERS, 6, v => v.toFixed(0)).filter(([v]) => v < ITERS), yticks: LOG_TICKS.filter(([v]) => v >= L[0] && v <= L[1]), scale: SC() });
+  const p = plot(cv, { x: [0, ITERS], y: L, xlabel: 'round / –', ylabel: 'residual error / %', xticks: ticks(0, ITERS, 6, v => v.toFixed(0)).filter(([v]) => v < ITERS), yticks: LOG_TICKS.filter(([v]) => v >= L[0] && v <= L[1]), scale: SC() });
   p.line([0, ITERS], [lg(D.floor), lg(D.floor)], LEVEL, CHART.lineThin, CHART.dash);
   const xs = [], ys = [];
-  for (let i = 1; i < tr.length; i++) { xs.push(i / 4); ys.push(lg(tr[i].lof)); }
+  for (let i = 1; i < tr.length; i++) { xs.push(i / 4); ys.push(lg(tr[i].relErr)); }
   p.line(xs, ys, C['ink-700'], CHART.lineData);
   const x = stepIdx() / 4;
   p.line([x, x], L, CUT, CHART.lineData, CHART.dash);
   grip(p, p.X(x), CUT);
-  if (cur().lof != null) p.dot(x, lg(cur().lof), CUT);
+  if (cur().relErr != null) p.dot(x, lg(cur().relErr), CUT);
   p.axes();
   P2 = { p, rx: p.X(x) };
   legend($('legStep'), fitLegend());
@@ -219,7 +219,7 @@ function drawStep() {
   P2 = null;
   const v = state.s.view2;
   if (v === 'matrix') drawMatrix(); else if (v === 'fit') drawFit(); else drawParts();
-  $('subStep').innerHTML = v === 'matrix' ? 'The data, the model <b>C</b> <b>S</b><sup>T</sup> and what it leaves over, <b>E</b>; framed: what this step changes.' : v === 'fit' ? 'Lack of fit after every step, log scale. Drag the green line through the run.' : 'Spectrum <i>k</i> as a sum of the pure spectra, each times its concentration.';
+  $('subStep').innerHTML = v === 'matrix' ? 'The data, the model <b>C</b> <b>S</b><sup>T</sup> and what it leaves over, <b>E</b>; framed: what this step changes.' : v === 'fit' ? 'Residual error after every step, log scale. Drag the green line through the run.' : 'Spectrum <i>k</i> as a sum of the pure spectra, each times its concentration.';
 }
 
 const curveLegend = withK => [
@@ -260,9 +260,9 @@ function drawS() {
 
 function drawTable() {
   const c = cur(), f3 = v => v.toFixed(3);
-  let rows = `<tr><th>lack of fit / %</th><th>now</th><th>SVD, ${D.n}</th></tr>
-    <tr><td>this step</td><td>${c.lof == null ? '–' : fmtPct(c.lof)}</td><td>${fmtPct(D.floor)}</td></tr>
-    <tr><td>at the end</td><td>${fmtPct(D.tr[D.tr.length - 1].lof)}</td><td></td></tr>
+  let rows = `<tr><th>residual error / %</th><th>now</th><th>SVD, ${D.n}</th></tr>
+    <tr><td>this step</td><td>${c.relErr == null ? '–' : fmtPct(c.relErr)}</td><td>${fmtPct(D.floor)}</td></tr>
+    <tr><td>at the end</td><td>${fmtPct(D.tr[D.tr.length - 1].relErr)}</td><td></td></tr>
     <tr><td>volume of <b>S</b></td><td>${volume(c.S).toPrecision(3)}</td><td></td></tr>
     <tr><th>like the truth</th><th>profile</th><th>spectrum</th></tr>`;
   for (let i = 0; i < D.n; i++) {
@@ -270,7 +270,7 @@ function drawTable() {
     rows += `<tr><td style="color:${colourOf(i)}">${compName(i)}</td><td>${t && c.C ? f3(congruence(c.C[i], t.c)) : '–'}</td><td>${t ? f3(congruence(c.S[i], t.s)) : '–'}</td></tr>`;
   }
   $('readout').innerHTML = rows;
-  $('sideNote').innerHTML = `The lack of fit is the size of what the model leaves over, <b>E</b> = <b>X</b> − <b>C</b> <b>S</b><sup>T</sup>, as a percentage of the size of the data: 0 % rebuilds the data exactly, 100 % explains nothing. "like the truth" is the cosine of the angle between a curve and the true one: 1 for the same shape, whatever the scale. "SVD, ${D.n}" is the lack of fit the first ${D.n === 1 ? 'component' : `${D.n} components`} of the SVD ${D.n === 1 ? 'leaves' : 'leave'}, which no run can beat. The volume is √det(<b>S</b> <b>S</b><sup>T</sup>): small when the spectra are alike. The run is ${ITERS} rounds of four steps and does not stop early.`;
+  $('sideNote').innerHTML = `The residual error is the size of what the model leaves over, <b>E</b> = <b>X</b> − <b>C</b> <b>S</b><sup>T</sup>, as a percentage of the size of the data: 0 % rebuilds the data exactly, 100 % explains nothing. "like the truth" is the cosine of the angle between a curve and the true one: 1 for the same shape, whatever the scale. "SVD, ${D.n}" is the residual error the first ${D.n === 1 ? 'component' : `${D.n} components`} of the SVD ${D.n === 1 ? 'leaves' : 'leave'}, which no run can beat. The volume is √det(<b>S</b> <b>S</b><sup>T</sup>): small when the spectra are alike. The run is ${ITERS} rounds of four steps and does not stop early.`;
 }
 
 function draw() {

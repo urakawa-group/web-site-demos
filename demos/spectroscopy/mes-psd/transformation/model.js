@@ -36,38 +36,31 @@ export const base = {
 export const INPUTS = [
   {
     id: 'square', title: 'Square Wave, No Delay', s: { ...base },
-    text: `<p>The stimulus itself: 1 in the first half-period, 0 in the second. It is ½ plus odd sines [@handbook, Eq. 42.1, p. 970], so the product with the reference has more red than blue area at <i>k</i> = 1, <i>φ</i> = 0, and the integral ends at 2/π ≈ 0.64.</p>
-      <p>Drag the reference a quarter period: red and blue balance and the integral ends at zero. At <i>k</i> = 2 every lobe of the reference meets as much red as blue, so the amplitude is zero at every <i>φ</i>: no even harmonics.</p>`,
+    text: `<p>The stimulus itself: 1 in the first half-period, 0 in the second. It is ½ plus odd sines [@handbook, Eq. 42.1, p. 970], so at <i>k</i> = 1, <i>φ</i> = 0 the product with the reference has more red than blue area, and the integral ends at 2/π ≈ 0.64.</p><p>With the reference a quarter period on, red and blue balance and the integral ends at zero. At <i>k</i> = 2 every lobe of the reference meets as much red as blue: zero at every <i>φ</i>, no even harmonics.</p>`,
   },
   {
     id: 'lag', title: 'Square Wave, First-Order Delay', s: { ...base, tau: 0.08 },
-    text: `<p>The signal follows through one first-order step. The period is a rounded square, and its fundamental is shifted later by <i>δ</i> = arctan(<i>ωτ</i>). On the phasor that is a clockwise turn of the arrow, so <i>φ</i><sub>max</sub> = 360° − <i>δ</i> and the time value reads the delay back [@weyel, Eq. 2].</p>
-      <p>Raise <i>τ</i>: the arrow turns and shrinks. The higher harmonics shrink much faster than the fundamental, because the step smooths the corners, and the rebuilt period needs fewer of them.</p>`,
+    text: `<p>The signal follows through one first-order step. Its fundamental is later by <i>δ</i> = arctan(<i>ωτ</i>): on the phasor a clockwise turn of the arrow, so <i>φ</i><sub>max</sub> = 360° − <i>δ</i>, and the time value reads the delay back [@weyel, Eq. 2].</p><p>With a larger <i>τ</i> the arrow turns and shrinks. The higher harmonics shrink much faster than the fundamental, because the step smooths the corners.</p>`,
   },
   {
     id: 'falling', title: 'Square Wave, Antiphase', s: { ...base, tau: 0.08, invert: true },
-    text: `<p>A signal that falls when the stimulus switches on, through the same step: 1 − <i>y</i>(<i>t</i>). The constant 1 drops out in the integral, so only −<i>y</i> is left, and the arrow points the other way: <i>φ</i><sub>max</sub> moves by 180° and the time value by <i>T</i>/2 at <i>k</i> = 1.</p>
-      <p>In the phase-resolved spectra this band is a lobe of the opposite sign. Compare with the in-phase signal of the same <i>τ</i>: same length of arrow, opposite direction.</p>`,
+    text: `<p>A signal that falls when the stimulus switches on, through the same step: 1 − <i>y</i>(<i>t</i>). The constant drops out in the integral and −<i>y</i> is left, so the arrow points the other way: <i>φ</i><sub>max</sub> moves by 180° and the time value by <i>T</i>/2 at <i>k</i> = 1.</p><p>Compared with the in-phase signal of the same <i>τ</i>: the same length of arrow, the opposite direction.</p>`,
   },
   {
     id: 'chain', title: 'Two Steps in Series', s: { ...base, tau: 0.05, tau2: 0.12 },
-    text: `<p>A species fed by another one: the stimulus drives the first step, the first step drives the second. The phase lags of steps in series add, arctan(<i>ωτ</i>₁) + arctan(<i>ωτ</i>₂), so the arrow can turn past 90° and the time value past <i>T</i>/4, which one step alone never does.</p>
-      <p>The amplitudes multiply, so a late signal is also a small one. Watch the red and blue areas shift as the period turns into an S-shaped rise.</p>`,
+    text: `<p>The stimulus drives a first step, the first step a second. The phase lags of steps in series add, arctan(<i>ωτ</i>₁) + arctan(<i>ωτ</i>₂), so the arrow can turn past 90° and the time value past <i>T</i>/4, which one step alone never does.</p><p>The amplitudes multiply, so a late signal is also a small one.</p>`,
   },
   {
     id: 'asym', title: 'Fast Up, Slow Down', s: { ...base, tau: 0.02, tauOff: 0.2, k: 2 },
-    text: `<p>A signal that builds up fast while the stimulus is on and decays slowly when it is off, as for fast adsorption and slow desorption. The off half is no longer the mirror image of the on half, so the response is not linear in the stimulus, and <i>k</i> = 2 is not empty: the bars show it.</p>
-      <p>Reading <i>k</i> = 3 or 5 as the response to a faster modulation needs a linear response [@handbook, p. 970], so with this input that reading fails, and the first-order formula gives nothing. Untick "decays at a different rate" and the even bars vanish.</p>`,
+    text: `<p>A signal that builds up fast while the stimulus is on and decays slowly when it is off, as for fast adsorption and slow desorption. The off half is not the mirror image of the on half, the response is not linear in the stimulus, and <i>k</i> = 2 is not empty.</p><p>Reading <i>k</i> = 3 or 5 as the response to a faster modulation needs a linear response [@handbook, p. 970]; here it fails, and the first-order formula gives nothing. Without "decays at a different rate" the even bars vanish.</p>`,
   },
   {
     id: 'sine', title: 'Sine Stimulus, First-Order Delay', s: { ...base, shape: 'sine', tau: 0.08 },
-    text: `<p>The stimulus is ½ + ½ sin(<i>ωt</i>). A linear step turns a sine into a sine of the same frequency, smaller and later, so the period holds only the fundamental: every bar but <i>k</i> = 1 is zero, and one harmonic rebuilds the period exactly.</p>
-      <p>Its amplitude is ½ for no delay, against 2/π for the square wave, because the square wave puts more of its swing into the fundamental [@handbook, Eq. 42.1, p. 970].</p>`,
+    text: `<p>The stimulus is ½ + ½ sin(<i>ωt</i>). A linear step turns a sine into a sine of the same frequency, smaller and later, so the period holds only the fundamental: every bar but <i>k</i> = 1 is zero.</p><p>Its amplitude is ½ for no delay, against 2/π for the square wave, which puts more of its swing into the fundamental [@handbook, Eq. 42.1, p. 970].</p>`,
   },
   {
     id: 'ramp', title: 'Ramping the Feed', s: { ...base, shape: 'saw', tau: 0.05 },
-    text: `<p>Instead of switching between two feeds, a flow is ramped up slowly over the period and set back at once: a sawtooth. Every harmonic is in it, the even ones too, each smaller by its order, so <i>k</i> = 2 carries signal although the response is linear. The outlined bars are the stimulus; the filled ones the signal.</p>
-      <p>Switch to the triangle (up, then down) and the even harmonics go again, because a symmetric triangle mirrors itself every half period. The first-order formula holds for every shape: it reads the stimulus' own phase first, then adds the lags of the steps.</p>`,
+    text: `<p>A flow ramped up over the period and set back at once: a sawtooth. It contains every harmonic, the even ones too, each smaller by its order, so <i>k</i> = 2 carries signal although the response is linear. Outlined bars are the stimulus, filled ones the signal.</p><p>The triangle (up, then down) has no even harmonics, because it mirrors itself every half period. The first-order formula holds for every shape: the stimulus' own phase plus the lags of the steps.</p>`,
   },
 ];
 

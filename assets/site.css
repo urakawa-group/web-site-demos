@@ -142,9 +142,10 @@ ol.refs .loc { font-size: var(--t-ref-loc-size); color: var(--t-ref-loc-color); 
 /* a page holds only its own parts until layout() in workbench.js has built the frame around them */
 .page-wb:has(> .side-open) { visibility: hidden; }
 body.wb-locked { overflow: hidden; }
-.workbench { position: relative; display: grid; grid-template-columns: 360px minmax(0, 1fr) 360px; align-items: stretch; }
-.workbench.left-closed { grid-template-columns: 44px minmax(0, 1fr) 360px; }
-.workbench.right-closed { grid-template-columns: 360px minmax(0, 1fr) 0; }
+/* the left panel is as wide as the longest case title on one line needs, the right one as its widest table */
+.workbench { --wb-left: 344px; --wb-right: 304px; position: relative; display: grid; grid-template-columns: var(--wb-left) minmax(0, 1fr) var(--wb-right); align-items: stretch; }
+.workbench.left-closed { grid-template-columns: 44px minmax(0, 1fr) var(--wb-right); }
+.workbench.right-closed { grid-template-columns: var(--wb-left) minmax(0, 1fr) 0; }
 .workbench.left-closed.right-closed { grid-template-columns: 44px minmax(0, 1fr) 0; }
 .wb-side {
   background: var(--surface); padding: var(--space-3) var(--space-4); overflow-y: auto; min-height: 0;
@@ -192,10 +193,11 @@ body.wb-locked { overflow: hidden; }
 [data-w="wide"] .phi-field { font-size: calc(var(--t-panel-sub-size) * var(--wb-text-scale)); }
 .sub-row .view-seg { flex: none; margin-right: var(--space-3); }
 /* a view switch in the title row of a panel, where the subtitle would leave it no room */
-.wb-center .panel .title-row { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-width: 0; }
-.wb-center .panel .title-row h3 { flex: 1 1 0; min-width: 0; }
+/* a title is never cut: where a view switch does not fit beside it, the switch takes the next line */
+.wb-center .panel .title-row { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px var(--space-2); min-width: 0; }
+.wb-center .panel .title-row h3 { flex: 1 0 auto; min-width: 0; }
 .title-row .view-seg { flex: none; margin-right: var(--space-3); }
-[data-w="wide"] .sub-row .view-seg button, [data-w="wide"] .title-row .view-seg button { font-size: calc(var(--t-control-size) * 1.2); }
+[data-w="wide"] .sub-row .view-seg button { font-size: calc(var(--t-control-size) * 1.2); }
 .phi-field input {
   font: inherit; color: inherit; width: 3.2em; text-align: right; font-variant-numeric: tabular-nums;
   border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); padding: 0 4px; margin: 0 1px;
@@ -219,6 +221,18 @@ body.wb-locked { overflow: hidden; }
 [data-w="mid"] .side-toggle, [data-w="compact"] .side-toggle, [data-w="mid"] .right-tab, [data-w="compact"] .right-tab { display: none; }
 [data-w="mid"] .left-closed .side-open, [data-w="compact"] .left-closed .side-open { display: flex; }
 [data-w="mid"] .rail, [data-w="compact"] .rail { display: none; }
+/* On a wide screen the plots get the room: the subtitle of a panel is not on the page but comes up under the
+   title while the pointer (or the focus) is on it; the mark after the title says there is one. A control that
+   shared the subtitle's row (the phase angle, a view switch) stays where it is. */
+[data-w="wide"] .wb-center .panel { position: relative; }
+[data-w="wide"] .wb-center .panel h3 { cursor: help; }
+[data-w="wide"] .wb-center .panel h3::after { content: 'i'; display: inline-block; margin-left: 0.5em; width: 1.25em; height: 1.25em; line-height: 1.25em; text-align: center; font-size: 0.6em; font-weight: 600; vertical-align: 0.2em; border: 1px solid var(--line); border-radius: 50%; color: var(--ink-300); }
+[data-w="wide"] .wb-center .panel .sub,
+[data-w="wide"] .wb-center .panel .sub-row .sub { position: absolute; z-index: 5; left: var(--space-3); right: var(--space-3); top: calc(var(--space-3) + var(--title-h, 2em)); height: auto; min-height: 0; margin: 0; padding: var(--space-2) var(--space-3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-menu); visibility: hidden; }
+[data-w="wide"] .wb-center .panel:has(h3:hover) .sub:not(:empty),
+[data-w="wide"] .wb-center .panel:has(h3:focus) .sub:not(:empty),
+[data-w="wide"] .wb-center .panel .sub:hover { visibility: visible; }
+[data-w="wide"] .wb-center .panel .sub-row { justify-content: flex-end; min-height: 0; }
 [data-w="mid"] .wb-center, [data-w="compact"] .wb-center { flex: none; }
 [data-w="mid"] .wb-center .panel canvas { flex: none; height: var(--chart-h); }
 [data-w="compact"] .wb-center { grid-template-columns: 1fr; grid-template-rows: none; }
@@ -296,7 +310,7 @@ table.readout.side td:first-child { font-weight: var(--t-control-value-weight); 
 .wb-side .case-select { padding-top: 0; }
 #resetCase { align-self: stretch; }
 #resetCase:disabled { opacity: 0.45; cursor: default; }
-#caseBtn { min-height: 64px; }
+#caseBtn { min-height: 72px; }   /* two lines of title, so a long title moves nothing */
 .case-select-label { display: flex; justify-content: space-between; align-items: baseline; }
 .changed-mark { visibility: hidden; font-size: var(--t-control-size); font-weight: var(--t-control-weight); color: var(--ink-500); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0 6px; }
 .changed .changed-mark { visibility: visible; }
@@ -515,3 +529,9 @@ table.sg-type td:nth-child(2) { width: 22%; }
 .site-header .wordmark { white-space: nowrap; }
 [data-w="compact"] .site-header { padding: 0 var(--space-3); gap: var(--space-3); }
 [data-w="compact"] .site-header .view-switch { display: none; }
+
+/* An equation and its plot name each other (linkEquations in workbench.js): "panel 2" in the head of an equation
+   box, "eq." beside the title of the panel. */
+.eq-mark { flex: none; margin-left: var(--space-2); padding: 0 var(--space-2); font: inherit; font-size: var(--t-control-size); font-weight: 600; line-height: 1.6; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap; }
+.eq-mark:hover, .eq-mark:focus-visible { border-color: var(--accent); background: var(--accent-soft, transparent); }
+.eq-callout.acting { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }

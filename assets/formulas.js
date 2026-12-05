@@ -8,10 +8,13 @@ export const frac = (num, den) => `<span class="frac"><span class="num">${num}</
 /** A matrix written out, rows of cells between square brackets: mat([['1', '<i>a</i>'], ['<i>b</i>', '1']]). */
 export const mat = rows => `<span class="mat" style="--cols:${rows[0].length}">${rows.flat().map(c => `<span>${c}</span>`).join('')}</span>`;
 export const sum = (lo, hi) => `<span class="int">Σ<span class="lims"><span>${hi}</span><span>${lo}</span></span></span>`;
-export const callout = ({ title, math, text, symbols }) => `<div class="eq-callout">
+/** panel: the number of the panel (or panels, [3, 4]) the equation is drawn in; the workbench links the two. */
+export const callout = ({ title, math, text, symbols, panel }) => `<div class="eq-callout"${panel ? ` data-panel="${[].concat(panel).join(' ')}"` : ''}>
   <div class="eq-head">${title}</div>
   <div class="eq-math">${math}</div>
   <p class="eq-text">${text}</p>
   <dl class="eq-symbols">${symbols.map(([sym, what]) => `<dt>${sym}</dt><dd>${what}</dd>`).join('')}</dl>
 </div>`;
 export const integral = (lo, hi) => `<span class="int">∫<span class="lims"><span>${hi}</span><span>${lo}</span></span></span>`;
+/** A ready-made box (EQ_BILINEAR) tied to a panel of this page. */
+export const onPanel = (box, panel) => box.replace('<div class="eq-callout"', `<div class="eq-callout" data-panel="${[].concat(panel).join(' ')}"`);

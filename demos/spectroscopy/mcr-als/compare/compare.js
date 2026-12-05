@@ -1,7 +1,7 @@
 /**
  * MCR-ALS · Solvers Compared: the four solvers of ../als.js on the same
  * data, from the same initial guess, with the same budget of rounds. Four
- * panels, four aspects, all four solvers in each: the lack of fit over the
+ * panels, four aspects, all four solvers in each: the residual error over the
  * run, the likeness to the truth over the run, what each makes of one
  * species, and how much each depends on the initial guess. See the comment
  * block in index.html.
@@ -39,7 +39,7 @@ const SOURCES = {
      init    'data' | 'efa' | 'svd' | 'random', the same for all four
      rounds  the budget of rounds, the same for all four
      stop    'rounds' (every solver uses the whole budget) | 'tol' (each stops
-             when a round changes its lack of fit by less than tol % of its value)
+             when a round changes its residual error by less than tol % of its value)
      tol     that tolerance
      lambda  the weight of the volume term of the fourth solver
      sp      the species panel 3 shows, by key (display only)
@@ -51,7 +51,7 @@ const DISPLAY_ONLY = ['view', 'sp'];
 const EQUATIONS = [
   EQ_BILINEAR,
   callout({
-    title: 'What the Four Have in Common',
+    title: 'What the Four Have in Common', panel: 1,
     math: 'min ‖<b>X</b> − <b>C</b> <b>S</b><sup>T</sup>‖² &emsp; with <b>C</b> ≥ 0, <b>S</b> ≥ 0',
     text: 'All four look for non-negative profiles and spectra that rebuild the data, and all four take turns: <b>C</b> with <b>S</b> held, then <b>S</b> with <b>C</b> held [@tauler, p. 139]. They differ in how a turn is taken.',
     symbols: [],
@@ -72,8 +72,8 @@ const EQUATIONS = [
 
 const GENERAL = `<h2>What This Page Shows</h2>
   <p>The Solving page shows how each solver works, one step at a time. This page puts the four into the same plots: the same data, the same initial guess, the same budget of rounds, one colour per solver.</p>
-  <p>Panel 1 is the lack of fit over the run: how fast each gets there and where it ends. Panel 2 is something a measurement cannot show: how like the truth the worst resolved spectrum is, round by round. A solver can have the best fit and not the best answer. Panel 3 is what each solver makes of one species, its spectrum or its profile, over the true one; choose the species on the left. Panel 4 runs every solver from five initial guesses to its stop and marks where each ends: a solver whose points lie on top of each other does not care where it started.</p>
-  <p>The table on the right has the numbers: rounds, time in this browser, lack of fit, likeness of the worst spectrum and the volume the spectra span. The time is measured on this machine and changes from run to run. On data this small a gradient round costs about as much as a least-squares round, so what shows is only how many more rounds the gradient needs.</p>
+  <p>Panel 1 is the residual error over the run: how fast each gets there and where it ends. Panel 2 is something a measurement cannot show: how like the truth the worst resolved spectrum is, round by round. A solver can have the best fit and not the best answer. Panel 3 is what each solver makes of one species, its spectrum or its profile, over the true one; choose the species on the left. Panel 4 runs every solver from five initial guesses to its stop and marks where each ends: a solver whose points lie on top of each other does not care where it started.</p>
+  <p>The table on the right has the numbers: rounds, time in this browser, residual error, likeness of the worst spectrum and the volume the spectra span. The time is measured on this machine and changes from run to run. On data this small a gradient round costs about as much as a least-squares round, so what shows is only how many more rounds the gradient needs.</p>
   <h2>Using the Plots</h2>
   <p>Every setting is on the left and stays there; a case only sets values, hover it for what it shows. Panel 4 is redrawn a moment after the others, because it takes twenty runs.</p>`;
 
@@ -97,7 +97,7 @@ function spreadSoon() {
 }
 function limits() {
   const L = dataLimits(D.B.X, D.B.pure), cm = Math.max(0.1, ...D.truth.map(t => Math.max(...t.c)));
-  LIM = { ...L, c: [-0.3 * cm, 1.5 * cm], s: [-0.3, 1.3], lof: [clamp(Math.floor(Math.log10(Math.max(D.floor, 1e-12))), -4, 0), 2.5] };
+  LIM = { ...L, c: [-0.3 * cm, 1.5 * cm], s: [-0.3, 1.3], relErr: [clamp(Math.floor(Math.log10(Math.max(D.floor, 1e-12))), -4, 0), 2.5] };
 }
 
 /* ---------------------------------------------------------------------------
@@ -107,10 +107,10 @@ const solverLegend = () => SOLVERS.map(([, , short], k) => [short, SCOL[k], ''])
 const LIKE = [0.5, 1.03];
 const roundsAxis = () => { const xmax = clamp(Math.round(state.s.rounds), 2, 500); return { xmax, xticks: ticks(0, xmax, 5, v => v.toFixed(0)).filter(([v]) => v < xmax) }; };
 function drawFit() {
-  const L = LIM.lof, { xmax, xticks } = roundsAxis(), lg = v => clamp(Math.log10(Math.max(v, 1e-300)), L[0], L[1]);
-  const p = plot($('c0'), { x: [0, xmax], y: L, xlabel: 'round / –', ylabel: 'lack of fit / %', xticks, yticks: LOG_TICKS.filter(([v]) => v >= L[0] && v <= L[1]), scale: SC() });
+  const L = LIM.relErr, { xmax, xticks } = roundsAxis(), lg = v => clamp(Math.log10(Math.max(v, 1e-300)), L[0], L[1]);
+  const p = plot($('c0'), { x: [0, xmax], y: L, xlabel: 'round / –', ylabel: 'residual error / %', xticks, yticks: LOG_TICKS.filter(([v]) => v >= L[0] && v <= L[1]), scale: SC() });
   p.line([0, xmax], [lg(D.floor), lg(D.floor)], LEVEL, CHART.lineThin, CHART.dash);
-  D.runs.forEach((r, k) => { p.line(r.lofs.map((_, i) => i + 1), r.lofs.map(lg), SCOL[k], CHART.lineData); p.dot(r.lofs.length, lg(r.lofs[r.lofs.length - 1]), SCOL[k], 4); });
+  D.runs.forEach((r, k) => { p.line(r.relErrs.map((_, i) => i + 1), r.relErrs.map(lg), SCOL[k], CHART.lineData); p.dot(r.relErrs.length, lg(r.relErrs[r.relErrs.length - 1]), SCOL[k], 4); });
   p.axes();
   $('sub0').textContent = 'How well each rebuilds the data after every round, log scale; a point where a run ends.';
   legend($('leg0'), [...solverLegend(), [`the first ${D.n} of the SVD`, LEVEL, 'dashed']]);
@@ -149,10 +149,10 @@ function drawGuess() {
 }
 function drawTable() {
   const f3 = v => (v == null ? '–' : v.toFixed(3));
-  $('readout').innerHTML = `<tr><th>solver</th><th>rounds</th><th>ms</th><th>LoF / %</th><th>worst <b>s</b></th><th>volume</th></tr>${
-    D.runs.map((r, k) => `<tr><td style="color:${SCOL[k]}">${['zero', 'NNLS', 'grad.', 'min vol'][k]}</td><td>${r.rounds}</td><td>${r.ms < 10 ? r.ms.toFixed(1) : r.ms.toFixed(0)}</td><td>${fmtPct(r.fin.lof)}</td><td>${f3(r.worst)}</td><td>${r.vol.toPrecision(3)}</td></tr>`).join('')
+  $('readout').innerHTML = `<tr><th>solver</th><th>rounds</th><th>ms</th><th>error / %</th><th>worst <b>s</b></th><th>volume</th></tr>${
+    D.runs.map((r, k) => `<tr><td style="color:${SCOL[k]}">${['zero', 'NNLS', 'grad.', 'min vol'][k]}</td><td>${r.rounds}</td><td>${r.ms < 10 ? r.ms.toFixed(1) : r.ms.toFixed(0)}</td><td>${fmtPct(r.fin.relErr)}</td><td>${f3(r.worst)}</td><td>${r.vol.toPrecision(3)}</td></tr>`).join('')
   }<tr><td>SVD</td><td></td><td></td><td>${fmtPct(D.floor)}</td><td></td><td></td></tr>`;
-  $('sideNote').innerHTML = `The rows are the four solvers (ALS with negatives set to zero, ALS with NNLS, projected gradient, minimum volume), for the run from the initial guess chosen on the left. "ms" is the time the run took in this browser, and changes from run to run. "LoF" is the lack of fit at the end; the last row is the least ${D.n === 1 ? 'one component' : `${D.n} components`} can leave. "worst <b>s</b>" is how like its true spectrum the worst resolved spectrum is (1: the same shape). "volume" is √det(<b>S</b> <b>S</b><sup>T</sup>): small when the spectra are alike.`;
+  $('sideNote').innerHTML = `The rows are the four solvers (ALS with negatives set to zero, ALS with NNLS, projected gradient, minimum volume), for the run from the initial guess chosen on the left. "ms" is the time the run took in this browser, and changes from run to run. "error" is the residual error at the end; the last row is the least ${D.n === 1 ? 'one component' : `${D.n} components`} can leave. "worst <b>s</b>" is how like its true spectrum the worst resolved spectrum is (1: the same shape). "volume" is √det(<b>S</b> <b>S</b><sup>T</sup>): small when the spectra are alike.`;
 }
 function draw() {
   reserveLegends([legendHtml([...solverLegend(), [`the first ${D.n} of the SVD`, LEVEL, 'dashed']])]);

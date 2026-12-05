@@ -73,8 +73,8 @@ export function bounds({ cA, cB, sA, sB }, { nnC, nnS, tol }) {
   };
 }
 
-/** Lack of fit in %: 100 √(Σ e² / Σ x²), e = X − c_A s_Aᵀ − c_B s_Bᵀ. */
-export function lackOfFit(X, { cA, cB, sA, sB }) {
+/** Residual error in %: 100 √(Σ e² / Σ x²), e = X − c_A s_Aᵀ − c_B s_Bᵀ. */
+export function relativeError(X, { cA, cB, sA, sB }) {
   let e2 = 0, x2 = 0;
   for (let i = 0; i < X.length; i++) {
     const row = X[i], a = cA[i], b = cB[i];

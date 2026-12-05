@@ -75,14 +75,12 @@ export const CASES = [
   {
     id: 'instant', title: 'One Band, No Delay',
     s: settings({}, [sp('A', 'data-a', [30, 10, 1], 'stim', 0)]),
-    text: `<p>The simplest response there is: one band that follows the stimulus at once. Phase-sensitive detection multiplies the averaged period by a sine of harmonic <i>k</i>, shifted by the phase angle <i>φ</i>, and integrates over one period [@handbook, Fig. 42.1, p. 969]. Anything constant over the period meets the sine with zero area and drops out, so the mean height of the band is gone and only its swing is left.</p>
-      <p>An on/off square wave of height 1 is ½ plus odd sines, so at <i>k</i> = 1 the band comes out with amplitude 2/π ≈ 0.64, largest at <i>φ</i> = 0: no delay, <i>t</i><sub>con</sub> = 0. Try <i>k</i> = 3: amplitude 2/(3π) ≈ 0.21, still at <i>φ</i> = 0. Try <i>k</i> = 2: nothing, a square wave has no even harmonics [@handbook, Eq. 42.1, p. 970].</p>`,
+    text: `<p>One band that follows the stimulus at once. Phase-sensitive detection multiplies the averaged period by a sine of harmonic <i>k</i>, shifted by the phase angle <i>φ</i>, and integrates over one period [@handbook, Fig. 42.1, p. 969]. A constant gives zero area and drops out: only the change of the band is left.</p><p>An on/off square wave of height 1 is ½ plus odd sines. At <i>k</i> = 1 the amplitude is 2/π ≈ 0.64, largest at <i>φ</i> = 0: no delay, <i>t</i><sub>con</sub> = 0. At <i>k</i> = 3 it is 2/(3π) ≈ 0.21, still at <i>φ</i> = 0. At <i>k</i> = 2 it is zero: a square wave has no even harmonics [@handbook, Eq. 42.1, p. 970].</p>`,
   },
   {
     id: 'lag', title: 'One Band, First-Order Delay',
     s: settings({}, [sp('A', 'data-a', [30, 10, 1], 'stim', 0.08)]),
-    text: `<p>Now the band follows through one first-order step, d<i>y</i>/d<i>t</i> = (<i>u</i> − <i>y</i>)/<i>τ</i>. For a linear step like this the fundamental lags the stimulus by <i>δ</i> = arctan(<i>ωτ</i>) and shrinks by 1/√(1 + (<i>ωτ</i>)²), with <i>ω</i> = 2π/<i>T</i>. In the phase domain the maximum moves from 0 to <i>φ</i><sub>max</sub> = 360° − <i>δ</i>, and the time value reads that delay back as a time [@weyel, Eq. 2].</p>
-      <p>Move <i>τ</i>. The time value is close to <i>τ</i> only while <i>ωτ</i> ≪ 1, and for one step it never passes <i>T</i>/4, however slow the species, while the amplitude keeps falling. So a period near 2π<i>τ</i> to 10<i>τ</i> suits the steps of interest.</p>`,
+    text: `<p>The band follows through one first-order step, d<i>y</i>/d<i>t</i> = (<i>u</i> − <i>y</i>)/<i>τ</i>. The fundamental lags the stimulus by <i>δ</i> = arctan(<i>ωτ</i>) and shrinks by 1/√(1 + (<i>ωτ</i>)²), with <i>ω</i> = 2π/<i>T</i>. The maximum in the phase domain moves to <i>φ</i><sub>max</sub> = 360° − <i>δ</i>, and the time value reads that delay back as a time [@weyel, Eq. 2].</p><p>The time value is close to <i>τ</i> only while <i>ωτ</i> ≪ 1. For one step it never passes <i>T</i>/4, however slow, while the amplitude keeps falling. A period of 2π<i>τ</i> to 10<i>τ</i> suits the steps of interest.</p>`,
   },
   {
     id: 'static', title: 'Static Band and Noise',
@@ -90,8 +88,7 @@ export const CASES = [
       sp('A, static', 'data-a', [20, 10, 1], 'static', 0),
       sp('B', 'data-b', [38, 10, 0.08], 'stim', 0.05),
     ]),
-    text: `<p>What a measured spectrum looks like: a large band A that does not follow the stimulus (support, spectators), a small band B that does, and noise. In the time domain A dominates and B hides in the noise.</p>
-      <p>Folding <i>N</i> cycles into one period cuts the noise by about √<i>N</i>. PSD then removes A exactly, because a constant integrates to zero against a sine, and keeps only what oscillates at <i>kω</i> [@handbook, Fig. 42.1, p. 969]. That is the sensitivity gain of MES: a band too small to see in the raw spectra stands out after PSD [@urakawa2008]. Raise the noise, then the number of cycles.</p>`,
+    text: `<p>A large band A that does not follow the stimulus (support, spectators), a small band B that does, and noise. In the time domain A dominates and B is hidden in the noise.</p><p>Folding <i>N</i> cycles into one period lowers the noise by about √<i>N</i>. PSD removes A exactly, because a constant integrates to zero against a sine, and keeps what oscillates at <i>kω</i> [@handbook, Fig. 42.1, p. 969]. A band too small to see in the raw spectra stands out after PSD [@urakawa2008]. Raise the noise, then the number of cycles.</p>`,
   },
   {
     id: 'synchronous', title: 'Two Bands, Same Kinetics',
@@ -99,8 +96,7 @@ export const CASES = [
       sp('A', 'data-a', [20, 10, 1], 'stim', 0.04),
       sp('B', 'data-b', [38, 10, 0.4], 'stim', 0.04),
     ]),
-    text: `<p>Two bands with the same kinetics. Every phase-resolved spectrum shows both with the same sign and the same ratio, and both curves in the phase domain cross zero and peak at the same angles [@handbook, Figs. 42.2 and 42.3, pp. 971–972].</p>
-      <p>PSD cannot separate them: they are one species with two bands, or two species that happen to share their kinetics. Change one <i>τ</i> and the two maxima part.</p>`,
+    text: `<p>Two bands with the same kinetics. Every phase-resolved spectrum shows both with the same sign and ratio, and both phase-domain curves cross zero and peak at the same angles [@handbook, Figs. 42.2 and 42.3, pp. 971–972].</p><p>PSD cannot separate them: one species with two bands, or two species with the same kinetics. Change one <i>τ</i> and the maxima part.</p>`,
   },
   {
     id: 'retarded', title: 'Two Bands, A Retarded',
@@ -108,8 +104,7 @@ export const CASES = [
       sp('A', 'data-a', [20, 10, 1], 'stim', 0.15),
       sp('B', 'data-b', [38, 10, 0.4], 'stim', 0.03),
     ]),
-    text: `<p>A slow band A and a fast band B. Their phase-domain curves peak at different angles, so the phase-resolved spectra change shape with <i>φ</i>: at the angle where one band crosses zero, the spectrum contains only the other [@handbook, Figs. 42.2 and 42.3, pp. 971–972].</p>
-      <p>Hover the rings in the phase domain: at one A is gone and B is still there, at the other the reverse. B has the smaller time value: it responds first.</p>`,
+    text: `<p>A slow band A and a fast band B. Their phase-domain curves peak at different angles, so the phase-resolved spectra change shape with <i>φ</i>: at the angle where one band crosses zero, the spectrum contains only the other [@handbook, Figs. 42.2 and 42.3, pp. 971–972].</p><p>Hover the rings in the phase domain: at one A is gone, at the other B. B has the smaller time value: it responds first.</p>`,
   },
   {
     id: 'opposite', title: 'Two Bands in Antiphase: A Turns into B',
@@ -117,8 +112,7 @@ export const CASES = [
       sp('A', 'data-a', [20, 10, 1], 'stim', 0.04, { invert: true }),
       sp('B', 'data-b', [38, 10, 0.4], 'stim', 0.04),
     ]),
-    text: `<p>When the stimulus switches on, A falls while B grows, and back in the second half: one species turning into the other and back [@handbook, Figs. 42.2 and 42.3, pp. 971–972]. Every phase-resolved spectrum shows the two bands as lobes of opposite sign, and their phase-domain curves are mirror images, 180° apart.</p>
-      <p>A band in antiphase therefore reads a time value later by <i>T</i>/2 at <i>k</i> = 1. Read the sign before reading the time.</p>`,
+    text: `<p>When the stimulus switches on, A falls while B grows, and back in the second half: one species turning into the other [@handbook, Figs. 42.2 and 42.3, pp. 971–972]. The two bands are lobes of opposite sign in every phase-resolved spectrum, and their phase-domain curves are 180° apart.</p><p>A band in antiphase reads a time value later by <i>T</i>/2 at <i>k</i> = 1. Read the sign before the time.</p>`,
   },
   {
     id: 'harmonics', eq: ['square'], title: 'Square-Wave Harmonics',
@@ -126,14 +120,12 @@ export const CASES = [
       sp('A', 'data-a', [20, 10, 1], 'stim', 0.15),
       sp('B', 'data-b', [38, 10, 0.4], 'stim', 0.03),
     ]),
-    text: `<p>A square wave is a sum of odd sines, (4/π) Σ sin[(2<i>n</i> − 1)<i>ωt</i>]/(2<i>n</i> − 1), so one square-wave experiment drives the sample at <i>ω</i>, 3<i>ω</i> and 5<i>ω</i> at once [@handbook, Eq. 42.1, p. 970]. Demodulating at <i>k</i> = 3 or 5 gives the response to a 3 or 5 times faster modulation, and the amplitude times <i>k</i> puts it on the scale of the fundamental. This holds exactly only while the response is linear [@handbook, p. 970].</p>
-      <p>Compare <i>k</i> = 1 and 3: at the faster frequency the slow band A falls further behind and loses more amplitude. <i>k</i> = 2 shows nothing. Switch the stimulus to sine and only <i>k</i> = 1 is left [@urakawa2008].</p>`,
+    text: `<p>A square wave is a sum of odd sines, (4/π) Σ sin[(2<i>n</i> − 1)<i>ωt</i>]/(2<i>n</i> − 1), so one experiment drives the sample at <i>ω</i>, 3<i>ω</i> and 5<i>ω</i> at once [@handbook, Eq. 42.1, p. 970]. Demodulating at <i>k</i> = 3 or 5 gives the response to a 3 or 5 times faster modulation; the amplitude times <i>k</i> is on the scale of the fundamental. This holds exactly only for a linear response [@handbook, p. 970].</p><p>Compare <i>k</i> = 1 and 3: at the faster frequency the slow band A lags more and loses more amplitude. <i>k</i> = 2 shows nothing. With a sine stimulus only <i>k</i> = 1 is left [@urakawa2008].</p>`,
   },
   {
     id: 'even', title: 'Even Harmonics: Fast Up, Slow Down',
     s: settings({ k: 2 }, [sp('A', 'data-a', [30, 10, 1], 'stim', 0.02, { tauOff: 0.2 })]),
-    text: `<p>A linear response to an on/off wave of half-period on time has no even harmonics: what builds up in the on half decays the same way in the off half, so the response repeats with the opposite sign every <i>T</i>/2 [@handbook, Eq. 42.1, p. 970]. Here A rises fast while the stimulus is on and falls slowly when it is off, as for fast adsorption and slow desorption. Rise and fall differ, the response is no longer linear in the stimulus, and <i>k</i> = 2 shows a band.</p>
-      <p>Set the falling <i>τ</i> back to the rising one and the band at <i>k</i> = 2 goes. A stimulus that is on for less or more than half the period gives even harmonics even with a linear response: try the on fraction.</p>`,
+    text: `<p>A linear response to an on/off wave that is on for half the period has no even harmonics: the off half is the on half with the opposite sign [@handbook, Eq. 42.1, p. 970]. Here A rises fast while the stimulus is on and falls slowly when it is off, as for fast adsorption and slow desorption. The response is no longer linear in the stimulus, and <i>k</i> = 2 shows a band.</p><p>With the falling <i>τ</i> equal to the rising one, the band at <i>k</i> = 2 is gone. An on fraction other than ½ gives even harmonics even with a linear response.</p>`,
   },
   {
     id: 'sequence', title: 'A Sequence with a Spectator',
@@ -143,8 +135,7 @@ export const CASES = [
       sp('C, slow species', 'data-c', [1060, 60, 0.7], 's2', 24, { base: 0.35 }),
       sp('D, spectator', 'data-a', [1430, 90, 0.9], 'static', 0),
     ]),
-    text: `<p>A catalyst bed switched between CO₂ + H₂ and H₂ every 30 min (<i>T</i> = 60 min). The gas in the cell (A) follows the valve with its own lag, a fast surface species (B) follows the gas, a slow one (C) is fed by the fast one and keeps a part that never leaves, and a spectator (D) sits there. The band positions and every number are illustrative.</p>
-      <p>Delays in series add, so the slow species comes out later than <i>T</i>/4 (15 min here), although no single step can. The spectator is the largest band in the spectrum and vanishes after PSD. Time values read as an order: an intermediate responds after the reactant and before the product, and a signal later than the product is suspect [@weyel].</p>`,
+    text: `<p>A catalyst bed switched between CO₂ + H₂ and H₂ every 30 min (<i>T</i> = 60 min). The gas in the cell (A) follows the valve with its own lag, a fast surface species (B) follows the gas, a slow one (C) is fed by B and keeps a part that never leaves, and a spectator (D) does not respond. Band positions and all numbers are illustrative.</p><p>Delays in series add, so C comes out later than <i>T</i>/4 (15 min here), although no single step can. The spectator is the largest band in the spectrum and vanishes after PSD. Time values give an order: an intermediate responds after the reactant and before the product [@weyel].</p>`,
   },
 ];
 

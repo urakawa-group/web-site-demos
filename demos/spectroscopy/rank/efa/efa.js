@@ -7,7 +7,7 @@
  */
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
-import { callout } from '../../../../assets/formulas.js';
+import { callout, onPanel } from '../../../../assets/formulas.js';
 import { plot, ticks, legend, legendHtml } from '../../../../assets/plot.js';
 import { efa } from '../../_matrix/efa.js';
 import {
@@ -43,38 +43,38 @@ const SOURCES = {
    --------------------------------------------------------------------------- */
 const DISPLAY_ONLY = ['k', 'view1', 'view2', 'view3', 'view4'];
 const EQUATIONS = [
-  EQ_BILINEAR,
+  onPanel(EQ_BILINEAR, 1),
   callout({
-    title: 'Forward and Backward',
+    title: 'Forward and Backward', panel: 2,
     math: '<i>σ<sub>i</sub></i>(<b>X</b><sub>1:<i>k</i></sub>), &emsp; <i>σ<sub>i</sub></i>(<b>X</b><sub><i>k</i>:<i>q</i></sub>), &emsp; <i>k</i> = 1 … <i>q</i>',
     text: 'The singular values of the first <i>k</i> rows and of the rows from <i>k</i> to the end [@maeder] [@ch29, p. 628]. A species shows as a singular value above the noise level of the part, <i>ε</i>(√<i>k</i> + √<i>m</i>) forward and <i>ε</i>(√(<i>q</i> − <i>k</i> + 1) + √<i>m</i>) backward. Here the eigenvalues of the sub-blocks of one matrix <b>X X</b><sup>T</sup> give them all.',
     symbols: [['<b>X</b><sub><i>a</i>:<i>b</i></sub>', 'the spectra <i>a</i> to <i>b</i>, in time order']],
   }),
   callout({
-    title: 'Fixed-Size Moving Window',
+    title: 'Fixed-Size Moving Window', panel: 2,
     math: '<i>σ<sub>i</sub></i>(<b>X</b><sub><i>k</i> − <i>w</i> + 1 : <i>k</i></sub>), &emsp; drawn at the middle of the window',
     text: 'The number of spectra is held constant instead of growing, so the noise level, <i>ε</i>(√<i>w</i> + √<i>m</i>), is the same for every window, a horizontal line [@keller, p. 220, Fig. 8]. The count above it is the local rank.',
     symbols: [['<i>w</i>', 'spectra in the window, usually 5 to 7 [@keller, p. 220]']],
   }),
   callout({
-    title: 'Selective Regions and Stripping',
+    title: 'Selective Regions and Stripping', panel: 2,
     math: '<b>X</b><sub>strip</sub> = <b>X</b> − <b>c</b><sub><i>i</i></sub> <b>s</b><sub><i>i</i></sub><sup>T</sup>',
     text: 'Where only species <i>i</i> is present, every spectrum is a multiple of its spectrum: the points lie on a line through the origin of the latent-projective graph, and the first loading of that region is the pure spectrum. With its profile from the selective and zero-concentration windows, its contribution is subtracted and the rank of what is left drops by one; HELP repeats this until nothing above the noise is left [@liang, Eq. 1, p. 118].',
     symbols: [['<b>c</b><sub><i>i</i></sub>, <b>s</b><sub><i>i</i></sub>', 'the resolved profile and spectrum of species <i>i</i>']],
   }),
   callout({
-    title: 'Windows, First In, First Out',
+    title: 'Windows, First In, First Out', panel: 3,
     math: 'species <i>j</i> present at <i>k</i> &ensp;⇔&ensp; <i>j</i> ≤ <i>n</i><sub>f</sub>(<i>k</i>) and <i>j</i> > <i>n</i> − <i>n</i><sub>b</sub>(<i>k</i>)',
     text: 'Count the singular values above the threshold forward, <i>n</i><sub>f</sub>, and backward, <i>n</i><sub>b</sub>. If the first species to appear is also the first to disappear, as for consecutive steps or for peaks in chromatography, species <i>j</i> (in order of appearance) is present wherever both counts allow it [@maeder].',
     symbols: [['<i>n</i>', 'the number of species looked for'], ['<i>j</i>', '1 … <i>n</i>, in order of appearance']],
   }),
   callout({
-    title: 'Profiles from Windows',
+    title: 'Profiles from Windows', panel: 3,
     math: '<b>C</b> = <b>U</b><sub><i>n</i></sub> <b>R</b>, &emsp; <b>r</b><sub><i>j</i></sub> = arg min ‖<b>U</b><sub><i>n</i>, out</sub> <b>r</b>‖, &emsp; ‖<b>r</b>‖ = 1',
     text: 'Because the concentrations lie in the space of the first <i>n</i> scores, each profile is <b>U</b><sub><i>n</i></sub> times one vector <b>r</b><sub><i>j</i></sub>. Choosing it to make the profile as small as possible outside its window is one small eigenproblem per species, with no iteration: the smallest right singular vector of the rows of <b>U</b><sub><i>n</i></sub> outside the window. Sign and scale stay open; the page makes each profile positive with a maximum of 1.',
     symbols: [['<b>U</b><sub><i>n</i>, out</sub>', 'the rows of <b>U</b><sub><i>n</i></sub> outside the window of species <i>j</i>']],
   }),
-  EQ_NOISE,
+  onPanel(EQ_NOISE, 2),
 ];
 
 const GENERAL = `<h2>What This Page Shows</h2>

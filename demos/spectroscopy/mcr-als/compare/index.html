@@ -10,12 +10,12 @@
        values set to zero
     4  alternating least squares with NNLS and a minimum-volume term
 
-  Four panels, four aspects: the lack of fit after every round; the likeness
+  Four panels, four aspects: the residual error after every round; the likeness
   of the worst resolved spectrum to its true one after every round; the
   spectrum or profile each solver gives one chosen species, over the true
   one; and where each solver ends when run to its stop from five initial
   guesses (data, SVD, three random). The table gives rounds, time in this
-  browser, lack of fit, the likeness of the worst spectrum and the volume
+  browser, residual error, the likeness of the worst spectrum and the volume
   the spectra span.
 
   Sources: Tauler, Chemom. Intell. Lab. Syst. 1995; Bro & de Jong, J.
@@ -63,7 +63,7 @@
         <div class="check-row"><button class="btn" id="reguess" type="button" title="Other random numbers for the initial guess">new random guess</button></div>
         <div class="ctl vctl" data-k="rounds"></div>
         <div class="ctl"><span>a run ends</span>
-          <span class="seg" id="stopSeg"><button type="button" data-v="rounds" title="every solver uses the whole budget of rounds">after all rounds</button><button type="button" data-v="tol" title="each solver stops when a round changes its lack of fit by less than the tolerance">by the tolerance</button></span></div>
+          <span class="seg" id="stopSeg"><button type="button" data-v="rounds" title="every solver uses the whole budget of rounds">after all rounds</button><button type="button" data-v="tol" title="each solver stops when a round changes its residual error by less than the tolerance">by the tolerance</button></span></div>
         <div class="ctl vctl" data-k="tol"></div>
         <div class="ctl vctl" data-k="lambda"></div>
       </div>
@@ -90,7 +90,7 @@
 
   <div class="wb-center">
     <section class="panel">
-      <div class="title-row"><h3>1 · Lack of Fit over the Run</h3></div>
+      <div class="title-row"><h3>1 · Residual Error over the Run</h3></div>
       <p class="sub" id="sub0"></p>
       <canvas id="c0"></canvas>
       <div class="legend" id="leg0"></div>

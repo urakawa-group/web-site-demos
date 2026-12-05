@@ -6,7 +6,7 @@
  */
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
-import { callout, frac, sum } from '../../../../assets/formulas.js';
+import { callout, frac, sum, onPanel } from '../../../../assets/formulas.js';
 import { plot, ticks, legend, legendHtml, heatmap } from '../../../../assets/plot.js';
 
 import {
@@ -38,13 +38,13 @@ const SOURCES = {
      n      components kept (what the reader decides, not the data)
      kv     key spectra OPALS selects (OPA), p
      view1  'spectra' | 'map' | 'truth';  view2 'scree' | 'ftest' | 'opals';  view3 'loadings' | 'scores' | 'plane'
-     view4  'blocks' | 'numbers' | 'residual' | 'lof'
+     view4  'blocks' | 'numbers' | 'residual' | 'relErr'
    --------------------------------------------------------------------------- */
 const DISPLAY_ONLY = ['n', 'k', 'view1', 'view2', 'view3', 'view4'];
 const EQUATIONS = [
-  EQ_BILINEAR,
+  onPanel(EQ_BILINEAR, 1),
   callout({
-    title: 'Singular Value Decomposition',
+    title: 'Singular Value Decomposition', panel: 4,
     math: `<b>X</b> = <b>U</b> diag(<b>σ</b>) <b>V</b><sup>T</sup> = ${sum('<i>i</i>', '')} <i>σ<sub>i</sub></i> <b>u</b><sub><i>i</i></sub> <b>v</b><sub><i>i</i></sub><sup>T</sup>, &emsp; <i>σ</i>₁ ≥ <i>σ</i>₂ ≥ … ≥ 0`,
     text: 'The decomposition behind PCA [@ch29, Eq. 29.4, p. 628]. The letters differ between sources: the chapter writes the diagonal matrix as S and calls its entries eigenvalues (they are the singular values; the eigenvalues of <b>X X</b><sup>T</sup> are their squares), and Golshan et al. write <b>D</b> = <b>CA</b> = <b>USV</b>, with <b>A</b> the spectra and <b>S</b> the singular values [@golshan, Eq. 4, p. 836]. These pages keep <b>C</b> and <b>S</b> for concentrations and pure spectra and write the singular values as a vector <b>σ</b>, the matrix as diag(<b>σ</b>), so no letter means two things and Σ is only ever a sum. The sign of each pair is free; the page turns each so the largest point of <b>v</b><sub><i>i</i></sub> is positive.',
     symbols: [
@@ -54,38 +54,38 @@ const EQUATIONS = [
     ],
   }),
   callout({
-    title: 'Rebuilding from n Components',
+    title: 'Rebuilding from n Components', panel: 4,
     math: `<b>X</b><sub><i>n</i></sub> = ${sum('<i>i</i> = 1', '<i>n</i>')} <i>σ<sub>i</sub></i> <b>u</b><sub><i>i</i></sub> <b>v</b><sub><i>i</i></sub><sup>T</sup>, &emsp; ${sum('<i>ij</i>', '')} <i>e<sub>ij</sub></i>² = ${sum('<i>i</i> > <i>n</i>', '')} <i>σ<sub>i</sub></i>²`,
     text: 'Keeping the first <i>n</i> components gives the matrix of rank <i>n</i> closest to <b>X</b> in the least-squares sense (the Eckart–Young theorem), and the squared residual is the sum of the dropped <i>σ<sub>i</sub></i>². Standard linear algebra. Panel 4 draws it as blocks, <b>X</b> ≈ <b>U</b><sub><i>n</i></sub> diag(<b>σ</b><sub><i>n</i></sub>) <b>V</b><sub><i>n</i></sub><sup>T</sup> + <b>E</b>.',
     symbols: [['<i>e<sub>ij</sub></i>', 'residual of spectrum <i>i</i> at point <i>j</i>']],
   }),
   callout({
-    title: 'Lack of Fit',
-    math: `LoF (%) = 100 √(${frac('Σ <i>e<sub>ij</sub></i>²', 'Σ <i>x<sub>ij</sub></i>²')}), &emsp; variance explained (%) = 100 (1 − ${frac('Σ <i>e<sub>ij</sub></i>²', 'Σ <i>x<sub>ij</sub></i>²')})`,
+    title: 'Residual Error', panel: 4,
+    math: `residual error (%) = 100 √(${frac('Σ <i>e<sub>ij</sub></i>²', 'Σ <i>x<sub>ij</sub></i>²')}), &emsp; variance explained (%) = 100 (1 − ${frac('Σ <i>e<sub>ij</sub></i>²', 'Σ <i>x<sub>ij</sub></i>²')})`,
     text: 'The fit measure the chapter reports for MCR-ALS [@ch29, Eq. 29.2, p. 627], here for the rebuild from <i>n</i> components. The variance explained is the same ratio without the root.',
     symbols: [['<i>x<sub>ij</sub></i>', 'an element of <b>X</b>']],
   }),
   callout({
-    title: 'Eigenvectors Compared (OPALS)',
+    title: 'Eigenvectors Compared (OPALS)', panel: 2,
     math: `<i>c<sub>k</sub></i> = |<b>v</b><sub><i>k</i></sub><sup>T</sup> <b>v</b><sub><i>k</i></sub><sup>*</sup>|, &emsp; <b>X</b><sup>*</sup> = <b>C</b><sup>*</sup> <b>S</b><sup>*T</sup>`,
     text: 'The orthogonal projection approach picks the <i>p</i> most dissimilar spectra as a first guess of <b>S</b>; one least-squares step with non-negative, unimodal profiles gives <b>C</b><sup>*</sup> and <b>S</b><sup>*</sup>, and the rebuilt <b>X</b><sup>*</sup> keeps the chemistry but not the noise. The congruence <i>c<sub>k</sub></i> of the <i>k</i>-th loadings of <b>X</b> and <b>X</b><sup>*</sup> is close to 1 for a principal factor and drops for the first one that is not [@hao, Eqs. 3–7, p. 18]. The paper reads the drop by eye; this page counts the leading run above 0.9. The absolute value only removes the free sign.',
     symbols: [['<b>v</b><sub><i>k</i></sub>, <b>v</b><sub><i>k</i></sub><sup>*</sup>', 'the <i>k</i>-th loadings of <b>X</b> and of <b>X</b><sup>*</sup>'], ['<i>p</i>', 'key spectra, more than the rank (the paper uses 10 to 40)']],
   }),
   callout({
-    title: 'An F-Test for the Rank',
+    title: 'An F-Test for the Rank', panel: 2,
     math: `<i>F</i>(1, <i>s</i> − <i>n</i>) = ${frac('<i>λ<sub>n</sub></i> / (<i>r</i> − <i>n</i> + 1)(<i>c</i> − <i>n</i> + 1)', `${sum('<i>j</i> = <i>n</i> + 1', '<i>s</i>')} <i>λ<sub>j</sub></i> / ${sum('<i>j</i> = <i>n</i> + 1', '<i>s</i>')} (<i>r</i> − <i>j</i> + 1)(<i>c</i> − <i>j</i> + 1)`)}`,
     text: 'Each eigenvalue <i>λ<sub>j</sub></i> = <i>σ<sub>j</sub></i>², divided by its degrees of freedom (the reduced eigenvalue), is compared with the pool of the smaller ones, weighted by theirs [@malinowski, Eqs. 13 and 19, p. 52]. The significance level is the chance of a ratio this large from noise alone. Read from the bottom up; the paper finds 5 % tends to undercount and 10 % to overcount, with a grey region between [@malinowski, p. 56]. It assumes normally distributed errors, so it says nothing about noise-free data.',
     symbols: [['<i>r</i>, <i>c</i>', 'rows and columns of <b>X</b> (here <i>q</i> and <i>m</i>)'], ['<i>s</i>', 'the smaller of the two'], ['<i>n</i>', 'the component under test']],
   }),
-  EQ_NOISE,
+  onPanel(EQ_NOISE, 2),
 ];
 
 const GENERAL = `<h2>What This Page Shows</h2>
   <p>A series of spectra measured while a mixture changes is a matrix <b>X</b>: one row per spectrum, one column per point. If each species adds its own spectrum, scaled by its concentration, <b>X</b> = <b>C</b> <b>S</b><sup>T</sup> + <b>E</b> [@ch29, Eq. 29.1, p. 626], and MCR-ALS has to be told how many components to resolve before it starts, usually from an SVD [@ch29, p. 627] [@dejuan, p. 4970]. The SVD writes <b>X</b> as a sum of components ordered by how much of <b>X</b> each carries. Computing it is easy; deciding where signal ends and noise begins is the hard part [@ch29, p. 628].</p>
-  <p>Panel 1 is the data, and the species that made it. Panel 2 is the scree plot: the singular values on a log scale, with the cut between kept and dropped components. Panel 3 shows the components as loadings, as scores in time, and as score plots of one against the next [@ch29, Fig. 29.2]. Panel 4 is the operation itself, the rebuild: <b>X</b> as the product of <b>U</b>, diag(<b>σ</b>) and <b>V</b><sup>T</sup>, as blocks filled by role or with their numbers, and what is left, <b>E</b>, as a map or as the lack of fit for every <i>n</i>.</p>
+  <p>Panel 1 is the data, and the species that made it. Panel 2 is the scree plot: the singular values on a log scale, with the cut between kept and dropped components. Panel 3 shows the components as loadings, as scores in time, and as score plots of one against the next [@ch29, Fig. 29.2]. Panel 4 is the operation itself, the rebuild: <b>X</b> as the product of <b>U</b>, diag(<b>σ</b>) and <b>V</b><sup>T</sup>, as blocks filled by role or with their numbers, and what is left, <b>E</b>, as a map or as the residual error for every <i>n</i>.</p>
   <p>The components are not the species. They are orthogonal and ordered by size, and a loading can be negative where no spectrum is. Turning them into concentrations and pure spectra needs constraints, which is what MCR-ALS adds. The PCA page takes the same data after centring, the EFA page asks the same question in time; the technique switch on the left carries your data across.</p>
   <h2>Using the Plots</h2>
-  <p>Drag the green cut in panel 2, click a point there or a bar in the lack-of-fit view, or pick <i>n</i> on the left: every plot follows. Every setting is on the left and stays there; a case only sets values, hover it for what it shows. Each species card has its own sliders. The values on the right list each component's share and the lack of fit if it were the last one kept.</p>`;
+  <p>Drag the green cut in panel 2, click a point there or a bar in the residual-error view, or pick <i>n</i> on the left: every plot follows. Every setting is on the left and stays there; a case only sets values, hover it for what it shows. Each species card has its own sliders. The values on the right list each component's share and the residual error if it were the last one kept.</p>`;
 
 /* ---------------------------------------------------------------------------
    Engine
@@ -228,14 +228,14 @@ function drawComp() {
   legend($('legComp'), compLegends.other);
 }
 
-const LOF_LOG = [-3, 2];
-const LOF_TICKS = [[-3, '0.001'], [-2, '0.01'], [-1, '0.1'], [0, '1'], [1, '10'], [2, '100']];
+const RELERR_LOG = [-3, 2];
+const RELERR_TICKS = [[-3, '0.001'], [-2, '0.01'], [-1, '0.1'], [0, '1'], [1, '10'], [2, '100']];
 let P4 = null;
 const fitLegends = () => ({
   matrix: BLOCK_LEGEND,
   blocks: BLOCK_LEGEND_STATIC,
   residual: MAP_LEGEND(LIM.res),
-  lof: [['chosen <i>n</i>', KEPT, 'bar'], ['other <i>n</i>', DROPPED, 'bar'], state.s.noise > 0 && ['LoF of the noise that was added', LEVEL, 'dashed']],
+  relErr: [['chosen <i>n</i>', KEPT, 'bar'], ['other <i>n</i>', DROPPED, 'bar'], state.s.noise > 0 && ['error of the noise that was added', LEVEL, 'dashed']],
 });
 function drawFit() {
   const st = state.s, cv = $('cFit'), sc = SC(), { s, u, v } = S.r, X = S.B.X, q = X.length;
@@ -262,47 +262,47 @@ function drawFit() {
     legend($('legFit'), fitLegends().residual);
     return;
   }
-  const nb = Math.min(NTAB, S.lof.length);
-  const lofLog = x => clamp(Math.log10(Math.max(x, 1e-300)), LOF_LOG[0], LOF_LOG[1]);
-  const p = plot(cv, { x: [0.4, nb + 0.6], y: LOF_LOG, xlabel: 'components kept *n*', ylabel: 'lack of fit / %', xticks: Array.from({ length: nb }, (_, i) => [i + 1, String(i + 1)]), yticks: LOF_TICKS, scale: sc });
+  const nb = Math.min(NTAB, S.relErr.length);
+  const relErrLog = x => clamp(Math.log10(Math.max(x, 1e-300)), RELERR_LOG[0], RELERR_LOG[1]);
+  const p = plot(cv, { x: [0.4, nb + 0.6], y: RELERR_LOG, xlabel: 'components kept *n*', ylabel: 'residual error / %', xticks: Array.from({ length: nb }, (_, i) => [i + 1, String(i + 1)]), yticks: RELERR_TICKS, scale: sc });
   const bars = [];
   for (let i = 0; i < nb; i++) {
-    const x0 = p.X(i + 1 - 0.32), x1 = p.X(i + 1 + 0.32), y0 = p.Y(LOF_LOG[0]), y1 = p.Y(lofLog(S.lof[i]));
+    const x0 = p.X(i + 1 - 0.32), x1 = p.X(i + 1 + 0.32), y0 = p.Y(RELERR_LOG[0]), y1 = p.Y(relErrLog(S.relErr[i]));
     p.ctx.fillStyle = i + 1 === st.n ? KEPT : DROPPED;
     p.ctx.fillRect(x0, y1, x1 - x0, y0 - y1);
     bars.push({ i, l: x0, r: x1 });
   }
-  p.text(`${fmtPct(S.lof[st.n - 1])} %`, st.n, lofLog(S.lof[st.n - 1]) + 0.3, KEPT);
+  p.text(`${fmtPct(S.relErr[st.n - 1])} %`, st.n, relErrLog(S.relErr[st.n - 1]) + 0.3, KEPT);
   if (st.noise > 0) {
-    const ly = lofLog(S.noiseLof);
+    const ly = relErrLog(S.noiseRelErr);
     p.line([0.4, nb + 0.6], [ly, ly], LEVEL, CHART.lineThin, CHART.dash);
     p.text('the noise alone', nb + 0.4, ly + 0.25, C['ink-500'], 'right');
   }
   p.axes();
   P4 = { p, bars };
   $('subFit').innerHTML = 'Click a bar to keep that many.';
-  legend($('legFit'), fitLegends().lof);
+  legend($('legFit'), fitLegends().relErr);
 }
 
 function drawTable() {
   const st = state.s, { s } = S.r, nt = Math.min(NTAB, s.length);
   const sq = s.map(x => x * x), all = sq.reduce((a, b) => a + b, 0) || 1;
   $('vN').textContent = st.n;
-  let rows = '<tr><th><i>i</i></th><th><i>σ<sub>i</sub></i></th><th>share %</th><th>sum %</th><th>LoF %</th></tr>';
+  let rows = '<tr><th><i>i</i></th><th><i>σ<sub>i</sub></i></th><th>share %</th><th>sum %</th><th>error %</th></tr>';
   for (let i = 0; i < nt; i++) {
-    rows += `<tr style="color:${i < st.n ? C['ink-900'] : C['ink-300']}"><td>${i + 1}</td><td>${fmtS(s[i])}</td><td>${(100 * sq[i] / all).toFixed(3)}</td><td>${(100 * S.cum[i] / all).toFixed(3)}</td><td>${fmtPct(S.lof[i])}</td></tr>`;
+    rows += `<tr style="color:${i < st.n ? C['ink-900'] : C['ink-300']}"><td>${i + 1}</td><td>${fmtS(s[i])}</td><td>${(100 * sq[i] / all).toFixed(3)}</td><td>${(100 * S.cum[i] / all).toFixed(3)}</td><td>${fmtPct(S.relErr[i])}</td></tr>`;
   }
   rows += `<tr><td colspan="2">noise level</td><td colspan="3">${st.noise > 0 ? fmtS(S.level) : '–'}</td></tr>`;
   rows += `<tr><td colspan="2">F-test, <i>n</i></td><td colspan="3">${st.noise > 0 ? `${S.n5} at 5 % · ${S.n10} at 10 %` : '–'}</td></tr>`;
   rows += `<tr><td colspan="2">OPALS, <i>n</i></td><td colspan="3">${S.nOp} above 0.9</td></tr>`;
-  rows += `<tr><td colspan="2">noise LoF</td><td colspan="3">${st.noise > 0 ? `${S.noiseLof.toPrecision(3)} %` : '–'}</td></tr>`;
+  rows += `<tr><td colspan="2">noise error</td><td colspan="3">${st.noise > 0 ? `${S.noiseRelErr.toPrecision(3)} %` : '–'}</td></tr>`;
   $('readout').innerHTML = rows;
-  $('sideNote').innerHTML = 'Share: <i>σ<sub>i</sub></i>² over the sum of all. LoF: Eq. 29.2 for the rebuild from 1 … <i>i</i>. The last two rows use the noise this page added, which a real measurement does not tell you.';
+  $('sideNote').innerHTML = 'Share: <i>σ<sub>i</sub></i>² over the sum of all. Error: Eq. 29.2 for the rebuild from 1 … <i>i</i>. The last two rows use the noise this page added, which a real measurement does not tell you.';
 }
 
 function draw() {
   const st = state.s, f = fitLegends();
-  reserveLegends([...dataLegends(st, LIM), legendHtml(screeLegend()), legendHtml(ftestLegend), legendHtml(opalsLegend), legendHtml(compLegends.plane), legendHtml(compLegends.other), legendHtml(f.matrix), legendHtml(f.blocks), legendHtml(f.residual), legendHtml(f.lof)]);
+  reserveLegends([...dataLegends(st, LIM), legendHtml(screeLegend()), legendHtml(ftestLegend), legendHtml(opalsLegend), legendHtml(compLegends.plane), legendHtml(compLegends.other), legendHtml(f.matrix), legendHtml(f.blocks), legendHtml(f.residual), legendHtml(f.relErr)]);
   drawDataPanel(); drawScree(); drawComp(); drawFit(); drawTable();
   sums(); controls.refresh();
 }
@@ -358,7 +358,7 @@ function ptText(i) {
   const where = state.s.noise > 0 ? (s[i] > 1.2 * S.level ? 'above the noise level' : s[i] > 0.8 * S.level ? 'at the noise level' : 'below the noise level')
     : s[i] < 1e-6 * s[0] ? 'rounding: the data have no more independent directions' : 'a direction the data have';
   return `<div class="tip-title">Component ${i + 1}, <i>σ</i> = ${fmtS(s[i])}</div>
-    <p>It carries ${(100 * sq[i] / all).toPrecision(3)} % of the sum of squares, ${where}. Kept up to here, the lack of fit is ${fmtPct(S.lof[i])} %.</p><p class="tip-hint">click to keep ${i + 1} component${i ? 's' : ''}</p>`;
+    <p>It carries ${(100 * sq[i] / all).toPrecision(3)} % of the sum of squares, ${where}. Kept up to here, the residual error is ${fmtPct(S.relErr[i])} %.</p><p class="tip-hint">click to keep ${i + 1} component${i ? 's' : ''}</p>`;
 }
 dragRuler(cScree, {
   rulerXs: () => (P2 ? [P2.rx] : []), plotOf: () => P2?.p,

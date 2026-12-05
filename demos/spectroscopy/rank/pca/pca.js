@@ -6,7 +6,7 @@
  */
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
-import { callout, frac, sum } from '../../../../assets/formulas.js';
+import { callout, frac, sum, onPanel } from '../../../../assets/formulas.js';
 import { plot, ticks, legend, legendHtml } from '../../../../assets/plot.js';
 import {
   valueControls, foldingGroups, setSeg, rail, grip, dragRuler, localIn, clamp, reserveLegends, layout, casePage, segClick, SC, $,
@@ -33,32 +33,32 @@ layout();
    --------------------------------------------------------------------------- */
 const DISPLAY_ONLY = ['n', 'pa', 'pb', 'k', 'view1', 'view3', 'view4'];
 const EQUATIONS = [
-  EQ_BILINEAR,
+  onPanel(EQ_BILINEAR, 1),
   callout({
-    title: 'PCA Is the SVD of the Centred Matrix',
+    title: 'PCA Is the SVD of the Centred Matrix', panel: 4,
     math: `<b>X</b><sub>c</sub> = <b>X</b> − <b>1</b> <b>x̄</b><sup>T</sup> = <b>U</b> diag(<b>σ</b>) <b>V</b><sup>T</sup> = <b>T</b> <b>P</b><sup>T</sup>, &emsp; <b>T</b> = <b>U</b> diag(<b>σ</b>), &emsp; <b>P</b> = <b>V</b>`,
     text: 'Taking the mean spectrum off every row turns the SVD into PCA: the loadings <b>P</b> are the right singular vectors, the scores <b>T</b> the left ones times the singular values. The chapter computes the principal components this way [@ch29, Eq. 29.4, p. 628]. Without centring the first direction describes the spread about the origin, with it the spread about the mean (panel 2).',
     symbols: [['<b>x̄</b>', 'the mean spectrum'], ['<b>1</b>', 'a column of <i>q</i> ones'], ['<b>T</b>, <b>P</b>', 'scores (one row per spectrum) and loadings (one row per point)']],
   }),
   callout({
-    title: 'Variance of a Component',
+    title: 'Variance of a Component', panel: 3,
     math: `<i>λ<sub>i</sub></i> = ${frac('<i>σ<sub>i</sub></i>²', '<i>q</i> − 1')}, &emsp; explained variance = ${frac('<i>σ<sub>i</sub></i>²', `${sum('<i>j</i>', '')} <i>σ<sub>j</sub></i>²`)}`,
     text: 'The eigenvalues of the covariance matrix <b>X</b><sub>c</sub><sup>T</sup><b>X</b><sub>c</sub>/(<i>q</i> − 1) are the squared singular values over <i>q</i> − 1. On a log scree plot the square doubles the slope but moves no elbow. Standard linear algebra.',
     symbols: [['<i>λ<sub>i</sub></i>', 'variance along component <i>i</i>']],
   }),
   callout({
-    title: 'Closure and Centring',
+    title: 'Closure and Centring', panel: 3,
     math: `${sum('<i>k</i>', '')} <i>c<sub>k</sub></i>(<i>t</i>) = 1 &ensp;⇒&ensp; ${sum('<i>k</i>', '')} (<i>c<sub>k</sub></i>(<i>t</i>) − <i>c̄<sub>k</sub></i>) = 0`,
     text: 'If the concentrations add up to a constant, the centred ones add up to zero, so one centred profile is a combination of the others and the rank of <b>X</b><sub>c</sub> is one less than that of <b>X</b>. The same holds for any combination of profiles that stays constant.',
     symbols: [['<i>c̄<sub>k</sub></i>', 'the mean concentration of species <i>k</i> over the run']],
   }),
   callout({
-    title: 'Autoscaling',
+    title: 'Autoscaling', panel: 3,
     math: `<i>x</i><sup>s</sup><sub><i>ij</i></sub> = ${frac('<i>x<sub>ij</sub></i> − <i>x̄<sub>j</sub></i>', '<i>s<sub>j</sub></i>')}`,
     text: 'Centred, and every column divided by its standard deviation, so every point of the spectrum has unit variance. Standard for variables in different units; for spectra it weights a noise-only point as much as a band.',
     symbols: [['<i>s<sub>j</sub></i>', 'standard deviation of column <i>j</i> over the spectra']],
   }),
-  EQ_NOISE,
+  onPanel(EQ_NOISE, 3),
 ];
 
 const GENERAL = `<h2>What This Page Shows</h2>

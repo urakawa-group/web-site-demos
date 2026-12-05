@@ -4,7 +4,7 @@
   decomposition X = U Σ Vᵀ, read the ways it is read before MCR-ALS: the
   scree plot of the singular values on a log scale with the noise level,
   the loadings, the scores in time and as 2D score plots, the matrix
-  operation drawn live, the residual and the lack of fit for every n.
+  operation drawn live, the residual and the residual error for every n.
   Cases go from one species without noise to rank deficiency (co-evolving
   species, similar spectra) and rank inflation (a moving band, drift).
 
@@ -96,7 +96,7 @@
       <div class="legend" id="legComp"></div>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>4 · Matrix</h3><span class="seg view-seg" id="view4"><button type="button" data-v="blocks">blocks</button><button type="button" data-v="numbers">numbers</button><button type="button" data-v="residual">residual</button><button type="button" data-v="lof">LoF</button></span></div>
+      <div class="title-row"><h3>4 · Matrix</h3><span class="seg view-seg" id="view4"><button type="button" data-v="blocks">blocks</button><button type="button" data-v="numbers">numbers</button><button type="button" data-v="residual">residual</button><button type="button" data-v="relErr">error</button></span></div>
       <p class="sub" id="subFit"></p>
       <canvas id="cFit" class="interactive"></canvas>
       <div class="legend" id="legFit"></div>

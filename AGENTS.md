@@ -89,6 +89,18 @@ should understand the idea by changing something and watching the response.
   effect in the other plots, and is kept on click. A ruler that sets a value
   (the phase angle) is drawn dashed with a grip and moves only when grabbed;
   a click anywhere else in the plot does nothing.
+- **One species card on every page** (`speciesCards()` in `workbench.js`):
+  switch, line sample, name, fold, ↺ in the row that is always there; then
+  what the species comes from or follows, as the first control; then the
+  page's own controls. A name is the label the reader can type plus a tail
+  the page derives from the source ("B, from A"; "C, slow species, from B").
+  A page supplies the words, the options and its controls, never its own
+  card.
+- **Case texts state what happens, in plain words.** What the case sets up,
+  what the plots show, one thing to change. No figures of speech, no verdicts
+  ("honest", "selling point"), no address to the reader beyond an
+  instruction. Every sentence that states a number or a comparison has a
+  check in `tests/claims.mjs`.
 - **The left panel folds by group.** Each group (case, measurement,
   demodulation, species) folds on its heading and then shows what it is set
   to; each species card folds to its name row. The page opens with measurement
@@ -100,6 +112,18 @@ should understand the idea by changing something and watching the response.
   as subscripts (`*φ*_max_`), through `plot.js`. In Source Sans 3 the
   italic φ is the looped form, as in the text. Values read off a plot are
   written in it, beside what they belong to, not in a key.
+- **The plots carry the page; text waits until asked.** On a wide screen the
+  subtitle of a panel is not on the page: it comes up under the title while
+  the pointer is on it (the small "i" says there is one). A title is never
+  cut; a view switch that does not fit beside it takes the next line, and
+  all four plots keep one height. A window too low for four readable plots
+  lets the centre scroll instead of squeezing them (`MIN_PLOT`), and one
+  too narrow for both side panels opens with the values folded away
+  (`ROOMY`, both in `workbench.js`).
+- **An equation and its plot name each other.** A `callout({ panel: 2 })`
+  (or `onPanel(EQ_BILINEAR, 1)`) gets a mark "panel 2" that highlights the
+  panel and goes up to it; the panel title gets "eq.", which goes down to
+  its first equation. Every equation that is drawn in a panel says so.
 - **Every plot has a proper legend and a one-sentence subtitle.** What a
   line, area or mark means goes in the legend under the plot (`.legend` with
   `dashed`, `rb`, `bar`, `outline`, `tick`, `dot`, `ring`), never spelled out
@@ -206,10 +230,13 @@ guide cannot drift from the site.
 - **A new token is added with a `usage` note.** The note is what the style
   guide shows next to it, so write it for a reader. A new text style is a new
   type role in `TYPE_GROUPS`, never a one-off size.
-- **Colours come from the colour scheme** (`SCHEME` in `assets/tokens.js`).
-  Data roles: red the stimulus-on half, blue the off half, the first species
-  (A) orange, the second (B) ink grey, then purple, pink and sand. A page
-  with a single signal draws it in A's orange.
+- **Colours come from the colour scheme** (`SCHEME` in `assets/tokens.js`);
+  species and the highlight in a plot are the Okabe-Ito palette
+  (`OKABE_ITO`), which colour-blind readers can tell apart. Data roles: A
+  vermillion, B blue, C reddish purple, D orange, E sky blue; green is the
+  highlight (the chosen angle, a ruler, the one trace to look at) and never
+  a species; red shades the stimulus-on half, blue the off half. A page with
+  a single signal draws it in A's vermillion.
   Signed values in a map, and the area under a product curve, use the
   diverging blue, white, red of cmocean balance (`map-neg-strong`,
   `map-neg`, white, `map-pos`, `map-pos-strong`). Because red and blue are

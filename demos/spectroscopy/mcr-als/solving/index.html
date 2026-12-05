@@ -19,7 +19,7 @@
   shows the state after the chosen sub-step. The right panel holds the four
   steps as blocks: the current one is in the accent colour with what it does
   under it, and the panel it changes carries the same colour. Panel 2: one spectrum taken apart, the
-  model as matrices with its residual, or the lack of fit over the run; the
+  model as matrices with its residual, or the residual error over the run; the
   profiles and spectra after and before the step, against the true ones. A
   component takes the colour of the true species its final spectrum is
   closest to (highest summed cosine).
@@ -28,7 +28,7 @@
   least-squares optimisation under constraints); Bro & de Jong, J. Chemom.
   1997 (non-negative least squares against setting to zero); de Juan et
   al., Anal. Methods 2014; Passos et al., Ch. 29 of the
-  Springer Handbook of Advanced Catalyst Characterization (lack of fit).
+  Springer Handbook of Advanced Catalyst Characterization (residual error).
   The data and their controls
   are those of the Rank pages. All numbers are illustrative.
 
@@ -129,7 +129,7 @@
       <div class="legend" id="legData"></div>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>2 · This Step</h3><span class="seg view-seg" id="view2"><button type="button" data-v="spectrum" title="one spectrum taken apart into the pure spectra times their concentrations">one spectrum</button><button type="button" data-v="matrix" title="the model as matrices, with what is left over">matrices</button><button type="button" data-v="fit" title="the lack of fit over the run">fit</button></span></div>
+      <div class="title-row"><h3>2 · This Step</h3><span class="seg view-seg" id="view2"><button type="button" data-v="spectrum" title="one spectrum taken apart into the pure spectra times their concentrations">one spectrum</button><button type="button" data-v="matrix" title="the model as matrices, with what is left over">matrices</button><button type="button" data-v="fit" title="the residual error over the run">fit</button></span></div>
       <p class="sub" id="subStep"></p>
       <canvas id="cStep" class="interactive"></canvas>
       <div class="legend" id="legStep"></div>

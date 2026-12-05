@@ -123,8 +123,8 @@ export function nnlsS(X, C, A = null) {
   return cols(rhsS(X, C).map(r => nnlsSmall(G, r)), C.length);
 }
 
-/** Lack of fit in %: 100 √(Σ e² / Σ x²), E = X − C Sᵀ. */
-export function lackOfFit(X, C, S) {
+/** Residual error in %: 100 √(Σ e² / Σ x²), E = X − C Sᵀ. */
+export function relativeError(X, C, S) {
   let e2 = 0, x2 = 0;
   for (let i = 0; i < X.length; i++) {
     const row = X[i];
@@ -314,8 +314,8 @@ export const SUBSTEPS = ['lsC', 'conC', 'lsS', 'conS'];
 
 /**
  * The whole run: the state after the initial guess and after every sub-step.
- * A state is { kind: 'init' | 'lsC' | 'conC' | 'lsS' | 'conS', it, C, S, lof, changed, ks }
- * (it: the round, from 1; C and lof are null at the initial guess; changed:
+ * A state is { kind: 'init' | 'lsC' | 'conC' | 'lsS' | 'conS', it, C, S, relErr, changed, ks }
+ * (it: the round, from 1; C and relErr are null at the initial guess; changed:
  * whether a constraint sub-step altered anything; ks: the fitted rate
  * constants under the kinetic model).
  *
@@ -324,7 +324,7 @@ export const SUBSTEPS = ['lsC', 'conC', 'lsS', 'conS'];
  * needs init 'efa' and no known spectrum), unimodal, closure, hard with ts
  * (the times of the spectra); known (spectra that are held: they become the
  * first components); iters (the most rounds); tol (if given, the run stops
- * once a round changes the lack of fit by less than tol % of its value).
+ * once a round changes the residual error by less than tol % of its value).
  * The returned array also carries .stopped ('tol' | 'max') and .rounds.
  */
 export function run(X, { n, init, seed, noise = 0, thr = 2, S0 = null, solver = 'nnls', lambda = 0, nnC = true, nnS = true, norm = true,
@@ -340,8 +340,8 @@ export function run(X, { n, init, seed, noise = 0, thr = 2, S0 = null, solver = 
   }
   const win = windows && g.present && !nk ? g.present : null;
   const exact = solver === 'nnls' || solver === 'minvol';
-  const out = [{ kind: 'init', it: 0, C: null, S, lof: null, changed: false, ks: null, rows: g.rows, fallback: g.fallback, windows: !!win }];
-  const push = (kind, it, changed = false) => out.push({ kind, it, C, S, lof: lackOfFit(X, C, S), changed, ks });
+  const out = [{ kind: 'init', it: 0, C: null, S, relErr: null, changed: false, ks: null, rows: g.rows, fallback: g.fallback, windows: !!win }];
+  const push = (kind, it, changed = false) => out.push({ kind, it, C, S, relErr: relativeError(X, C, S), changed, ks });
   out.stopped = 'max';
   for (let it = 1; it <= iters; it++) {
     C = solver === 'pg' ? gradC(X, S, C) : lsC(X, S);
@@ -372,7 +372,7 @@ export function run(X, { n, init, seed, noise = 0, thr = 2, S0 = null, solver = 
     push('conS', it, ch);
     out.rounds = it;
     if (tol != null && it >= 2) {
-      const a = out[out.length - 5].lof, b = out[out.length - 1].lof;
+      const a = out[out.length - 5].relErr, b = out[out.length - 1].relErr;
       if (Math.abs(a - b) <= tol / 100 * Math.max(a, 1e-300)) { out.stopped = 'tol'; break; }
     }
   }

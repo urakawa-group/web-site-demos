@@ -37,9 +37,17 @@ export const SCHEME = {
   ink:    { light: '#675f56', base: '#413b34', dark: '#2e2924', darkest: '#1d1a16', line: '#413b34' },
 };
 
+/**
+ * The colours of the data: the palette of Okabe and Ito, which stays apart for
+ * colour-blind readers. Five species and the one highlight; black is the frame.
+ */
+export const OKABE_ITO = {
+  vermillion: '#D55E00', blue: '#0072B2', purple: '#CC79A7', orange: '#E69F00', sky: '#56B4E9', green: '#009E73',
+};
+
 export const SCHEME_NOTE =
   'Ten hues, four fill tones each (light, base, dark, darkest) and one line tone. ' +
-  'Fills use base, strokes and markers in a plot use line. Every other colour token is one of these tones.';
+  'Fills use base, strokes and markers in a plot use line. Every colour token is one of these tones, except the species and the highlight in a plot, which are the Okabe-Ito palette.';
 
 /* ---------------------------------------------------------------------------
    Colour roles
@@ -95,18 +103,18 @@ export const COLOR_GROUPS = [
   {
     key: 'data',
     title: 'Data Roles',
-    note: 'What a colour means in a demo plot, the same in every demo: red is the first half-period (stimulus on), blue the second, the first species orange, the second ink grey.',
+    note: 'What a colour means in a demo plot, the same in every demo. Species and the highlight are the Okabe-Ito palette, which colour-blind readers can tell apart: A vermillion, B blue, C reddish purple, D orange, E sky blue; green is kept for the highlight and never a species. Red is the first half-period (stimulus on) and positive, blue the second and negative.',
     tokens: {
       'data-on':        { value: SCHEME.red.line, usage: 'Stimulus on: the first half-period, its shading and its spectra' },
       'data-off':       { value: SCHEME.blue.line, usage: 'Stimulus off: the second half-period' },
-      'data-a':         { value: SCHEME.orange.line, usage: 'Signal or band A, the first species of a case, and the one signal of a page that has only one' },
-      'data-b':         { value: SCHEME.ink.base, usage: 'Signal or band B, the second species' },
-      'data-c':         { value: SCHEME.purple.line, usage: 'A third species, where a case has one' },
-      'data-d':         { value: SCHEME.pink.line, usage: 'A fourth species that follows the stimulus, e.g. one the reader adds' },
-      'data-e':         { value: SCHEME.sand.darkest, usage: 'A fifth species that follows the stimulus' },
+      'data-a':         { value: OKABE_ITO.vermillion, usage: 'Signal or band A, the first species of a case, and the one signal of a page that has only one' },
+      'data-b':         { value: OKABE_ITO.blue, usage: 'Signal or band B, the second species' },
+      'data-c':         { value: OKABE_ITO.purple, usage: 'A third species, where a case has one' },
+      'data-d':         { value: OKABE_ITO.orange, usage: 'A fourth species that follows the stimulus, e.g. one the reader adds' },
+      'data-e':         { value: OKABE_ITO.sky, usage: 'A fifth species that follows the stimulus' },
       'data-static':    { value: SCHEME.grey.line, usage: 'Static signal: support, spectators, anything that does not follow the stimulus' },
       'data-stimulus':  { value: SCHEME.grey.dark, usage: 'The stimulus trace itself, drawn dashed' },
-      'data-highlight': { value: SCHEME.green.line, usage: 'The one trace the reader should look at: the phase-resolved spectrum at the chosen angle' },
+      'data-highlight': { value: OKABE_ITO.green, usage: 'Green, kept for this and never a species. The one trace the reader should look at: the phase-resolved spectrum at the chosen angle' },
       'data-faint':     { value: 'rgba(94,101,112,0.28)', usage: 'Many traces at once (grey dark at 28 %): the spectra of one period, the other phase angles' },
       'shade-on':       { value: 'rgba(196,64,54,0.08)', usage: 'Background of the stimulus-on half in a time plot (red line at 8 %)' },
       'shade-off':      { value: 'rgba(1,134,174,0.08)', usage: 'Background of the stimulus-off half (blue line at 8 %)' },
