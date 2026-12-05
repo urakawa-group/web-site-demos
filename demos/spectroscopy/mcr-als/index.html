@@ -3,7 +3,7 @@
   MCR-ALS: the topic page. Multivariate curve resolution by alternating
   least squares takes a series of mixture spectra apart into concentration
   profiles and pure spectra. The pages use the mock data of the Rank topic
-  (../rank/mixture.js). step/: four solvers a sub-step at a time; ambiguity/: why the fit alone has
+  (../rank/mixture.js). step/: four solvers a sub-step at a time; compare/: the four side by side; ambiguity/: why the fit alone has
   more than one answer; cases/: the method run to its stop under constraints.
   The engine is als.js.
   Author: Julius Sommer, 2026-12-04.
@@ -19,19 +19,23 @@
 <main class="page">
   <p class="crumbs"><a href="../../../index.html">Demos</a> · Spectroscopy</p>
   <h1>MCR-ALS: Resolving Spectra into Species</h1>
-  <p class="lead">Once the number of species is known, multivariate curve resolution looks for their concentration profiles and pure spectra. A solver finds a pair that fits; the fit alone does not say it is the right one. Three pages: how the solvers work, why there is more than one answer, and what the constraints do about it.</p>
+  <p class="lead">Once the number of species is known, multivariate curve resolution looks for their concentration profiles and pure spectra. A solver finds a pair that fits; the fit alone does not say it is the right one. Four pages: how the solvers work, how they differ, why there is more than one answer, and what the constraints do about it.</p>
   <div class="cards">
     <a class="card" href="step/index.html">
       <span class="card-title">1 · Solving</span>
       <span class="card-desc">Four solvers one step at a time: alternating least squares with negatives set to zero or with non-negative least squares, projected gradient, and minimum volume. From an initial guess (data, EFA, SVD or random): update the concentrations, constrain, update the spectra, constrain. One spectrum taken apart, the model as matrices, the lack of fit over the run. Nine inputs.</span>
     </a>
+    <a class="card" href="compare/index.html">
+      <span class="card-title">2 · Solvers Compared</span>
+      <span class="card-desc">The four solvers in the same plots, one colour each: the lack of fit over the run, the likeness to the truth over the run, what each makes of one species, and where each ends from five initial guesses. A table of rounds, time, fit and volume. Four cases, among them data with more than one answer and one stop rule for all.</span>
+    </a>
     <a class="card" href="ambiguity/index.html">
-      <span class="card-title">2 · Ambiguity</span>
+      <span class="card-title">3 · Ambiguity</span>
       <span class="card-desc">Two species mixed by a matrix that leaves the fit untouched: drag it and watch profiles and spectra change while the data do not. Non-negativity draws the area of allowed answers, a point or a rectangle. Eight cases, from bands apart to a band inside a band, incomplete conversion and XAS edges.</span>
     </a>
     <a class="card" href="cases/index.html">
-      <span class="card-title">3 · Cases</span>
-      <span class="card-desc">The method run to its stop with every choice on a control: closure, unimodality, windows from EFA, a known spectrum, a kinetic model with fitted rate constants, the stop tolerance. Thirteen cases: too few and too many components, species that cannot be told apart, a band that moves, a drifting baseline, and constraints that are wrong.</span>
+      <span class="card-title">4 · Cases</span>
+      <span class="card-desc">The method run to its stop with every choice on a control: closure, unimodality, windows from EFA, a known spectrum, a kinetic model with fitted rate constants, the stop tolerance. A baseline taken off or held as a component, and the range of answers over eight initial guesses. Fifteen cases, the everyday ones first: noise, two similar species, a drifting baseline, a band that moves, a wrong number of components, and constraints that help or mislead.</span>
     </a>
   </div>
 </main>

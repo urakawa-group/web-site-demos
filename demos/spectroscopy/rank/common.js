@@ -496,7 +496,7 @@ export function techniqueSwitch(current, state) {
   // (not from PCA: after centring its count is one short of the number of species)
   $('toMcr')?.addEventListener('click', () => {
     const data = Object.fromEntries(DATA_KEYS.map(k => [k, state.s[k]])), n = state.s.n;
-    location.href = `../../mcr-als/step/index.html?data=${encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(data)))))}${current !== 'pca' && Number.isFinite(n) ? `&n=${n}` : ''}`;
+    location.href = `../../mcr-als/cases/index.html?data=${encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(data)))))}${current !== 'pca' && Number.isFinite(n) ? `&n=${n}` : ''}`;
   });
 }
 /** Data carried over from a sibling page, if the address has any. */

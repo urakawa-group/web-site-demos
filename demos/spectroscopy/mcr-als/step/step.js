@@ -34,6 +34,8 @@ const SOURCES = {
   ...COMMON_SOURCES,
   tauler: { key: 'Tauler.MultivariateCurveResolution.1995', journal: 'Chemom. Intell. Lab. Syst.' },
   bro: { key: 'Bro.FastNonnegativityconstrainedLeast.1997', journal: 'J. Chemom.' },
+  vasudevan: { key: 'Vasudevan.ClassicalMCRALSMinimumVolume.2025' },
+  lin: { key: 'Lin.ProjectedGradientMethods.2007', journal: 'Neural Comput.' },
 };
 
 /* ---------------------------------------------------------------------------
@@ -172,7 +174,7 @@ const EQUATIONS = [
 
 const GENERAL = `<h2>What This Page Shows</h2>
   <p>Multivariate curve resolution looks for profiles <b>C</b> and pure spectra <b>S</b> whose product rebuilds the data [@tauler, p. 139] [@dejuan]. Every solver starts from a guess of one of the two, here the spectra, and then repeats four steps: update the profiles with the spectra held, constrain the profiles, update the spectra with the profiles held, constrain the spectra. The solvers differ in how they update and how they constrain; choose one on the left. This page runs them one step at a time.</p>
-  <p>Two of the four are alternating least squares (ALS) and differ only in how a negative value is removed: set to zero, or solved again by non-negative least squares (NNLS). So NNLS is not an alternative to ALS but a way of doing its constrained steps. Projected gradient replaces the least-squares solves by small steps downhill. Minimum volume is ALS with NNLS plus a preference among the answers that fit. Under the solver, the page names where each is found in the Python packages; that list comes from running them, not from their documentation.</p>
+  <p>Two of the four are alternating least squares (ALS) and differ only in how a negative value is removed: set to zero, or solved again by non-negative least squares (NNLS). So NNLS is not an alternative to ALS but a way of doing its constrained steps. Projected gradient replaces the least-squares solves by small steps downhill [@lin]. Minimum volume is ALS with NNLS plus a preference among the answers that fit [@vasudevan]; the page uses a simple form of that idea, not the algorithm of the paper. Under the solver, the page names where each is found in the Python packages; that list comes from running them, not from their documentation.</p>
   <p>Panel 1 is the data. Panel 2 is the current step: one spectrum taken apart into the current pure spectra times their concentrations, or the whole model as matrices with what is left over, or the lack of fit over the run. Panels 3 and 4 are the profiles and spectra after this step (solid), before it (grey) and the true ones (dashed). On the right, the four steps of a round: the one the page stands at is coloured and explained, and the panel it changes carries the same colour. A component has the colour of the true species its final spectrum is closest to.</p>
   <p>The true curves are there because the data are made up. A measurement has only the lack of fit to go by, and several cases show how little that says.</p>
   <h2>Using the Plots</h2>

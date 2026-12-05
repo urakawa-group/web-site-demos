@@ -46,6 +46,7 @@ code { font-family: var(--t-code-ff); font-size: var(--t-code-size); color: var(
   background: transparent; color: var(--on-accent); border: 0; padding: 4px 12px; cursor: pointer; min-height: 30px;
 }
 .view-switch button[aria-pressed="true"] { background: var(--on-accent); color: var(--accent-strong); }
+.view-switch button:disabled { opacity: 0.55; cursor: not-allowed; }   /* the presentation view while it is switched off (shell.js) */
 
 .site-footer {
   font-size: var(--t-footer-size); color: var(--t-footer-color);

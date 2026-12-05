@@ -15,6 +15,10 @@ import { installTokens, widthClass, PRESENTATION } from './tokens.js';
 export const ROOT = new URL('../', import.meta.url).href;
 const REPO = 'https://github.com/urakawa-group/web-site-demos';
 
+/* The presentation view is switched off while it is reworked: on the workbench pages it hides too much.
+   The button stays in the header, disabled, and ?present= and Shift+P do nothing. Set to true to bring it back. */
+const PRESENTATION_READY = false;
+
 let presenting = false;
 let scale = PRESENTATION.defaultScale;
 
@@ -30,7 +34,7 @@ function header(page, views) {
       ${link('impressum', 'impressum.html', 'Impressum')}
       ${views ? `<span class="view-switch" role="group" aria-label="View">
         <button type="button" data-view="desktop" aria-pressed="true">Desktop</button>
-        <button type="button" data-view="presentation" aria-pressed="false" title="Shift+P">Presentation</button>
+        <button type="button" data-view="presentation" aria-pressed="false"${PRESENTATION_READY ? ' title="Shift+P"' : ' disabled title="The presentation view is being reworked and is switched off for now"'}>Presentation${PRESENTATION_READY ? '' : ' (in work)'}</button>
       </span>` : ''}
     </nav>`;
   return h;
@@ -117,17 +121,18 @@ export function initShell({ page = '', views = false } = {}) {
     document.body.append(presentBar());
     document.querySelector('.view-switch').addEventListener('click', e => {
       const b = e.target.closest('button');
-      if (b) setPresenting(b.dataset.view === 'presentation');
+      if (b && !b.disabled) setPresenting(b.dataset.view === 'presentation');
     });
     window.addEventListener('keydown', e => {
       if (e.target.closest && e.target.closest('input, select, textarea')) return;
+      if (!PRESENTATION_READY) return;
       if (e.key === 'P' && e.shiftKey) { e.preventDefault(); setPresenting(!presenting); }
       else if (presenting && (e.key === '+' || e.key === '=')) step(1);
       else if (presenting && (e.key === '-' || e.key === '_')) step(-1);
       else if (presenting && e.key === 'Escape') setPresenting(false);
     });
     const q = new URLSearchParams(location.search).get('present');
-    if (q !== null) {
+    if (q !== null && PRESENTATION_READY) {
       const v = parseFloat(q);
       presenting = true;
       if (PRESENTATION.scales.includes(v)) scale = v;

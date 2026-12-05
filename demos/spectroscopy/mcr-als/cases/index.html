@@ -11,7 +11,9 @@
   maximum of 1; closure (the concentrations of a spectrum add up to 1);
   unimodality (each profile replaced by the closest curve with one maximum);
   windows (zero concentration outside the EFA window of a species); a
-  kinetic model (consecutive first-order steps, rate constants fitted in
+  baseline, taken off beforehand as a straight line through both ends of
+  every spectrum or held as one more component; the range of the answers
+  over eight initial guesses; a kinetic model (consecutive first-order steps, rate constants fitted in
   every round); known spectra, held. The run ends when a round changes the
   lack of fit by less than the tolerance (0.1 % of its value by default) or
   at the largest number of rounds.
@@ -74,6 +76,8 @@
             <div class="ctl vctl" data-k="lambda"></div>
             <div class="ctl vctl" data-k="tol"></div>
             <div class="ctl vctl" data-k="maxit"></div>
+            <div class="ctl"><span>range over 8 initial guesses</span>
+              <span class="seg" id="spread"><button type="button" data-v="0">off</button><button type="button" data-v="1" title="the same run from data, EFA, SVD and five random guesses; the range of the answers is shaded">on</button></span></div>
           </div>
         </section>
 
@@ -96,6 +100,8 @@
               <span class="seg" id="hard"><button type="button" data-v="0">off</button><button type="button" data-v="1" title="consecutive first-order steps, rate constants fitted in every round">on</button></span></div>
             <div class="ctl"><span>known spectrum of</span>
               <span class="seg" id="knownSeg"></span></div>
+            <div class="ctl"><span>baseline</span>
+              <span class="seg" id="baseSeg"><button type="button" data-v="none" title="the data go into the run as they are">none</button><button type="button" data-v="subtract" title="a straight line through the two ends of every spectrum is taken off before the run">subtract a line</button><button type="button" data-v="component" title="a straight line is held as the spectrum of one more component; count it in N">one more component</button></span></div>
           </div>
         </section>
 
@@ -125,7 +131,7 @@
         <div class="wb-head">
           <p class="crumbs"><a href="../index.html">MCR-ALS</a> · Cases</p>
           <h1>Cases: Constraints, Components and What Goes Wrong</h1>
-          <p class="lead">The method run to its stop, with every choice of an analysis on a control. Thirteen cases: what a wrong number of components looks like, what each constraint buys, and when a good fit hides a wrong answer.</p>
+          <p class="lead">The method run to its stop, with every choice of an analysis on a control. Fifteen cases, the everyday ones first: noise, similar species, a drifting baseline, a wrong number of components, and constraints that help or mislead.</p>
         </div>
         <div class="wb-center">
           <section class="panel">

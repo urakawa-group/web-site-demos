@@ -105,6 +105,10 @@ should understand the idea by changing something and watching the response.
   setting or sweeps φ. The one exception is the harmonic: the axes of
   demodulated signals follow k (1/k for a square wave), or harmonics above
   the first look empty.
+- **The presentation view is switched off for now** (`PRESENTATION_READY` in
+  `assets/shell.js`): its button stays in the header, disabled and marked "in
+  work", and `?present=` and Shift+P do nothing. Until it is back, the
+  presentation checks below do not apply.
 - **The presentation view of the workbench is not settled yet.** For now it
   is the zoom of the shell, which stacks the three columns.
 
