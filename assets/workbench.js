@@ -27,7 +27,7 @@
 import { C, CHART } from './tokens.js';
 import { richText } from './plot.js';
 import { renderCitations } from './cite.js';
-import { clamp, clone } from './util.js';
+import { clamp, clone, shortName } from './util.js';
 
 /** The element with this id. */
 export const $ = id => document.getElementById(id);
@@ -113,6 +113,8 @@ export function layout() {
 const headsOf = () => [...document.querySelectorAll('.wb-center > .panel')].map(panel => ({ panel, first: panel.firstElementChild, canvas: panel.querySelector('canvas') })).filter(h => h.canvas);
 export function fitWorkbench() {
   const wb = $('workbench'), stage = $('stage'), wide = document.documentElement.dataset.w === 'wide';
+  // an equation part wider than its box is set smaller, so nothing scrolls sideways
+  document.querySelectorAll('.eq-part').forEach(el => { el.style.fontSize = ''; const room = el.parentElement.clientWidth; if (el.offsetWidth > room) el.style.fontSize = `${Math.floor(100 * room / el.offsetWidth)}%`; });
   document.body.classList.toggle('wb-locked', wide);
   if (!wide) { wb.style.height = ''; stage.style.height = ''; headsOf().forEach(h => { h.first.style.minHeight = ''; }); return; }
   wb.style.height = `${Math.max(560, window.innerHeight / zoomOf() - wb.offsetTop)}px`;
@@ -427,7 +429,7 @@ export function speciesCards({ host, items, describe, act, drawn = () => {}, sta
       <div class="sp-top">
         <label class="switch" title="${esc(d.switchTitle ?? '')}"><input type="checkbox" data-sp="on"${d.on ? ' checked' : ''}><span></span></label>
         <span class="sp-swatch${d.dashed ? ' dashed' : ''}"></span>
-        ${f ? `<span class="sp-label">${esc(d.label + (d.tail ?? ''))}</span>` : `<input type="text" data-sp="label" value="${esc(d.label)}" aria-label="name" title="The name of this species${d.tail ? '; what it comes from is added to it' : ''}">`}
+        ${f ? `<span class="sp-label" title="${esc(d.label + (d.tail ?? ''))}">${esc(shortName(d.label))}</span>` : `<input type="text" data-sp="label" value="${esc(d.label)}" aria-label="name" title="The name of this species${d.tail ? '; what it comes from is added to it' : ''}">`}
         <button type="button" class="sp-fold" data-sp="fold" aria-expanded="${!f}" title="${f ? 'Show the settings of this species' : 'Fold this species to its name'}">${f ? '▸' : '▾'}</button>
         ${d.removable ? '<button type="button" class="sp-x" data-sp="remove" title="remove this added species">×</button>'
           : d.changed == null ? '' : `<button type="button" class="rst" data-sp="reset" title="this species back to the case"${d.changed ? '' : ' hidden'}>↺</button>`}
@@ -451,7 +453,7 @@ export function speciesCards({ host, items, describe, act, drawn = () => {}, sta
       if (!list[i]) return;
       const d = describe(list[i], i);
       el.classList.toggle('off', !d.on);
-      const lab = el.querySelector('.sp-label'); if (lab) lab.textContent = d.label + (d.tail ?? '');
+      const lab = el.querySelector('.sp-label'); if (lab) { lab.textContent = shortName(d.label); lab.title = d.label + (d.tail ?? ''); }
       const rst = el.querySelector('[data-sp="reset"]'); if (rst) rst.hidden = !d.changed;
     });
   }

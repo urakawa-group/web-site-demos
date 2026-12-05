@@ -120,6 +120,15 @@ should understand the idea by changing something and watching the response.
   lets the centre scroll instead of squeezing them (`MIN_PLOT`), and one
   too narrow for both side panels opens with the values folded away
   (`ROOMY`, both in `workbench.js`).
+- **One equation, one box.** An equation that appears on more than one page
+  is defined once (`_matrix/formulas.js`, `mes-psd/formulas.js`) and reads
+  the same everywhere, title, text and symbols; a page ties it to its panel
+  with `onPanel`. If a page needs it differently, that is a second equation
+  with its own title. No equation scrolls sideways: it breaks at an `&emsp;`,
+  or `math` is a list of lines.
+- **Species go by their short name** (A, B, C) in legends, plots and tables;
+  the full name ("B, from A", "D, static") is the tooltip. Red and blue are
+  "positive" and "negative" in every legend.
 - **An equation and its plot name each other.** A `callout({ panel: 2 })`
   (or `onPanel(EQ_BILINEAR, 1)`) gets a square mark with the panel number that highlights the
   panel and goes up to it; the panel title gets a round "=", which goes down to
@@ -192,7 +201,7 @@ should understand the idea by changing something and watching the response.
   two functions.
 - **Code several topics share sits in a folder beside them**, named with an
   underscore: `demos/spectroscopy/_matrix/` holds the mock mixture, its
-  controls, the data panel, the two shared equations and EFA for the Rank and
+  controls, the data panel, the shared equations and EFA for the Rank and
   MCR-ALS pages. What only one topic uses stays in that topic (`rank/rank.js`,
   `rank/technique.js`, `mcr-als/als.js`, `mes-psd/stimulus.js`). Noise (`rng`) and a Gaussian
   band (`gauss`) are in `assets/linalg.js`. A general drawing helper goes to `assets/plot.js`.

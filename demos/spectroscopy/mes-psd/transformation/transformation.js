@@ -7,7 +7,8 @@
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { plot, ticks, richText, rgba, heatmap, legend } from '../../../../assets/plot.js';
-import { frac, integral, sum, callout } from '../../../../assets/formulas.js';
+import { frac, sum, callout, onPanel } from '../../../../assets/formulas.js';
+import { EQ_PSD, EQ_TCON } from '../formulas.js';
 import { rng, gauss } from '../../../../assets/linalg.js';
 import { INPUTS, T, NOISE_MAX, noiseSigma, at, disturbed as isDisturbed, solve } from './model.js';
 import { SHAPE_NAME } from '../stimulus.js';
@@ -31,17 +32,7 @@ const DISPLAY_ONLY = ['phi', 'clean', 'kUpTo', 'view4'];
 
 
 const EQUATIONS = [
-  callout({
-    title: 'Phase-Sensitive Detection', panel: [1, 2],
-    math: `<i>A<sub>k</sub></i>(<i>φ</i>) = ${frac('2', '<i>T</i>')} ${integral('0', '<i>T</i>')} <i>A</i>(<i>t</i>) sin(<i>kωt</i> + <i>φ</i>) d<i>t</i>, &emsp; <i>ω</i> = ${frac('2π', '<i>T</i>')}`,
-    text: 'Section 1 draws this equation term by term: the reference, the product, the integral up to <i>t</i>. A constant in <i>A</i>(<i>t</i>) meets the sine with zero area and drops out [@handbook, Fig. 42.1, p. 969] [@weyel, Eq. 1].',
-    symbols: [
-      ['<i>A<sub>k</sub></i>(<i>φ</i>)', 'phase-resolved absorbance at harmonic <i>k</i> and phase angle <i>φ</i>'],
-      ['<i>A</i>(<i>t</i>)', 'absorbance of the averaged period at one spectral position'],
-      ['<i>T</i>, <i>t</i>', 'period, and time within it from switch-on'],
-      ['<i>k</i>, <i>φ</i>', 'harmonic and phase angle of the demodulation'],
-    ],
-  }),
+  onPanel(EQ_PSD, [1, 2]),
   callout({
     title: 'The Phasor Form', panel: 3,
     math: `<i>A<sub>k</sub></i>(<i>φ</i>) = <i>I<sub>k</sub></i> cos <i>φ</i> + <i>Q<sub>k</sub></i> sin <i>φ</i> = |<i>A<sub>k</sub></i>| cos(<i>φ</i> − <i>φ</i><sub>max</sub>)`,
@@ -53,12 +44,7 @@ const EQUATIONS = [
       ['<i>φ</i><sub>max</sub>', 'atan2(<i>Q<sub>k</sub></i>, <i>I<sub>k</sub></i>), the angle of the arrow'],
     ],
   }),
-  callout({
-    title: 'Time Value', panel: 3,
-    math: `<i>t</i><sub>con</sub> = ${frac('360° − <i>φ</i><sub>max</sub>', '360°')} · ${frac('<i>T</i>', '<i>k</i>')}`,
-    text: 'Reads the angle of the arrow as a delay after the stimulus [@weyel, Eq. 2]; divided by <i>k</i> because the period of harmonic <i>k</i> is <i>T</i>/<i>k</i>.',
-    symbols: [['<i>t</i><sub>con</sub>', 'time value, between 0 and <i>T</i>/<i>k</i>']],
-  }),
+  onPanel(EQ_TCON, 3),
   callout({
     title: 'The Period as a Sum of Harmonics', panel: 4,
     math: `<i>A</i>(<i>t</i>) = <i>a</i>₀ + ${sum('<i>k</i> = 1', '∞')} [<i>I<sub>k</sub></i> sin(<i>kωt</i>) + <i>Q<sub>k</sub></i> cos(<i>kωt</i>)]`,
@@ -409,7 +395,7 @@ let P4 = null;
 function drawMap() {
   const st = state.s, sc = SC(), { noise, nIQ } = mapData();
   const xt = [0, 10, 20, 30, 40, 50, 60].map(v => [v, String(v)]);
-  const scaleLeg = ['> 0', C['map-pos'], 'bar'], negLeg = ['< 0', C['map-neg'], 'bar'];
+  const scaleLeg = ['positive', C['map-pos'], 'bar'], negLeg = ['negative', C['map-neg'], 'bar'];
   if (st.view4 === 'mapT') {
     const val = (j, x) => GA[x] + S.A[j] * GB[x] + noise[j][x];
     heatmap($('cHarm'), { scale: sc, x: [0, 60], y: [0, T], xlabel: 'spectral position / –', ylabel: 'time in the period / *T*', xticks: xt, yticks: T_TICKS }, M + 1, XS.length, val, 1.9,

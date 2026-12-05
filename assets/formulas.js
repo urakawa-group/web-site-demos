@@ -8,10 +8,13 @@ export const frac = (num, den) => `<span class="frac"><span class="num">${num}</
 /** A matrix written out, rows of cells between square brackets: mat([['1', '<i>a</i>'], ['<i>b</i>', '1']]). */
 export const mat = rows => `<span class="mat" style="--cols:${rows[0].length}">${rows.flat().map(c => `<span>${c}</span>`).join('')}</span>`;
 export const sum = (lo, hi) => `<span class="int">Σ<span class="lims"><span>${hi}</span><span>${lo}</span></span></span>`;
-/** panel: the number of the panel (or panels, [3, 4]) the equation is drawn in; the workbench links the two. */
+/**
+ * panel: the number of the panel (or panels, [3, 4]) the equation is drawn in; the workbench links the two.
+ * math: one line, or a list of lines. A line breaks only where it has an &emsp;, so no equation needs scrolling.
+ */
 export const callout = ({ title, math, text, symbols, panel }) => `<div class="eq-callout"${panel ? ` data-panel="${[].concat(panel).join(' ')}"` : ''}>
   <div class="eq-head">${title}</div>
-  <div class="eq-math">${math}</div>
+  <div class="eq-math">${[].concat(math).map(line => `<div>${line.split(/\s*&emsp;\s*/).map(part => `<span class="eq-part">${part}</span>`).join(' ')}</div>`).join('')}</div>
   <p class="eq-text">${text}</p>
   <dl class="eq-symbols">${symbols.map(([sym, what]) => `<dt>${sym}</dt><dd>${what}</dd>`).join('')}</dl>
 </div>`;

@@ -9,6 +9,7 @@ import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { callout, frac, mat, onPanel } from '../../../../assets/formulas.js';
 import { plot, ticks, rgba, fillBetween, legend } from '../../../../assets/plot.js';
+import { shortName } from '../../../../assets/util.js';
 import {
   valueControls, foldingGroups, setSeg, rail, grip, localIn, onJump, clamp, layout, casePage, segClick, SC, $,
 } from '../../../../assets/workbench.js';
@@ -17,7 +18,7 @@ import { M, COLOR, fmtPct, nameOf, SOURCES as COMMON_SOURCES } from '../../_matr
 import {
   T_TICKS, XLAB_T, axOf, xRangeOf, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC } from '../../_matrix/draw.js';
 import { dataControls, carriedData, lin } from '../../_matrix/data-controls.js';
-import { EQ_BILINEAR } from '../../_matrix/formulas.js';
+import { EQ_BILINEAR, EQ_RESIDUAL } from '../../_matrix/formulas.js';
 import { R_MAX, rotate, negativity } from '../rotate.js';
 import { TWO, CASES, solve, mix } from './model.js';
 
@@ -70,12 +71,7 @@ const EQUATIONS = [
     text: 'Asking each of the four curves above to stay at or above zero gives one limit each: the profiles limit <i>a</i> and <i>b</i> from below, the spectra from above. A limit is zero, and that side is pinned, when there is a time with one species and not the other, or a point of the spectrum where one absorbs and the other does not; for windows in time these are the conditions of the resolution theorems of Manne [@manne, Theorems 1 and 2, pp. 91–92]. That non-negativity leaves a band of answers for two components goes back to Lawton and Sylvestre [@lawton]; for more components the band is found numerically, between the largest and the smallest contribution a species can have [@bands, Section 3.2, pp. 99–100]. With a tolerance <i>τ</i> the page asks for min ≥ −<i>τ</i> · max of each curve and finds the limits numerically.',
     symbols: [['min<sub><i>t</i></sub>, min<sub><i>ν</i></sub>', 'the smallest value over the run, and over the spectrum']],
   }),
-  callout({
-    title: 'Residual Error',
-    math: `residual error (%) = 100 √(${frac('Σ <i>e<sub>ij</sub></i>²', 'Σ <i>x<sub>ij</sub></i>²')}), &emsp; <b>E</b> = <b>X</b> − <b>C</b>′ <b>S</b>′<sup>T</sup>`,
-    text: 'The fit measure reported for MCR-ALS [@ch29, Eq. 29.2, p. 627], computed here from the mixed profiles and spectra at every move. It stays where it is, and it is never below what the first two components of the SVD leave, the best any two components can do.',
-    symbols: [['<i>e<sub>ij</sub></i>, <i>x<sub>ij</sub></i>', 'an element of the residual and of the data']],
-  }),
+  EQ_RESIDUAL,
 ];
 
 const GENERAL = `<h2>What This Page Shows</h2>
@@ -192,8 +188,8 @@ function drawRot() {
 }
 
 const curveLegend = () => [
-  ...D.pair.map(sp => [`${nameOf(state.s, state.s.species.indexOf(sp))}, mixed`, COLOR[sp.key], '']),
-  ['true', TRUE, 'dashed'], ['where it can lie', BAND, 'bar'], ['below zero', NEG, 'bar'],
+  ...D.pair.map(sp => [`${shortName(sp.label)}, mixed`, COLOR[sp.key], '', nameOf(state.s, state.s.species.indexOf(sp))]),
+  ['true', TRUE, 'dashed'], ['where it can lie', BAND, 'bar'], ['negative', NEG, 'bar'],
 ];
 /** Panels 3 and 4: the mixed curves over the true ones, with their bands. */
 function drawCurves(cv, opts, xs, items) {
@@ -231,7 +227,7 @@ function drawTable() {
   const by = { C: 'C', S: 'S', '': 'edge' };
   const rng = r => `${f3(r.lo)} … ${f3(r.hi)}`, who = r => `${by[r.loBy]} · ${by[r.hiBy]}`;
   const mark = ok => (ok ? '' : ` style="color:${C['map-neg-strong']}"`);
-  $('readout').innerHTML = `<tr><th>&lt; 0, % of max</th><th style="color:${COLOR[A]}">${A}</th><th style="color:${COLOR[B]}">${B}</th></tr>
+  $('readout').innerHTML = `<tr><th>negative, % of max</th><th style="color:${COLOR[A]}">${A}</th><th style="color:${COLOR[B]}">${B}</th></tr>
     <tr><td>profile</td><td>${pc(R.neg.cA)}</td><td>${pc(R.neg.cB)}</td></tr>
     <tr><td>spectrum</td><td>${pc(R.neg.sA)}</td><td>${pc(R.neg.sB)}</td></tr>
     <tr><th></th><th>now</th><th>allowed</th></tr>
@@ -243,7 +239,7 @@ function drawTable() {
     <tr><td>det <b>T</b></td><td>${R.cur.det.toFixed(3)}</td><td></td></tr>
     <tr><th></th><th>mixed</th><th>SVD, 2</th></tr>
     <tr><td>error / %</td><td>${fmtPct(R.relErr)}</td><td>${fmtPct(D.pca2)}</td></tr>`;
-  $('sideNote').innerHTML = `"&lt; 0" is how far a curve goes below zero, in % of its own maximum. "allowed" is where neither profile nor spectrum does so by more than the tolerance; "set by" names what gives the lower and the upper limit, <b>C</b>, <b>S</b> or the edge of the slider. "SVD, 2" is the residual error of the first two components, the least two components can leave.`;
+  $('sideNote').innerHTML = `"negative" is how far a curve goes below zero, in % of its own maximum. "allowed" is where neither profile nor spectrum does so by more than the tolerance; "set by" names what gives the lower and the upper limit, <b>C</b>, <b>S</b> or the edge of the slider. "SVD, 2" is the residual error of the first two components, the least two components can leave.`;
 }
 
 function draw() {

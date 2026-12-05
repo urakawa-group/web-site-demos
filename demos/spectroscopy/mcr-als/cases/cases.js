@@ -9,6 +9,7 @@ import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { callout, frac, onPanel } from '../../../../assets/formulas.js';
 import { plot, ticks, rgba, fillBetween, legend, heatmap } from '../../../../assets/plot.js';
+import { shortName } from '../../../../assets/util.js';
 import { svd } from '../../../../assets/linalg.js';
 import {
   valueControls, foldingGroups, setSeg, rail, clamp, layout, casePage, segClick, SC, $,
@@ -18,7 +19,7 @@ import { M, DATA_BASE, COLOR, DROPPED, LEVEL, fmtPct, nameOf, SOURCES as COMMON_
 import {
   T_TICKS, XLAB_T, LOG_TICKS, axOf, xRangeOf, dataLimits, drawData, drawBlocks, MAP_LEGEND, BLOCK_LEGEND } from '../../_matrix/draw.js';
 import { dataControls, carriedData, lin, log } from '../../_matrix/data-controls.js';
-import { EQ_BILINEAR } from '../../_matrix/formulas.js';
+import { EQ_BILINEAR, EQ_RESIDUAL } from '../../_matrix/formulas.js';
 import { run, congruence } from '../als.js';
 import { NMAX, CASES, windowsOn, solve } from './model.js';
 
@@ -56,7 +57,7 @@ const EQUATIONS = [
   }),
   callout({
     title: 'Unimodality and Windows', panel: 3,
-    math: '<b>c</b><sub><i>i</i></sub> ← the closest curve with one maximum; &emsp; <i>c<sub>ki</sub></i> ← 0 outside the window of species <i>i</i>',
+    math: ['<b>c</b><sub><i>i</i></sub> ← the closest curve with one maximum;', '<i>c<sub>ki</sub></i> ← 0 outside the window of species <i>i</i>'],
     text: 'Unimodality replaces each profile by the nearest one that rises to a single maximum and falls again, found by fitting a rising and a falling curve on either side of every possible peak position [@unimodal, pp. 229–230]. Windows set a concentration to zero where the species is known to be absent; here the windows are those of evolving factor analysis [@tauler, p. 139].',
     symbols: [],
   }),
@@ -66,12 +67,7 @@ const EQUATIONS = [
     text: 'Consecutive first-order steps 1 → 2 → … → <i>N</i>. In every round the components are put in the order in which they peak, the rate constants are fitted to their profiles, and the profiles are replaced by the model, each times its own scale [@hardsoft]. The page offers this one mechanism; a real analysis has to choose its own.',
     symbols: [['<i>k</i><sub>1</sub>, <i>k</i><sub>2</sub>', 'rate constants, fitted between 0.001 and 2 min⁻¹']],
   }),
-  callout({
-    title: 'Residual Error', panel: 2,
-    math: `residual error (%) = 100 √(${frac('Σ <i>e<sub>ij</sub></i>²', 'Σ <i>x<sub>ij</sub></i>²')}), &emsp; <b>E</b> = <b>X</b> − <b>C</b> <b>S</b><sup>T</sup>`,
-    text: 'The size of what the model leaves over, as a percentage of the size of the data [@ch29, Eq. 29.2, p. 627]. It cannot fall below what the first <i>N</i> components of the SVD leave. Close to that level, the constraints cost nothing; well above it, a constraint or the number of components is at odds with the data.',
-    symbols: [['<i>e<sub>ij</sub></i>, <i>x<sub>ij</sub></i>', 'an element of the residual and of the data']],
-  }),
+  onPanel(EQ_RESIDUAL, 2),
 ];
 
 const GENERAL = `<h2>What This Page Shows</h2>
@@ -145,10 +141,10 @@ function drawRun() {
 }
 
 const curveLegend = () => [
-  ...Array.from({ length: D.n }, (_, i) => D.of[i] && [D.of[i].base ? 'baseline' : nameOf(state.s, state.s.species.indexOf(D.of[i].sp)), colourOf(i), '']),
+  ...Array.from({ length: D.n }, (_, i) => D.of[i] && (D.of[i].base ? ['baseline', colourOf(i), ''] : [shortName(D.of[i].sp.label), colourOf(i), '', nameOf(state.s, state.s.species.indexOf(D.of[i].sp))])),
   // the components no species answers to share one entry: they are drawn in one grey
   (lone => lone.length > 0 && [`component${lone.length > 1 ? 's' : ''} ${lone.join(', ')}, no partner`, colourOf(lone[0] - 1), ''])(Array.from({ length: D.n }, (_, i) => i + 1).filter(i => !D.of[i - 1])),
-  ['true', C['ink-500'], 'dashed'], ['below zero', NEG, 'bar'], ...(state.s.spread ? [['range over 8 initial guesses', rgba(C['ink-700'], 0.16), 'bar']] : []),
+  ['true', C['ink-500'], 'dashed'], ['negative', NEG, 'bar'], ...(state.s.spread ? [['range over 8 initial guesses', rgba(C['ink-700'], 0.16), 'bar']] : []),
 ];
 /** Panels 3 and 4: the resolved curves over the true ones. Every true species is drawn, resolved or not. */
 function drawCurves(cv, opts, xs, now, tru) {

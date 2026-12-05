@@ -357,12 +357,17 @@ export function run(X, { n, init, seed, noise = 0, thr = 2, S0 = null, solver = 
     }
     if (hard && ts) { const h = hardModel(C, ts, ks); C = h.C; ks = h.ks; ch = true; }
     push('conC', it, ch);
-    const pull = solver === 'minvol' && lambda > 0 ? volumePull(C, S, lambda) : null;
-    S = solver === 'pg' ? gradS(X, C, S) : lsS(X, C, pull);
-    push('lsS', it);
+    // the known spectra are held: only the others are fitted, to what the known ones leave of the data
+    const held = S.slice(0, nk), Cf = C.slice(nk);
+    const Xf = nk ? X.map((row, i) => row.map((x, j) => { let v = x; for (let k = 0; k < nk; k++) v -= C[k][i] * held[k][j]; return v; })) : X;
     ch = false;
-    if (nnS && S.some(s => s.some(x => x < 0))) { S = exact ? nnlsS(X, C, pull) : clip(S); ch = true; }
-    if (nk) { S = S.map((s, k) => (k < nk ? Array.from(known[k]) : s)); ch = true; }
+    if (Cf.length) {
+      const pull = solver === 'minvol' && lambda > 0 ? volumePull(Cf, S.slice(nk), lambda) : null;
+      let Sf = solver === 'pg' ? gradS(Xf, Cf, S.slice(nk)) : lsS(Xf, Cf, pull);
+      S = [...held, ...Sf];
+      push('lsS', it);
+      if (nnS && Sf.some(s => s.some(x => x < 0))) { Sf = exact ? nnlsS(Xf, Cf, pull) : clip(Sf); S = [...held, ...Sf]; ch = true; }
+    } else push('lsS', it);
     if (norm && !closure) {
       const mx = S.map(s => Math.max(...s));
       if (mx.some(v => v > 0 && Math.abs(v - 1) > 1e-12)) ch = true;

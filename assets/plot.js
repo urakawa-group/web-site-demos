@@ -192,8 +192,8 @@ export function fillBetween(p, xs, lo, hi, color) {
 /* ---------------------------------------------------------------------------
    Legends and heat maps
    --------------------------------------------------------------------------- */
-/** The legend above a plot: items are [label, colour, class] ('' solid, 'dashed', 'bar', 'dot', …); a falsy item is left out. */
-export const legendHtml = items => items.filter(Boolean).map(([label, color, cls]) => `<span class="${cls}" style="--c:${color}">${label}</span>`).join('');
+/** The legend above a plot: items are [label, colour, class, tooltip] ('' solid, 'dashed', 'bar', 'dot', …); a falsy item is left out. */
+export const legendHtml = items => items.filter(Boolean).map(([label, color, cls, tip]) => `<span class="${cls}" style="--c:${color}"${tip ? ` title="${String(tip).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"` : ''}>${label}</span>`).join('');
 export const legend = (el, items) => { el.innerHTML = legendHtml(items); };
 
 const mix = (c1, c2, f) => hexRgb(c1).map((x, i) => x + (hexRgb(c2)[i] - x) * f);

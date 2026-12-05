@@ -9,6 +9,7 @@ import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { callout, frac, sum, onPanel } from '../../../../assets/formulas.js';
 import { plot, ticks, rgba, fillBetween, legend } from '../../../../assets/plot.js';
+import { shortName } from '../../../../assets/util.js';
 import { svd } from '../../../../assets/linalg.js';
 import {
   valueControls, foldingGroups, setSeg, rail, grip, dragRuler, clamp, layout, casePage, segClick, SC, $,
@@ -18,7 +19,7 @@ import { M, COLOR, DROPPED, LEVEL, fmtPct, nameOf, SOURCES as COMMON_SOURCES } f
 import {
   T_TICKS, XLAB_T, LOG_TICKS, axOf, xRangeOf, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, dragDataK } from '../../_matrix/draw.js';
 import { lin, dataControls, carriedData } from '../../_matrix/data-controls.js';
-import { EQ_BILINEAR } from '../../_matrix/formulas.js';
+import { EQ_BILINEAR, EQ_RESIDUAL } from '../../_matrix/formulas.js';
 import { run, congruence, volume } from '../als.js';
 import { NMAX, LAST, SOLVERS, CASES, solve } from './model.js';
 
@@ -55,6 +56,8 @@ const SOURCES = {
    --------------------------------------------------------------------------- */
 const TEMPO = { slow: [1500, 1], normal: [350, 1], fast: [120, 4] };   // ms per tick, steps per tick
 let ITERS = 30, NSTEP = 4 * ITERS;   // of the solver in use, set in compute()
+/** The round a step belongs to (0: the guess) and its place among the four steps of that round. */
+const roundOf = i => Math.ceil(i / 4), subOf = i => (i ? (i - 1) % 4 + 1 : 0);
 const DISPLAY_ONLY = ['step', 'k', 'tempo', 'view1', 'view2'];
 const EQUATIONS = [
   onPanel(EQ_BILINEAR, 1),
@@ -82,12 +85,7 @@ const EQUATIONS = [
     text: 'The product <b>c</b><sub><i>i</i></sub> <b>s</b><sub><i>i</i></sub><sup>T</sup> does not change when one factor is multiplied and the other divided by the same number, so the scale of each species has to be set by hand. Here every spectrum gets a maximum of 1. The true curves are drawn the same way, the true spectra at a maximum of 1 and the true profiles times the height their spectra had.',
     symbols: [],
   }),
-  callout({
-    title: 'Residual Error', panel: 2,
-    math: `residual error (%) = 100 √(${frac('Σ <i>e<sub>ij</sub></i>²', 'Σ <i>x<sub>ij</sub></i>²')}), &emsp; <b>E</b> = <b>X</b> − <b>C</b> <b>S</b><sup>T</sup>`,
-    text: 'The fit measure reported for MCR-ALS [@ch29, Eq. 29.2, p. 627], here after every sub-step. A least-squares step can only lower it or leave it; a constraint step can raise it. It cannot fall below what the first <i>N</i> components of the SVD leave.',
-    symbols: [['<i>e<sub>ij</sub></i>, <i>x<sub>ij</sub></i>', 'an element of the residual and of the data']],
-  }),
+  onPanel(EQ_RESIDUAL, 2),
 ];
 
 const GENERAL = `<h2>What This Page Shows</h2>
@@ -152,6 +150,7 @@ function drawStepper() {
   $('stepper').innerHTML = `<button type="button" class="st slim${c.kind === 'init' ? ' on' : ''}" data-s="init" title="Go to the initial guess"><span class="st-n">0</span><span class="st-t">Initial guess of <b>S</b></span></button>`
     + SOLVERS[state.s.solver].steps.map(([t, d], i) => `<button type="button" class="st${c.kind === STEP_KINDS[i] ? ' on' : ''}" data-s="${STEP_KINDS[i]}" title="Go to step ${i + 1} of this round"><span class="st-n">${i + 1}</span><span class="st-t">${t}</span><span class="st-d">${d}</span></button>`).join('');
   $('stepText').innerHTML = explain();
+  if ($('stepSub')) $('stepSub').textContent = subOf(stepIdx());
   $('vStep').textContent = c.kind === 'init' ? 'before round 1' : `round ${c.it} of ${ITERS}`;
   $('pC').classList.toggle('acting', c.kind === 'lsC' || c.kind === 'conC');
   $('pS').classList.toggle('acting', c.kind === 'init' || c.kind === 'lsS' || c.kind === 'conS');
@@ -222,8 +221,8 @@ function drawStep() {
 }
 
 const curveLegend = withK => [
-  ...Array.from({ length: D.n }, (_, i) => [D.of[i] ? nameOf(state.s, state.s.species.indexOf(D.of[i].sp)) : `component ${i + 1}`, colourOf(i), '']),
-  ['true', C['ink-500'], 'dashed'], ['before this step', BEFORE, ''], ['below zero', NEG, 'bar'],
+  ...Array.from({ length: D.n }, (_, i) => (D.of[i] ? [shortName(D.of[i].sp.label), colourOf(i), '', nameOf(state.s, state.s.species.indexOf(D.of[i].sp))] : [`component ${i + 1}`, colourOf(i), ''])),
+  ['true', C['ink-500'], 'dashed'], ['before this step', BEFORE, ''], ['negative', NEG, 'bar'],
   ...(withK ? [['spectrum <i>k</i>', CUT, 'dashed']] : []),
 ];
 /** Panels 3 and 4: the curves after this step, before it, and the true ones. Returns the plot. */
@@ -291,7 +290,7 @@ const data = dataControls(state, caseS);
 const onOff = v => (v ? 'on' : 'off');
 const sums = foldingGroups(() => ({
   case: `${state.idx + 1} · ${CASES[state.idx].title}`,
-  run: `step ${stepIdx()} of ${NSTEP} · ${state.s.tempo}`,
+  run: `round ${roundOf(stepIdx())} of ${ITERS}, step ${subOf(stepIdx())} of 4 · ${state.s.tempo}`,
   als: `<i>N</i> = ${state.s.n} · guess: ${{ data: 'data', efa: 'EFA', svd: 'SVD', random: 'random' }[state.s.init]}`,
   solver: `${SOLVERS[state.s.solver].short}${state.s.solver === 'minvol' ? ` · <i>λ</i> ${state.s.lambda.toPrecision(1)}` : ''}`,
   constraints: `<b>C</b> ${onOff(state.s.nnC)} · <b>S</b> ${onOff(state.s.nnS)} · scale ${onOff(state.s.norm)}`,
@@ -300,7 +299,8 @@ const sums = foldingGroups(() => ({
 function bindOf(key) {
   const b = data.bind(key);
   if (b) return b;
-  if (key === 'step') return { label: 'step', unit: `of ${NSTEP}`, ...lin(0, NSTEP, 1, 0), get: () => stepIdx(), set: v => { state.s.step = clamp(Math.round(v), 0, NSTEP); }, caseV: () => Math.min(caseS().step, NSTEP), def: 0, redraw: 'draw' };
+  // the slider moves by steps, four to a round; the number is the round, and the step within it stands beside it
+  if (key === 'step') return { label: 'round', unit: `of ${ITERS} · step <span id="stepSub">${subOf(stepIdx())}</span> of 4`, ...lin(0, ITERS, 0.25, 0), fmt: v => String(roundOf(4 * v)), get: () => stepIdx() / 4, set: v => { state.s.step = clamp(Math.round(4 * v), 0, NSTEP); }, caseV: () => Math.min(caseS().step, NSTEP) / 4, def: 0, redraw: 'draw' };
   if (key === 'lambda') return { label: 'volume weight <i>λ</i>', unit: '', min: 0, max: 30, step: 1, toR: v => Math.round(10 * (Math.log10(Math.max(v, 1e-4)) + 4)), fromR: r => 10 ** (r / 10 - 4), fmt: v => (+v).toPrecision(2), get: () => state.s.lambda, set: v => { state.s.lambda = clamp(v, 1e-4, 0.1); }, caseV: () => caseS().lambda, def: 0.001, off: () => state.s.solver !== 'minvol', redraw: 'update' };
   throw new Error(`no control ${key}`);
 }

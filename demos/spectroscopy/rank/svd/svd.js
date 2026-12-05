@@ -17,7 +17,7 @@ import { M, KEPT, DROPPED, CUT, LEVEL, COLOR, fmtS, fmtPct, nameOf, SOURCES as C
 import {
   T_TICKS, XLAB_T, axOf, xRangeOf, LOG_TICKS, MAP_LEGEND, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC, dragDataK } from '../../_matrix/draw.js';
 import { dataControls, carriedData, lin } from '../../_matrix/data-controls.js';
-import { EQ_BILINEAR, EQ_NOISE } from '../../_matrix/formulas.js';
+import { EQ_BILINEAR, EQ_NOISE, EQ_RESIDUAL } from '../../_matrix/formulas.js';
 import { residual } from '../rank.js';
 import { techniqueSwitch } from '../technique.js';
 import { NMAX, CASES, solve, NTAB } from './model.js';
@@ -57,11 +57,12 @@ const EQUATIONS = [
     text: 'Keeping the first <i>n</i> components gives the matrix of rank <i>n</i> closest to <b>X</b> in the least-squares sense (the Eckart–Young theorem), and the squared residual is the sum of the dropped <i>σ<sub>i</sub></i>². Standard linear algebra. Panel 4 draws it as blocks, <b>X</b> ≈ <b>U</b><sub><i>n</i></sub> diag(<b>σ</b><sub><i>n</i></sub>) <b>V</b><sub><i>n</i></sub><sup>T</sup> + <b>E</b>.',
     symbols: [['<i>e<sub>ij</sub></i>', 'residual of spectrum <i>i</i> at point <i>j</i>']],
   }),
+  onPanel(EQ_RESIDUAL, 4),
   callout({
-    title: 'Residual Error', panel: 4,
-    math: `residual error (%) = 100 √(${frac('Σ <i>e<sub>ij</sub></i>²', 'Σ <i>x<sub>ij</sub></i>²')}), &emsp; variance explained (%) = 100 (1 − ${frac('Σ <i>e<sub>ij</sub></i>²', 'Σ <i>x<sub>ij</sub></i>²')})`,
-    text: 'The fit measure the chapter reports for MCR-ALS [@ch29, Eq. 29.2, p. 627], here for the rebuild from <i>n</i> components. The variance explained is the same ratio without the root.',
-    symbols: [['<i>x<sub>ij</sub></i>', 'an element of <b>X</b>']],
+    title: 'Variance Explained', panel: 4,
+    math: `variance explained (%) = 100 (1 − ${frac('Σ <i>e<sub>ij</sub></i>²', 'Σ <i>x<sub>ij</sub></i>²')})`,
+    text: 'The same ratio as in the residual error, without the root: the share of the sum of squares the first <i>n</i> components carry.',
+    symbols: [['<i>e<sub>ij</sub></i>, <i>x<sub>ij</sub></i>', 'an element of the residual and of the data']],
   }),
   callout({
     title: 'Eigenvectors Compared (OPALS)', panel: 2,

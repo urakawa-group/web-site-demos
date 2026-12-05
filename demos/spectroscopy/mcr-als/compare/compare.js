@@ -10,12 +10,13 @@ import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { callout, frac } from '../../../../assets/formulas.js';
 import { plot, ticks, legend } from '../../../../assets/plot.js';
+import { shortName } from '../../../../assets/util.js';
 import { svd } from '../../../../assets/linalg.js';
 import {
   valueControls, foldingGroups, setSeg, rail, clamp, layout, casePage, segClick, SC, $,
 } from '../../../../assets/workbench.js';
 import { T_END } from '../../_matrix/mixture.js';
-import { LEVEL, fmtPct, nameOf, SOURCES as COMMON_SOURCES } from '../../_matrix/data.js';
+import { LEVEL, fmtPct, SOURCES as COMMON_SOURCES } from '../../_matrix/data.js';
 import { T_TICKS, XLAB_T, LOG_TICKS, axOf, xRangeOf, dataLimits } from '../../_matrix/draw.js';
 import { lin, dataControls, carriedData, log } from '../../_matrix/data-controls.js';
 import { EQ_BILINEAR } from '../../_matrix/formulas.js';
@@ -135,7 +136,7 @@ function drawSpecies() {
     p.line(xs, t[key], C['ink-500'], CHART.lineHighlight, CHART.dash);
   }
   p.axes();
-  $('sub2').textContent = t ? `The ${prof ? 'profile' : 'spectrum'} each solver gives ${nameOf(st, st.species.indexOf(t.sp))}, over the true one.` : 'No species is switched on.';
+  $('sub2').textContent = t ? `The ${prof ? 'profile' : 'spectrum'} each solver gives ${shortName(t.sp.label)}, over the true one.` : 'No species is switched on.';
   legend($('leg2'), [...solverLegend(), ['true', C['ink-500'], 'dashed']]);
 }
 function drawGuess() {

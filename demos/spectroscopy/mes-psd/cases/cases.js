@@ -4,11 +4,12 @@
  * changes the values, it never adds or removes a control. See the comment
  * block in index.html for the model and the sources.
  */
-import { clone } from '../../../../assets/util.js';
+import { clone, shortName } from '../../../../assets/util.js';
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { plot, ticks, richText, legend } from '../../../../assets/plot.js';
-import { frac, integral, sum, callout } from '../../../../assets/formulas.js';
+import { frac, sum, callout, onPanel } from '../../../../assets/formulas.js';
+import { EQ_PSD, EQ_TCON } from '../formulas.js';
 import {
   AXES, DYN_COLORS, SLOTS, MAX_SPECIES, DEFAULT_SLOTS, mapAxis, CASES, M, SIG_MAX, sigmaFromSlider, isStatic, liveOf, isDyn, solve, sp,
   driverOf,
@@ -41,30 +42,8 @@ const GENERAL = `<h2>What This Page Shows</h2>
   <p>Each dot marks <i>φ</i><sub>max</sub> of a band, labelled with its lag <i>δ</i> = 360° − <i>φ</i><sub>max</sub>. Each ring marks a <i>φ</i> where that band is gone, 90° from its maximum. Hover a dot or a ring and panel 3 shows the phase-resolved spectrum there, with a note on what each band does at that angle; click to keep it. Grab the dashed green ruler by its triangle or line to set <i>φ</i> by hand.</p>`;
 
 const EQ = {
-  psd: callout({
-    title: 'Phase-Sensitive Detection', panel: 3,
-    math: `<i>A<sub>k</sub></i>(<i>φ</i>) = ${frac('2', '<i>T</i>')} ${integral('0', '<i>T</i>')} <i>A</i>(<i>t</i>) sin(<i>kωt</i> + <i>φ</i>) d<i>t</i>, &emsp; <i>ω</i> = ${frac('2π', '<i>T</i>')}`,
-    text: 'Multiplies the averaged period by a sine of the <i>k</i>-th harmonic, shifted by <i>φ</i>, and integrates over one period. Whatever is constant over the period integrates to zero and drops out [@handbook, Fig. 42.1, p. 969] [@weyel, Eq. 1].',
-    symbols: [
-      ['<i>A<sub>k</sub></i>(<i>φ</i>)', 'phase-resolved absorbance at harmonic <i>k</i> and phase angle <i>φ</i>, in the units of <i>A</i>'],
-      ['<i>A</i>(<i>t</i>)', 'absorbance of the averaged period at time <i>t</i>, at one spectral position'],
-      ['<i>T</i>', 'period of the stimulus'],
-      ['<i>t</i>', 'time within the period, 0 at switch-on'],
-      ['<i>k</i>', 'demodulation index, the harmonic: 1, 2, 3, …'],
-      ['<i>φ</i>', 'phase angle of the demodulation, in °; <i>φ</i><sup>PSD</sup> in the handbook'],
-      ['<i>ω</i>', 'angular frequency of the stimulus'],
-    ],
-  }),
-  tcon: callout({
-    title: 'Time Value', panel: 4,
-    math: `<i>t</i><sub>con</sub> = ${frac('360° − <i>φ</i><sub>max</sub>', '360°')} · ${frac('<i>T</i>', '<i>k</i>')}`,
-    text: 'Reads the phase angle of the maximum back as a delay after the stimulus [@weyel, Eq. 2]. At harmonic <i>k</i> the period is <i>T</i>/<i>k</i>, so this page divides by <i>k</i>; at <i>k</i> = 1 it is the equation as published [@handbook, p. 970].',
-    symbols: [
-      ['<i>t</i><sub>con</sub>', 'time value: how late the signal responds, between 0 and <i>T</i>/<i>k</i>'],
-      ['<i>φ</i><sub>max</sub>', 'phase angle at which <i>A<sub>k</sub></i>(<i>φ</i>) is largest, in °'],
-      ['<i>T</i>, <i>k</i>', 'period and harmonic, as above'],
-    ],
-  }),
+  psd: onPanel(EQ_PSD, 3),
+  tcon: onPanel(EQ_TCON, 4),
   lag: callout({
     title: 'One First-Order Step', panel: 1,
     math: `<i>δ</i> = arctan(<i>ωτ</i>), &emsp; ${frac('|<i>A</i><sub>1</sub>|', '|<i>A</i><sub>1</sub>|<sub><i>τ</i> = 0</sub>')} = ${frac('1', '√(1 + (<i>ωτ</i>)²)')}`,
@@ -242,7 +221,7 @@ function drawSpec() {
   for (const s_ of set) p.line(xs, s_, C['data-faint'], CHART.lineFaint);
   if (st.allPhi && st.absSpec) p.line(xs, env(), C['ink-700'], CHART.lineData, [6, 3]);
   p.line(xs, spec(phi, st.kUpTo && !st.allPhi), C['data-highlight'], CHART.lineHighlight);
-  for (const s_ of S.banded) p.text(s_.label.split(',')[0], s_.band[0], yr[1] - (yr[1] - yr[0]) * 0.07, colorOf(s_));
+  for (const s_ of S.banded) p.text(shortName(s_.label), s_.band[0], yr[1] - (yr[1] - yr[0]) * 0.07, colorOf(s_));
   p.axes();
 }
 
@@ -361,7 +340,7 @@ function drawValues() {
   const head = `<tr><th></th><th><i>φ</i><sub>max</sub></th><th><i>δ</i></th><th><i>t</i><sub>con</sub><br><span class="th-sub">sim. / ${unit}</span></th><th><i>t</i><sub>con</sub><br><span class="th-sub">1st ord.</span></th><th>|<i>A</i><sub>${k}</sub>|</th>${scaled ? `<th>${k}|<i>A</i><sub>${k}</sub>|</th>` : ''}</tr>`;
   const body = rows.map(r => {
     const flat = r.static || r.amp < 1e-4 || r.amp < 0.01 * Math.max(strong, rows[0].amp);
-    return `<tr><td style="color:${r.color}" title="${r.label}">${r.key === 'stim' ? 'stim.' : r.label.split(',')[0]}</td>
+    return `<tr><td style="color:${r.color}" title="${r.label}">${r.key === 'stim' ? 'stim.' : shortName(r.label)}</td>
       <td>${flat ? '–' : r.phiMax.toFixed(0) + '°'}</td><td>${flat ? '–' : r.delta.toFixed(0) + '°'}</td>
       <td>${flat ? '–' : t(r.tcon)}</td><td>${r.theory == null || flat ? '–' : t(r.theory)}</td>
       <td>${r.amp.toFixed(3)}</td>${scaled ? `<td>${(k * r.amp).toFixed(3)}</td>` : ''}</tr>`;
@@ -401,7 +380,7 @@ function renderRail() {
     rail.fly('noise', rail.btn('noiseFly', 'σ', 'Noise', { text: true, on: st.noise > 0 }),
       `<div class="fly-title">Noise, <i>σ</i> = ${sigmaFromSlider(st.noise).toFixed(3)}</div>${rail.item('noise', 'new', 'new noise')}${rail.item('noise', 'off', 'no noise', st.noise === 0)}${rail.item('noise', 'case', 'the case’s noise', st.noise === caseS().noise)}`),
     '<hr class="rail-rule">',
-    ...st.species.map((s, i) => rail.btn(`sp:${i}`, s.label.split(',')[0].slice(0, 2), `${s.label}: ${s.on ? 'in the sample. Click to take it out' : 'not in the sample. Click to add it'}`, { text: true, on: s.on, style: `--c:${colorOf(s)}` })),
+    ...st.species.map((s, i) => rail.btn(`sp:${i}`, shortName(s.label).slice(0, 2), `${s.label}: ${s.on ? 'in the sample. Click to take it out' : 'not in the sample. Click to add it'}`, { text: true, on: s.on, style: `--c:${colorOf(s)}` })),
   ].join('');
 }
 function onRail(r, b) {
@@ -477,7 +456,7 @@ const cards = speciesCards({
   describe: (s, i) => {
     const d = driverOf(state.s, s);
     return {
-      label: s.label, tail: d ? `, from ${d.label.split(',')[0]}` : '', color: colorOf(s), dashed: !s.band, on: s.on, body: slotBody(s, i),
+      label: s.label, tail: d ? `, from ${shortName(d.label)}` : '', color: colorOf(s), dashed: !s.band, on: s.on, body: slotBody(s, i),
       switchTitle: s.on ? 'in the sample: click to take it out' : 'not in the sample: click to add it',
       changed: i < SLOTS ? slotChanged(i) : null, removable: i >= SLOTS,
       source: {
@@ -580,8 +559,8 @@ function legends() {
   const ramp = st.shape === 'triangle' || st.shape === 'saw';
   const onOff = [[ramp ? 'rising' : 'on', mix(C['map-pos']), 'bar'], st.shape !== 'saw' && [ramp ? 'falling' : 'off', mix(C['map-neg']), 'bar']];
   const sp = [['stimulus', C['data-stimulus'], 'dashed'],
-    ...on.filter(s => !s.band).map(s => [s.label, colorOf(s), 'dashed']),
-    ...on.filter(s => s.band).map(s => [s.label, colorOf(s), ''])];
+    ...on.filter(s => !s.band).map(s => [shortName(s.label), colorOf(s), 'dashed', s.label]),
+    ...on.filter(s => s.band).map(s => [shortName(s.label), colorOf(s), '', s.label])];
   legend($('legTime'), [...sp, ...onOff]);
   legend($('legFold'), [...sp, ['delay at <i>φ</i>', C['data-highlight'], 'dashed'], ...onOff]);
   const at = st.kUpTo ? `Σ <i>k</i> ≤ ${st.k} at <i>φ</i>` : `<i>A<sub>${st.k}</sub></i> at <i>φ</i>`;
@@ -590,7 +569,7 @@ function legends() {
     [at, C['data-highlight'], ''],
     st.allPhi && st.absSpec && ['amplitude', C['ink-700'], 'dashed'],
   ]);
-  legend($('legPhase'), [...on.filter(s => s.band).map(s => [s.label, colorOf(s), '']),
+  legend($('legPhase'), [...on.filter(s => s.band).map(s => [shortName(s.label), colorOf(s), '', s.label]),
     ['chosen <i>φ</i>', C['data-highlight'], 'dashed'], ['<i>φ</i><sub>max</sub>', C['ink-700'], 'dot'], ['zero', C['ink-700'], 'ring']]);
 }
 
@@ -602,7 +581,7 @@ const pct = v => `${v >= 0 ? '+' : '−'}${Math.abs(Math.round(100 * v))} %`;
 function poiText(q) {
   const r = q.row, others = S.rows.filter(o => o.sp && o.sp.band && !o.static && o !== r && o.amp > 1e-3);
   const at = o => Math.cos((q.phi - o.phiMax) * Math.PI / 180);
-  const name = o => `<b style="color:${o.color}">${o.label.split(',')[0]}</b>`;
+  const name = o => `<b style="color:${o.color}">${shortName(o.label)}</b>`;
   const rest = others.map(o => {
     const v = at(o);
     return Math.abs(v) < 0.05 ? `${name(o)} is gone here too: its maximum lies within a few degrees of this one (or opposite), so at this <i>φ</i> PSD cannot tell the two apart`
@@ -780,7 +759,7 @@ const sums = foldingGroups(() => {
     case: `${state.idx + 1} · ${CASES[state.idx].title}`,
     measurement: `${SHAPE_NAME[st.shape]}${(st.shape === 'square' || st.shape === 'triangle') && st.duty !== 0.5 ? ` ${st.duty.toFixed(2)}` : ''} · <i>σ</i> ${sigmaFromSlider(st.noise).toFixed(3)} · ${st.cycles} cycles`,
     demodulation: `<i>k</i> ${st.kUpTo ? '≤' : '='} ${st.k} · <i>φ</i> = ${st.phi}°${st.allPhi ? ' · resolved' : ''}`,
-    species: live().map(sp => sp.label.split(',')[0]).join(' ') || 'none on',
+    species: live().map(sp => shortName(sp.label)).join(' ') || 'none on',
   };
 });
 const controls = valueControls({

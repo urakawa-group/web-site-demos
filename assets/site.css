@@ -459,7 +459,10 @@ table.readout th, table.readout td { padding: 5px 12px; border-bottom: 1px solid
 /* equation callouts: header, the equation, what it does, its symbols */
 .eq-callout { background: var(--surface); border: 1px solid var(--line-soft); border-left: 3px solid var(--accent); border-radius: var(--radius); padding: var(--space-3) var(--space-4); margin: 0 0 var(--space-3); }
 .eq-head { font-size: var(--t-panel-title-size); font-weight: var(--t-panel-title-weight); color: var(--t-panel-title-color); margin-bottom: var(--space-2); }
-.eq-math { font-size: var(--t-formula-size); color: var(--t-formula-color); line-height: var(--t-formula-lh); white-space: nowrap; overflow-x: auto; padding: var(--space-2) 0; }
+.eq-math { font-size: var(--t-formula-size); color: var(--t-formula-color); line-height: var(--t-formula-lh); padding: var(--space-2) 0; }
+/* an equation breaks between its parts, never inside one; a part wider than the box is set smaller (workbench.js) */
+.eq-part { display: inline-block; white-space: nowrap; }
+.eq-part:not(:last-child) { margin-right: 1.2em; }
 .eq-text { font-size: var(--t-panel-sub-size); color: var(--t-panel-sub-color); line-height: var(--t-panel-sub-lh); margin: var(--space-2) 0; }
 .eq-symbols { display: grid; grid-template-columns: max-content 1fr; gap: 3px var(--space-3); margin: 0; padding-top: var(--space-2); border-top: 1px solid var(--line-soft); font-size: var(--t-panel-sub-size); line-height: var(--t-panel-sub-lh); }
 .eq-symbols dt { color: var(--ink-900); }

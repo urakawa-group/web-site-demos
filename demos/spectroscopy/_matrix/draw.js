@@ -5,6 +5,7 @@
  */
 import { C, CHART, typeFont } from '../../../assets/tokens.js';
 import { plot, ticks, richText, paintMap, heatmap } from '../../../assets/plot.js';
+import { shortName } from '../../../assets/util.js';
 import { clamp, grip, localIn, onJump, SC } from '../../../assets/workbench.js';
 import { AXES, T_END } from './mixture.js';
 import { COLOR, FIRST_LAST, M, fmtS, nameOf } from './data.js';
@@ -71,7 +72,7 @@ export function drawData(cv, { st, B, Xp, lim, view, ylabel, what = '', after, k
     for (const sp of on) p2.line(grid, pure[sp.key], COLOR[sp.key]);
     after?.(p2, [0, lim.pure]);
     p2.axes();
-    const legT = on.map(sp => [nameOf(st, st.species.indexOf(sp)), COLOR[sp.key], '']);
+    const legT = on.map(sp => [shortName(sp.label), COLOR[sp.key], '', nameOf(st, st.species.indexOf(sp))]);
     return { p: null, sub: 'Concentrations and pure spectra.', leg: kk == null ? legT : [...legT, ['spectrum <i>k</i>', SPEC_K, 'dashed']] };
   }
   const p = plot(cv, { x: xRangeOf(st), y: lim.y, xlabel: ax.label, ylabel, xticks: ax.ticks, yticks: ticks(lim.y[0], lim.y[1], 4), scale: sc });
