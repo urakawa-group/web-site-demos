@@ -1,22 +1,9 @@
 /**
- * Formula boxes: fractions, matrices, sums and the callout, with the two
- * equations every matrix page shows.
+ * The two equations every matrix page shows: the bilinear model and what
+ * noise does to it.
  */
-import { C } from '../../../assets/tokens.js';
+import { callout } from '../../../assets/formulas.js';
 
-/* ---------------------------------------------------------------------------
-   Formula boxes
-   --------------------------------------------------------------------------- */
-export const frac = (num, den) => `<span class="frac"><span class="num">${num}</span><span class="den">${den}</span></span>`;
-/** A matrix written out, rows of cells between square brackets: mat([['1', '<i>a</i>'], ['<i>b</i>', '1']]). */
-export const mat = rows => `<span class="mat" style="--cols:${rows[0].length}">${rows.flat().map(c => `<span>${c}</span>`).join('')}</span>`;
-export const sum = (lo, hi) => `<span class="int">Σ<span class="lims"><span>${hi}</span><span>${lo}</span></span></span>`;
-export const callout = ({ title, math, text, symbols }) => `<div class="eq-callout">
-  <div class="eq-head">${title}</div>
-  <div class="eq-math">${math}</div>
-  <p class="eq-text">${text}</p>
-  <dl class="eq-symbols">${symbols.map(([sym, what]) => `<dt>${sym}</dt><dd>${what}</dd>`).join('')}</dl>
-</div>`;
 /** The bilinear model, the same box on every page. */
 export const EQ_BILINEAR = callout({
   title: 'The Bilinear Model',

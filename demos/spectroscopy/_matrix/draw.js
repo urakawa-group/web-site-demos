@@ -4,7 +4,7 @@
  * operation drawn as blocks.
  */
 import { C, CHART, typeFont } from '../../../assets/tokens.js';
-import { plot, ticks, richText } from '../../../assets/plot.js';
+import { plot, ticks, richText, paintMap, heatmap, legendHtml } from '../../../assets/plot.js';
 import { clamp, grip, localIn, onJump } from '../../../assets/workbench.js';
 import { AXES, T_END } from './mixture.js';
 import { COLOR, FIRST_LAST, M, fmtS, nameOf } from './data.js';
@@ -20,36 +20,7 @@ export const xRangeOf = st => [AXES[st.axis].from, AXES[st.axis].to];
 export const LOG_TICKS = [[-4, '10⁻⁴'], [-3, '10⁻³'], [-2, '0.01'], [-1, '0.1'], [0, '1'], [1, '10'], [2, '100'], [3, '10³']];
 
 /** The HTML of a legend; legend() writes it, the legend reserve measures it. */
-export const legendHtml = items => items.filter(Boolean).map(([label, color, cls]) => `<span class="${cls}" style="--c:${color}">${label}</span>`).join('');
-export const legend = (el, items) => { el.innerHTML = legendHtml(items); };
 
-const hexRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-const mix = (c1, c2, f) => hexRgb(c1).map((x, i) => x + (hexRgb(c2)[i] - x) * f);
-/** Diverging blue, white, red (cmocean balance), full at ±max. */
-export function colourOf(v, max) {
-  const t = clamp(v / (max || 1), -1, 1), a = Math.abs(t);
-  const [mid, end] = t >= 0 ? [C['map-pos'], C['map-pos-strong']] : [C['map-neg'], C['map-neg-strong']];
-  return a <= 0.5 ? mix(C.surface, mid, a * 2) : mix(mid, end, (a - 0.5) * 2);
-}
-/** Paint rows × cols values into a rectangle of a canvas context. */
-export function paintMap(ctx, x, y, w, h, rows, cols, valueAt, max, smooth = true) {
-  const off = document.createElement('canvas'); off.width = cols; off.height = rows;
-  const octx = off.getContext('2d'), img = octx.createImageData(cols, rows);
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const [R, G, B] = colourOf(valueAt(r, c), max), o = 4 * (r * cols + c);
-    img.data[o] = R; img.data[o + 1] = G; img.data[o + 2] = B; img.data[o + 3] = 255;
-  }
-  octx.putImageData(img, 0, 0);
-  ctx.imageSmoothingEnabled = smooth;
-  ctx.drawImage(off, x, y, w, h);
-}
-/** A heat map in a plot: rows upwards (the first row at the bottom). */
-export function heatmap(canvas, opts, rows, cols, valueAt, max) {
-  const p = plot(canvas, opts);
-  paintMap(p.ctx, p.inner.l, p.inner.t, p.inner.r - p.inner.l, p.inner.b - p.inner.t, rows, cols, (r, c) => valueAt(rows - 1 - r, c), max);
-  p.axes();
-  return p;
-}
 export const MAP_LEGEND = max => [[`positive, full red at ${fmtS(max)}`, C['map-pos'], 'bar'], [`negative, full blue at −${fmtS(max)}`, C['map-neg'], 'bar']];
 
 /**

@@ -27,6 +27,7 @@ assets/tokens.js                    design tokens: the single source of every co
 assets/site.css                     the styles, built only from tokens
 assets/shell.js                     header, footer, width steps, the two views
 assets/plot.js                      canvas plots with the chart conventions built in
+assets/formulas.js                  formula boxes: fraction, matrix, sum, integral, callout
 assets/cite.js                      [@alias, locator] markers → numbered citations from references.bib
 assets/workbench.js                 the workbench of a page with cases: its frame, the case logic, panels, rail, value controls
 assets/linalg.js                    small dense linear algebra (eigenvalues, SVD) for the demos on a data matrix

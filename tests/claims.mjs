@@ -1,15 +1,17 @@
 /**
- * What the case texts of MCR-ALS · Cases say, checked against the engine.
- * Every case is run as the page runs it (mcr-als/cases/model.js) and the
- * statements of its text that are numbers in disguise ("at the noise level",
- * "several times", "changes nothing") are asserted. A failure names the case:
- * then either the engine changed or the text has to.
+ * What the case texts of MCR-ALS · Cases and MES-PSD · Cases say, checked
+ * against the engines. Every case is run as its page runs it (the model.js
+ * beside the page) and the statements of its text that are numbers in
+ * disguise ("at the noise level", "several times", "2/π", "nothing at k = 2")
+ * are asserted. A failure names the case: then either the engine changed or
+ * the text has to.
  *
  *   node tests/claims.mjs        (add -v for the numbers behind each check)
  */
 import assert from 'node:assert/strict';
 import { CASES, solve } from '../demos/spectroscopy/mcr-als/cases/model.js';
 import { congruence } from '../demos/spectroscopy/mcr-als/als.js';
+import { CASES as MES_CASES, solve as mesSolve } from '../demos/spectroscopy/mes-psd/cases/model.js';
 
 const verbose = process.argv.includes('-v');
 const caseS = id => structuredClone(CASES.find(c => c.id === id).s);
@@ -90,6 +92,74 @@ function check(id, what, value, ok) {
   const err = Math.max(...D.fin.ks.map((k, i) => Math.abs(k / D.trueK[i] - 1)));
   check('xas', 'both rate constants close to the truth (largest relative error)', err, err < 0.15);
   check('xas', 'non-negativity alone still does well (worst likeness of a spectrum)', worst(off, 's'), worst(off, 's') > 0.99); }
+
+/* ---------------------------------------------------------------------------
+   MES-PSD · Cases
+   --------------------------------------------------------------------------- */
+/** A case of MES-PSD with settings changed (change) and species changed by their letter (sp: { A: { tau: … } }). */
+function mes(id, change = {}, sp = {}) {
+  const st = { ...structuredClone(MES_CASES.find(c => c.id === id).s), ...change };
+  for (const [letter, o] of Object.entries(sp)) Object.assign(st.species.find(x => x.on && x.label.startsWith(letter)), o);
+  const D = mesSolve(st);
+  return { st, D, row: letter => D.rows.find(r => r.label.startsWith(letter)), slot: letter => st.species.find(x => x.label.startsWith(letter)) };
+}
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+const angle = (a, b) => Math.abs(((a - b + 540) % 360) - 180);   // distance of two angles in °
+
+{ const a = mes('instant').row('A'), k3 = mes('instant', { k: 3 }).row('A'), k2 = mes('instant', { k: 2 }).row('A');
+  check('instant', 'amplitude 2/π at k = 1', a.amp, near(a.amp, 2 / Math.PI, 1e-3));
+  check('instant', 'largest at φ = 0, time value 0', a.phiMax, angle(a.phiMax, 0) < 0.01 && a.tcon < 1e-6);
+  check('instant', 'k = 3: amplitude 2/(3π), still at φ = 0', k3.amp, near(k3.amp, 2 / (3 * Math.PI), 1e-3) && angle(k3.phiMax, 0) < 0.01);
+  check('instant', 'k = 2: nothing', k2.amp, k2.amp < 1e-6); }
+
+{ const c = mes('lag'), a = c.row('A'), wt = 2 * Math.PI * c.slot('A').tau / c.st.T, flat = mes('lag', {}, { A: { tau: 0 } }).row('A');
+  check('lag', 'lag δ = arctan(ωτ) (difference in °)', a.delta - Math.atan(wt) * 180 / Math.PI, near(a.delta, Math.atan(wt) * 180 / Math.PI, 0.1));
+  check('lag', 'amplitude shrinks by 1/√(1 + (ωτ)²) (ratio)', a.amp / flat.amp, near(a.amp / flat.amp, 1 / Math.sqrt(1 + wt * wt), 0.005));
+  // the slowest step the slider gives (0.6 T). A typed τ above about 1.4 T reads past T/4: the engine
+  // discards two cycles before averaging, too few for so slow a step to settle
+  const slow = mes('lag', {}, { A: { tau: 0.6 * c.st.T } }).row('A');
+  check('lag', 'however slow (the slider’s slowest), the time value stays below T/4', slow.tcon / c.st.T, slow.tcon < c.st.T / 4);
+  check('lag', 'while the amplitude keeps falling', slow.amp, slow.amp < a.amp / 2); }
+
+{ const c = mes('static'), A = c.row('A'), B = c.row('B');
+  check('static', 'A is the large band in the raw spectra (ratio of heights)', c.slot('A').band[2] / c.slot('B').band[2], c.slot('A').band[2] > 3 * c.slot('B').band[2]);
+  check('static', 'PSD removes A and keeps B (ratio of amplitudes)', A.amp / B.amp, A.amp < 0.1 * B.amp);
+  const noiseOf = cycles => { const n = mes('static', { cycles }).D.fold, q = mes('static', { cycles, noise: 0 }).D.fold; let t = 0, m = 0; n.forEach((row, j) => row.forEach((v, x) => { t += (v - q[j][x]) ** 2; m += 1; })); return Math.sqrt(t / m); };
+  const gain = noiseOf(4) / noiseOf(16);
+  check('static', 'four times the cycles halve the noise (ratio)', gain, gain > 1.7 && gain < 2.3); }
+
+{ const c = mes('synchronous'), other = mes('synchronous', {}, { B: { tau: 3 * c.slot('B').tau } });
+  check('synchronous', 'both bands peak at the same angle (difference in °)', angle(c.row('A').phiMax, c.row('B').phiMax), angle(c.row('A').phiMax, c.row('B').phiMax) < 0.01);
+  check('synchronous', 'another τ and the maxima part (difference in °)', angle(other.row('A').phiMax, other.row('B').phiMax), angle(other.row('A').phiMax, other.row('B').phiMax) > 5); }
+
+{ const c = mes('retarded');
+  check('retarded', 'the maxima are at different angles (difference in °)', angle(c.row('A').phiMax, c.row('B').phiMax), angle(c.row('A').phiMax, c.row('B').phiMax) > 10);
+  check('retarded', 'B has the smaller time value (ratio)', c.row('B').tcon / c.row('A').tcon, c.row('B').tcon < c.row('A').tcon); }
+
+{ const c = mes('opposite'), d = angle(c.row('A').phiMax, c.row('B').phiMax);
+  check('opposite', 'the two curves are 180° apart', d, near(d, 180, 0.01));
+  check('opposite', 'antiphase reads T/2 later at k = 1', (c.row('A').tcon - c.row('B').tcon) / c.st.T, near(c.row('A').tcon - c.row('B').tcon, c.st.T / 2, 1e-4 * c.st.T)); }
+
+{ const k1 = mes('harmonics', { k: 1 }), k3 = mes('harmonics'), k2 = mes('harmonics', { k: 2 }), sine = mes('harmonics', { shape: 'sine' });
+  const kept = l => 3 * k3.row(l).amp / k1.row(l).amp;
+  check('harmonics', 'the case opens at k = 3', k3.st.k, k3.st.k === 3);
+  check('harmonics', 'at 3ω the slow band A falls further behind (lag in °, k = 3 over k = 1)', k3.row('A').delta / k1.row('A').delta, k3.row('A').delta > k1.row('A').delta);
+  check('harmonics', 'and loses more amplitude than B (amplitude × k kept, A over B)', kept('A') / kept('B'), kept('A') < kept('B'));
+  check('harmonics', 'k = 2 shows nothing', k2.row('A').amp, k2.row('A').amp < 1e-6 && k2.row('B').amp < 1e-6);
+  check('harmonics', 'a sine stimulus leaves only k = 1', sine.row('A').amp, sine.row('A').amp < 1e-6 && mes('harmonics', { shape: 'sine', k: 1 }).row('A').amp > 0.1); }
+
+{ const c = mes('even'), same = mes('even', {}, { A: { tauOff: null } }), duty = mes('even', { duty: 0.3 }, { A: { tauOff: null } });
+  check('even', 'fast up, slow down: a band at k = 2', c.row('A').amp, c.st.k === 2 && c.row('A').amp > 0.05);
+  check('even', 'the same τ both ways: gone', same.row('A').amp, same.row('A').amp < 1e-6);
+  check('even', 'on for 0.3 of the period: even harmonics from a linear response', duty.row('A').amp, duty.row('A').amp > 0.05); }
+
+{ const c = mes('sequence'), [A, B, C, D] = ['A', 'B', 'C', 'D'].map(c.row), dyn = [A, B, C];
+  check('sequence', 'time values in the order gas, fast, slow', `${A.tcon.toFixed(1)} < ${B.tcon.toFixed(1)} < ${C.tcon.toFixed(1)} min`, A.tcon < B.tcon && B.tcon < C.tcon);
+  const mean = l => { const h = c.D.height[c.slot(l).key]; return h.reduce((x, y) => x + y, 0) / h.length; };
+  check('sequence', 'the spectator is the largest band of the averaged spectrum (over the next largest)', mean('D') / Math.max(mean('B'), mean('C')), mean('D') > mean('B') && mean('D') > mean('C'));
+  check('sequence', 'and vanishes after PSD (amplitude over the smallest that follows)', D.amp / Math.min(...dyn.map(r => r.amp)), D.amp < 0.05 * Math.min(...dyn.map(r => r.amp)));
+  const slower = mes('sequence', {}, { C: { tau: 2 * c.slot('C').tau } }).row('C');
+  check('sequence', 'delays in series can pass T/4 (C with twice its τ, time value / T)', slower.tcon / c.st.T, slower.tcon > c.st.T / 4); }
 
 assert.equal(failed, 0, `${failed} statement(s) of the case texts no longer hold`);
 console.log('claims: all case texts hold');

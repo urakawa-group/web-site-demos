@@ -40,9 +40,10 @@ should understand the idea by changing something and watching the response.
 - **A comparison overlays, it does not repeat.** One plot per aspect (at
   most four), every method a line in each, one colour per method on the
   whole page. Never the same plot once per method.
-- **A written-out matrix is a matrix.** `mat()` in `_matrix/formulas.js`
+- **A written-out matrix is a matrix.** `mat()` in `assets/formulas.js`
   sets rows and columns between brackets; a quotient is `frac()`, a proper
-  fraction.
+  fraction. Every formula box is a `callout()` from there; a page never
+  writes its own.
   A case or an input explains one idea in at most 130 words. A small topic
   with nothing to transform can stay one page.
 - **Every setting is always there; a case only sets values.** Every value the
@@ -113,6 +114,10 @@ should understand the idea by changing something and watching the response.
   1 … k summed, each harmonic at the phase of the same moment
   (t = (90° − φ)/360° · T, φ_h = 90° − h (90° − φ)), which rebuilds the
   averaged period and comes closer to its shape with every harmonic added.
+- **The harmonic is *k* wherever the reader sees it**: on axes, in legends,
+  in the table and the texts, also where it runs ("harmonic *k*" on the bar
+  chart, "Σ *A*_k, *k* ≤ 3" with the bound as a number). No second letter for
+  the same thing; *h* is only an index inside the code.
 - **Names in a case.** Species are lettered in drive order, A first
   (`A, gas in the cell`, `B, fast species`). A quantity a reader may know
   from another method is named generically: the signal, not the band
@@ -141,7 +146,8 @@ should understand the idea by changing something and watching the response.
   CDN link.
 - Every page uses the shared layer in `assets/`: `shell.js` (tokens, header,
   footer, width steps, the two views), `site.css`, `plot.js` for canvases and
-  `cite.js` for references. A demo calls `initShell({ page: 'demo', views: true })`.
+  `cite.js` for references, `formulas.js` for formula boxes. Legends and
+  heat maps are in `plot.js`. A demo calls `initShell({ page: 'demo', views: true })`.
 - **A workbench page holds only what is its own.** Its `index.html` has, as
   children of `<main class="page-wb" data-word="case">`: the head
   (`.wb-head`), its groups of settings (`.side-open`), its panels
@@ -155,20 +161,22 @@ should understand the idea by changing something and watching the response.
   two functions.
 - **Code several topics share sits in a folder beside them**, named with an
   underscore: `demos/spectroscopy/_matrix/` holds the mock mixture, its
-  controls, the data panel, the formula boxes and EFA for the Rank and
+  controls, the data panel, the two shared equations and EFA for the Rank and
   MCR-ALS pages. What only one topic uses stays in that topic (`rank/rank.js`,
   `mcr-als/als.js`). A general drawing helper goes to `assets/plot.js`.
 - **An engine knows no page.** The maths of a topic is a module without
   `document` in it (`als.js`, `rotate.js`, `_matrix/efa.js`,
   `_matrix/mixture.js`). Where case texts make statements about numbers, the
   cases and the function that turns settings into a result sit in a
-  `model.js` beside the page (`mcr-als/cases/model.js`), so they can be run
-  without a browser.
+  `model.js` beside the page (`mcr-als/cases/model.js`,
+  `mes-psd/cases/model.js`), so they can be run without a browser. A model
+  returns numbers; the page gives them colours.
 - **Tests are run by hand with node**, from the repository root, after a
   change to an engine or to a case:
   `node tests/engines.mjs` (what must always hold: the linear algebra, the
   mock data, the solvers and their constraints) and `node tests/claims.mjs`
-  (what the case texts of MCR-ALS · Cases say; `-v` prints the numbers). A
+  (what the case texts of MCR-ALS · Cases and MES-PSD · Cases say; `-v`
+  prints the numbers). A
   failing claim means the engine changed or the text has to. A new case
   whose text states a number, a comparison or "at the noise level" gets a
   check there.

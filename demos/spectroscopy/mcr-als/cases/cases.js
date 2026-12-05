@@ -7,17 +7,17 @@
  */
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
-import { plot, ticks, rgba, fillBetween } from '../../../../assets/plot.js';
+import { callout, frac } from '../../../../assets/formulas.js';
+import { plot, ticks, rgba, fillBetween, legend, legendHtml, heatmap } from '../../../../assets/plot.js';
 import { svd } from '../../../../assets/linalg.js';
 import { valueControls, foldingGroups, setSeg, rail, clamp, reserveLegends, layout, casePage, segClick } from '../../../../assets/workbench.js';
 import { T_END } from '../../_matrix/mixture.js';
 import { $, M, DATA_BASE, COLOR, DROPPED, LEVEL, fmtPct, nameOf, SOURCES as COMMON_SOURCES } from '../../_matrix/data.js';
 import {
-  SC, T_TICKS, XLAB_T, LOG_TICKS, legend, legendHtml, axOf, xRangeOf, dataLimits, drawData, drawBlocks, heatmap, MAP_LEGEND, BLOCK_LEGEND,
-  dataLegends,
+  SC, T_TICKS, XLAB_T, LOG_TICKS, axOf, xRangeOf, dataLimits, drawData, drawBlocks, MAP_LEGEND, BLOCK_LEGEND, dataLegends,
 } from '../../_matrix/draw.js';
-import { dataControls, carriedData, lin } from '../../_matrix/data-controls.js';
-import { callout, frac, EQ_BILINEAR } from '../../_matrix/formulas.js';
+import { dataControls, carriedData, lin, log } from '../../_matrix/data-controls.js';
+import { EQ_BILINEAR } from '../../_matrix/formulas.js';
 import { run, congruence } from '../als.js';
 import { NMAX, CASES, windowsOn, solve } from './model.js';
 
@@ -218,15 +218,12 @@ const sums = foldingGroups(() => {
     ...data.summaries(),
   };
 });
-const logBind = (key, label, unit, lo, hi, def, digits) => {
-  const a = Math.log10(lo), span = Math.log10(hi) - a;
-  return { label, unit, min: 0, max: 40, step: 1, toR: v => Math.round(40 * (Math.log10(clamp(v, lo, hi)) - a) / span), fromR: r => 10 ** (a + span * r / 40), fmt: v => (+v).toPrecision(digits), get: () => state.s[key], set: v => { state.s[key] = clamp(v, lo, hi); }, caseV: () => caseS()[key], def, redraw: 'update' };
-};
+const logBind = (key, label, unit, lo, hi, def) => ({ label, unit, ...log(lo, hi), get: () => state.s[key], set: v => { state.s[key] = clamp(v, lo, hi); }, caseV: () => caseS()[key], def, redraw: 'update' });
 function bindOf(key) {
   const b = data.bind(key);
   if (b) return b;
-  if (key === 'tol') return logBind('tol', 'stop tolerance', '%', 0.001, 1, 0.1, 2);
-  if (key === 'lambda') return { ...logBind('lambda', 'volume weight <i>λ</i>', '', 1e-4, 0.1, 0.01, 2), off: () => state.s.solver !== 'minvol' };
+  if (key === 'tol') return logBind('tol', 'stop tolerance', '%', 0.001, 1, 0.1);
+  if (key === 'lambda') return { ...logBind('lambda', 'volume weight <i>λ</i>', '', 1e-4, 0.1, 0.01), off: () => state.s.solver !== 'minvol' };
   if (key === 'maxit') return { label: 'most rounds', unit: '', ...lin(10, 500, 10, 0), get: () => state.s.maxit, set: v => { state.s.maxit = clamp(Math.round(v), 2, 500); }, caseV: () => caseS().maxit, def: 200, redraw: 'update' };
   throw new Error(`no control ${key}`);
 }

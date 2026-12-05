@@ -8,14 +8,15 @@
  */
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
-import { plot, ticks } from '../../../../assets/plot.js';
+import { callout, frac } from '../../../../assets/formulas.js';
+import { plot, ticks, legend, legendHtml } from '../../../../assets/plot.js';
 import { svd } from '../../../../assets/linalg.js';
 import { valueControls, foldingGroups, setSeg, rail, clamp, reserveLegends, layout, casePage, segClick } from '../../../../assets/workbench.js';
 import { T_END, build } from '../../_matrix/mixture.js';
 import { $, DATA_BASE, caseOf, LEVEL, fmtPct, nameOf, SOURCES as COMMON_SOURCES, clone } from '../../_matrix/data.js';
-import { SC, T_TICKS, XLAB_T, LOG_TICKS, legend, legendHtml, axOf, xRangeOf, dataLimits } from '../../_matrix/draw.js';
-import { lin, dataControls, carriedData } from '../../_matrix/data-controls.js';
-import { callout, frac, EQ_BILINEAR } from '../../_matrix/formulas.js';
+import { SC, T_TICKS, XLAB_T, LOG_TICKS, axOf, xRangeOf, dataLimits } from '../../_matrix/draw.js';
+import { lin, dataControls, carriedData, log } from '../../_matrix/data-controls.js';
+import { EQ_BILINEAR } from '../../_matrix/formulas.js';
 import { run, match, congruence, volume } from '../als.js';
 
 initShell({ page: 'demo', views: true });
@@ -224,10 +225,7 @@ const sums = foldingGroups(() => {
     ...data.summaries(),
   };
 });
-const logBind = (key, label, unit, lo, hi, def, off) => {
-  const a = Math.log10(lo), span = Math.log10(hi) - a;
-  return { label, unit, min: 0, max: 40, step: 1, toR: v => Math.round(40 * (Math.log10(clamp(v, lo, hi)) - a) / span), fromR: r => 10 ** (a + span * r / 40), fmt: v => (+v).toPrecision(2), get: () => state.s[key], set: v => { state.s[key] = clamp(v, lo, hi); }, caseV: () => caseS()[key], def, off, redraw: 'update' };
-};
+const logBind = (key, label, unit, lo, hi, def, off) => ({ label, unit, ...log(lo, hi), get: () => state.s[key], set: v => { state.s[key] = clamp(v, lo, hi); }, caseV: () => caseS()[key], def, off, redraw: 'update' });
 function bindOf(key) {
   const b = data.bind(key);
   if (b) return b;

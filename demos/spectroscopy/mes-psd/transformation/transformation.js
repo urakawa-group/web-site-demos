@@ -6,7 +6,8 @@
  */
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
-import { plot, ticks, richText } from '../../../../assets/plot.js';
+import { plot, ticks, richText, rgba, heatmap, legend } from '../../../../assets/plot.js';
+import { frac, integral, sum, callout } from '../../../../assets/formulas.js';
 import {
   valueControls, foldingGroups, tooltip, setSeg, rail, markMaxima, grip, dragRuler, localIn, clamp, layout, casePage,
 } from '../../../../assets/workbench.js';
@@ -89,16 +90,6 @@ const INPUTS = [
   },
 ];
 
-/* Formula boxes */
-const frac = (num, den) => `<span class="frac"><span class="num">${num}</span><span class="den">${den}</span></span>`;
-const integral = (lo, hi) => `<span class="int">∫<span class="lims"><span>${hi}</span><span>${lo}</span></span></span>`;
-const sum = (lo, hi) => `<span class="int">Σ<span class="lims"><span>${hi}</span><span>${lo}</span></span></span>`;
-const callout = ({ title, math, text, symbols }) => `<div class="eq-callout">
-  <div class="eq-head">${title}</div>
-  <div class="eq-math">${math}</div>
-  <p class="eq-text">${text}</p>
-  <dl class="eq-symbols">${symbols.map(([sym, what]) => `<dt>${sym}</dt><dd>${what}</dd>`).join('')}</dl>
-</div>`;
 
 const EQUATIONS = [
   callout({
@@ -286,8 +277,6 @@ const Y_SIG = [-1.1, 1.9], Y_INT = [-1.0, 1.0], Y_HARM = [0, 0.75];
 const T_TICKS = [[0, '0'], [0.25, 'T/4'], [0.5, 'T/2'], [0.75, '3T/4'], [1, 'T']];
 const PHI_TICKS = [0, 90, 180, 270, 360].map(v => [v, String(v)]);
 const XLAB_T = 'time in the period / *T*';
-const hexRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-const rgba = (hex, a) => `rgba(${hexRgb(hex).join(',')},${a})`;
 
 const shownPhi = () => (state.preview ? state.preview.phi : state.s.phi);
 const refAt = j => Math.sin(2 * Math.PI * state.s.k * ts[j] / T + shownPhi() * Math.PI / 180);
@@ -332,9 +321,6 @@ const LG = {
   ref: ['sin(<i>kωt</i> + <i>φ</i>)', C['data-highlight'], 'dashed'],
   prod: ['product', C['ink-700'], ''],
 };
-function legend(el, items) {
-  el.innerHTML = items.filter(Boolean).map(([label, color, cls]) => `<span class="${cls}" style="--c:${color}">${label}</span>`).join('');
-}
 /** Many lines would be noise: above k = 10 only the first of the k repeating marks is drawn. */
 const repeats = list => (state.s.k > 10 ? list.slice(0, 1) : list);
 
@@ -370,7 +356,7 @@ function drawSig() {
   P1 = { p, xs };
   $('subSig').innerHTML = 'The period, the reference and their product.';
   legend($('legSig'), [LG.stim, LG.sig, showClean && LG.clean, LG.ref, LG.prod,
-    st.kUpTo && [`Σ <i>h</i> ≤ ${st.k}`, C['ink-700'], 'dashed']]);
+    st.kUpTo && [`Σ <i>k</i> ≤ ${st.k}`, C['ink-700'], 'dashed']]);
 }
 
 /* panel 2: the running integral, on a background that says whether it rises (red) or falls (blue) */
@@ -421,7 +407,7 @@ function drawPhase() {
   const st = state.s, lim = phaseLim(), sc = SC(), cv = $('cPhase'), yr = [-lim, lim];
   const withPhasor = !st.kUpTo;
   const m = CHART.margin, H = cv.clientHeight, side = H - m.t - m.b * sc;
-  const ylabel = st.kUpTo ? `Σ *A*_*h*_ , *h* ≤ ${st.k} / –` : `*A*_${st.k}_(*φ*) / –`;
+  const ylabel = st.kUpTo ? `Σ *A*_*k*_ , *k* ≤ ${st.k} / –` : `*A*_${st.k}_(*φ*) / –`;
   let ph0 = null;
   if (withPhasor) {
     // the square: x and y in the same units
@@ -506,7 +492,7 @@ function drawPhase() {
     : `The integral at every <i>φ</i>, the height of a turning arrow.`;
   const dis = st.clean && disturbed();
   legend($('legPhase'), [
-    [st.kUpTo ? `Σ <i>A<sub>h</sub></i>, <i>h</i> ≤ ${st.k}` : `<i>A<sub>${st.k}</sub></i>(<i>φ</i>)`, C['data-a'], ''],
+    [st.kUpTo ? `Σ <i>A<sub>k</sub></i>, <i>k</i> ≤ ${st.k}` : `<i>A<sub>${st.k}</sub></i>(<i>φ</i>)`, C['data-a'], ''],
     !st.kUpTo && ['phasor (<i>I</i>, <i>Q</i>)', C['data-a'], 'tick'],
     ['chosen <i>φ</i>', C['data-highlight'], 'dashed'],
     !st.kUpTo && S.p.amp > 0.01 * lim && ['<i>φ</i><sub>max</sub>', C['data-a'], 'dot'],
@@ -525,28 +511,8 @@ const GA = XS.map(x => gauss(x, 20, 10)), GB = XS.map(x => gauss(x, 40, 10));
  * white at zero, the line tone halfway, the darkest tone at the limit; blue
  * below zero, red above.
  */
-function colourOf(v, max) {
-  const t = clamp(v / max, -1, 1), a = Math.abs(t);
-  const [mid, end] = t >= 0 ? [C['map-pos'], C['map-pos-strong']] : [C['map-neg'], C['map-neg-strong']];
-  const mix = (c1, c2, f) => hexRgb(c1).map((x, i) => x + (hexRgb(c2)[i] - x) * f);
-  return a <= 0.5 ? mix(C.surface, mid, a * 2) : mix(mid, end, (a - 0.5) * 2);
-}
-function heatmap(canvas, opts, rows, cols, valueAt, max, after) {
-  const p = plot(canvas, opts);
-  const off = document.createElement('canvas'); off.width = cols; off.height = rows;
-  const octx = off.getContext('2d'), img = octx.createImageData(cols, rows);
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const [R, G, B] = colourOf(valueAt(rows - 1 - r, c), max), o = 4 * (r * cols + c);
-    img.data[o] = R; img.data[o + 1] = G; img.data[o + 2] = B; img.data[o + 3] = 255;
-  }
-  octx.putImageData(img, 0, 0);
-  p.ctx.imageSmoothingEnabled = true;
-  p.ctx.drawImage(off, p.inner.l, p.inner.t, p.inner.r - p.inner.l, p.inner.b - p.inner.t);
-  after?.(p);
-  p.axes();
-}
 /**
- * Figure 4, bars: |A_h| of the signal for h = 1 … 15, the stimulus' own
+ * Figure 4, bars: |A_k| of the signal for k = 1 … 15, the stimulus' own
  * harmonics as dashed outlines, and for a linear response a tick where the
  * first-order formula puts each one (the steps act as a low-pass filter, so
  * the ticks fall below the outlines the faster the harmonic). h = 0 is the
@@ -558,7 +524,7 @@ function drawHarm() {
   if (st.view4 !== 'bars') { drawMap(); return; }
   const every = NH <= 15 ? 1 : NH <= 30 ? 5 : 10;
   const xt = [[0, '0'], ...Array.from({ length: NH }, (_, i) => i + 1).filter(h => h === 1 || h % every === 0).map(h => [h, String(h)])];
-  const p = plot($('cHarm'), { scale: sc, x: [-0.7, NH + 0.7], y: Y_HARM, xlabel: 'harmonic *h* / –', ylabel: '|*A*_*h*_| / –', xticks: xt, yticks: ticks(Y_HARM[0], Y_HARM[1], 3) });
+  const p = plot($('cHarm'), { scale: sc, x: [-0.7, NH + 0.7], y: Y_HARM, xlabel: 'harmonic *k* / –', ylabel: '|*A*_*k*_| / –', xticks: xt, yticks: ticks(Y_HARM[0], Y_HARM[1], 3) });
   const { ctx, X, Y } = p, bw = Math.max(1, (X(1) - X(0)) * 0.56), pad = Math.min(2.5, bw * 0.15);
   // h = 0: the mean a₀, which PSD never sees
   const m = Math.min(Math.abs(S.mean), Y_HARM[1]);
@@ -585,7 +551,7 @@ function drawHarm() {
   p.axes();
   $('subHarm').innerHTML = 'Every harmonic of the period.';
   legend($('legHarm'), [
-    ['signal', C['data-faint'], 'bar'], [`<i>h</i> = ${st.k}`, C['data-highlight'], 'bar'],
+    ['signal', C['data-faint'], 'bar'], [`<i>k</i> = ${st.k}`, C['data-highlight'], 'bar'],
     st.kUpTo && st.k > 1 && ['summed', C['data-a'], 'bar'],
     ['stimulus', C['data-stimulus'], 'outline'], linear && ['first order', C['ink-900'], 'tick'],
     ['mean', C['data-static'], 'bar'],

@@ -174,8 +174,9 @@ export function ticks(a, b, n = 5, fmt = v => String(+v.toFixed(3))) {
   return out;
 }
 
+const hexRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 /** A hex colour with an alpha: rgba('#rrggbb', 0.5). */
-export const rgba = (hex, al) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',')},${al})`;
+export const rgba = (hex, al) => `rgba(${hexRgb(hex).join(',')},${al})`;
 
 /** Fill between two curves lo and hi over xs, inside the frame of plot p. */
 export function fillBetween(p, xs, lo, hi, color) {
@@ -186,4 +187,39 @@ export function fillBetween(p, xs, lo, hi, color) {
   for (let i = 0; i < n; i++) (i ? ctx.lineTo : ctx.moveTo).call(ctx, p.X(xs[i]), p.Y(hi[i]));
   for (let i = n - 1; i >= 0; i--) ctx.lineTo(p.X(xs[i]), p.Y(lo[i]));
   ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+/* ---------------------------------------------------------------------------
+   Legends and heat maps
+   --------------------------------------------------------------------------- */
+/** The legend under a plot: items are [label, colour, class] ('' solid, 'dashed', 'bar', 'dot', …); a falsy item is left out. */
+export const legendHtml = items => items.filter(Boolean).map(([label, color, cls]) => `<span class="${cls}" style="--c:${color}">${label}</span>`).join('');
+export const legend = (el, items) => { el.innerHTML = legendHtml(items); };
+
+const mix = (c1, c2, f) => hexRgb(c1).map((x, i) => x + (hexRgb(c2)[i] - x) * f);
+/** Diverging blue, white, red (cmocean balance), full at ±max. */
+function mapColour(v, max) {
+  const t = Math.max(-1, Math.min(1, v / (max || 1))), a = Math.abs(t);
+  const [mid, end] = t >= 0 ? [C['map-pos'], C['map-pos-strong']] : [C['map-neg'], C['map-neg-strong']];
+  return a <= 0.5 ? mix(C.surface, mid, a * 2) : mix(mid, end, (a - 0.5) * 2);
+}
+/** Paint rows × cols signed values into a rectangle of a canvas context. */
+export function paintMap(ctx, x, y, w, h, rows, cols, valueAt, max, smooth = true) {
+  const off = document.createElement('canvas'); off.width = cols; off.height = rows;
+  const octx = off.getContext('2d'), img = octx.createImageData(cols, rows);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const [R, G, B] = mapColour(valueAt(r, c), max), o = 4 * (r * cols + c);
+    img.data[o] = R; img.data[o + 1] = G; img.data[o + 2] = B; img.data[o + 3] = 255;
+  }
+  octx.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = smooth;
+  ctx.drawImage(off, x, y, w, h);
+}
+/** A heat map in a plot: rows upwards (the first row at the bottom). after(p) draws on the map, under the axes. */
+export function heatmap(canvas, opts, rows, cols, valueAt, max, after) {
+  const p = plot(canvas, opts);
+  paintMap(p.ctx, p.inner.l, p.inner.t, p.inner.r - p.inner.l, p.inner.b - p.inner.t, rows, cols, (r, c) => valueAt(rows - 1 - r, c), max);
+  after?.(p);
+  p.axes();
+  return p;
 }

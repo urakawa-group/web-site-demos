@@ -7,7 +7,8 @@
  */
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
-import { plot, ticks, rgba, fillBetween } from '../../../../assets/plot.js';
+import { callout, frac, mat } from '../../../../assets/formulas.js';
+import { plot, ticks, rgba, fillBetween, legend, legendHtml } from '../../../../assets/plot.js';
 import { svd } from '../../../../assets/linalg.js';
 import {
   valueControls, foldingGroups, setSeg, rail, grip, localIn, onJump, clamp, reserveLegends, layout, casePage, segClick,
@@ -15,10 +16,10 @@ import {
 import { T_END, build } from '../../_matrix/mixture.js';
 import { $, clone, M, DATA_BASE, caseOf, XAS_SPECIES, COLOR, fmtPct, nameOf, SOURCES as COMMON_SOURCES } from '../../_matrix/data.js';
 import {
-  SC, T_TICKS, XLAB_T, legend, legendHtml, axOf, xRangeOf, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC, dataLegends,
+  SC, T_TICKS, XLAB_T, axOf, xRangeOf, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC, dataLegends,
 } from '../../_matrix/draw.js';
 import { dataControls, carriedData, lin } from '../../_matrix/data-controls.js';
-import { callout, frac, mat, EQ_BILINEAR } from '../../_matrix/formulas.js';
+import { EQ_BILINEAR } from '../../_matrix/formulas.js';
 import { R_MAX, rotate, bounds, negativity, lackOfFit, envelope } from '../rotate.js';
 
 initShell({ page: 'demo', views: true });
