@@ -106,7 +106,13 @@
         <div class="ctl"><span>known spectrum of</span>
           <span class="seg" id="knownSeg"></span></div>
         <div class="ctl"><span>baseline</span>
-          <span class="seg" id="baseSeg"><button type="button" data-v="none" title="the data go into the run as they are">none</button><button type="button" data-v="subtract" title="a straight line through the two ends of every spectrum is taken off before the run">subtract a line</button><button type="button" data-v="component" title="a straight line is held as the spectrum of one more component; count it in N">one more component</button></span></div>
+          <span class="seg" id="baseSeg"><button type="button" data-v="none" title="the data go into the run as they are">none</button><button type="button" data-v="subtract" title="a straight line through the two ends of every spectrum is taken off before the run">subtract a line</button><button type="button" data-v="component" title="the baseline is one more component, with its true shape; count it in N">one more component</button></span></div>
+        <div class="ctl"><span>baseline spectrum</span>
+          <span class="seg" id="baseHeld"><button type="button" data-v="1" title="the true shape of the baseline is held through the run">held</button><button type="button" data-v="0" title="the true shape is only the first guess; the run may change it">free</button></span></div>
+        <div class="ctl"><span>baseline may go negative in</span>
+          <span class="seg" id="baseNeg"><button type="button" data-v="c" title="its concentration is let off the non-negativity: a baseline can sink below zero">C</button><button type="button" data-v="s" title="its spectrum is let off the non-negativity; acts only where the spectrum is free">S</button></span></div>
+        <div class="ctl"><span>baseline in the closure</span>
+          <span class="seg" id="baseClosure"><button type="button" data-v="1" title="the closure counts the baseline as a species">counted</button><button type="button" data-v="0" title="only the species add up to 1">left out</button></span></div>
       </div>
     </section>
 
@@ -124,6 +130,8 @@
         <div class="ctl vctl" data-k="q"></div>
         <div class="ctl vctl" data-k="noise"></div>
         <div class="ctl vctl" data-k="drift"></div>
+        <label class="ctl" title="The shape of the baseline over the spectral axis"><span>baseline, shape</span><select id="driftShape"></select></label>
+        <label class="ctl" title="How the amount of baseline runs over the measurement"><span>baseline, over time</span><select id="driftTime"></select></label>
         <div class="check-row"><button class="btn" id="reseed" type="button">new noise</button></div>
       </div>
     </section>

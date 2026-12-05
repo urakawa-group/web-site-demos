@@ -22,10 +22,10 @@ export const SOURCES = {
 /* ---------------------------------------------------------------------------
    The data settings, the same on every page:
    { axis, species: [{ key, label, on, c, w, h, shift, src, k, c0 }] × 4,
-     q, noise, drift }   (see mixture.js: src is where a species comes from)
+     q, noise, drift, driftShape, driftTime }   (see mixture.js: src is where a species comes from)
    A page adds its own keys (n, prep, views, …) on top.
    --------------------------------------------------------------------------- */
-export const DATA_KEYS = ['axis', 'species', 'q', 'noise', 'drift'];
+export const DATA_KEYS = ['axis', 'species', 'q', 'noise', 'drift', 'driftShape', 'driftTime'];
 const SP = (key, label, on, c, w, h, src, k, c0) => ({ key, label, on, c, w, h, shift: 0, src, k, c0 });
 export const DATA_BASE = {
   axis: 'ir',
@@ -33,7 +33,7 @@ export const DATA_BASE = {
     SP('A', 'A', true, 1650, 50, 0.6, 'start', 0.05, 1), SP('B', 'B', true, 1500, 60, 0.5, 'from:A', 0.08, 0),
     SP('C', 'C', true, 1350, 50, 0.7, 'from:B', 0.04, 0), SP('D', 'D', false, 1580, 40, 0.4, 'as:C', 0.05, 0),
   ],
-  q: 60, noise: 0, drift: 0,
+  q: 60, noise: 0, drift: 0, driftShape: 'tilt', driftTime: 'grows',
 };
 /**
  * A case's settings: the page's base, some values changed, some species

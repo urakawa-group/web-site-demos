@@ -35,6 +35,8 @@
  *   hard      the profiles are replaced by those of consecutive first-order
  *             steps 1 → 2 → … → n, with the rate constants fitted to them
  *   known     the spectra of some species are known and held
+ *   start     spectra given as a first guess only, not held
+ *   loose     components let off a constraint: { nnC: [k], nnS: [k], closure: [k] }, k the index of the component
  *   norm      each spectrum scaled to a maximum of 1, its profile times the
  *             same factor (skipped under closure, which sets the scale itself)
  * A constraint that is switched off leaves its sub-step in place and
@@ -89,7 +91,7 @@ export function lsC(X, S) {
 export function lsS(X, C, A = null) {
   return cols(solveSmall(plus(gramOf(C), A), rhsS(X, C)), C.length);
 }
-const clip = V => V.map(v => v.map(x => (x < 0 ? 0 : x)));
+const clip = (V, loose = []) => V.map((v, k) => (loose.includes(k) ? v : v.map(x => (x < 0 ? 0 : x))));
 
 /**
  * Non-negative least squares for a few unknowns: G w = r with every w ≥ 0.
@@ -99,28 +101,29 @@ const clip = V => V.map(v => v.map(x => (x < 0 ? 0 : x)));
  * cheaper than an iterative search. G = AᵀA (n × n), r = Aᵀy; the residual
  * differs from −(2 wᵀr − wᵀG w) by a constant, so that is what is compared.
  */
-function nnlsSmall(G, r) {
-  const n = G.length;
-  let best = new Array(n).fill(0), bv = 0;
+function nnlsSmall(G, r, loose = []) {
+  const n = G.length, must = loose.reduce((a, i) => a | (1 << i), 0);
+  let best = new Array(n).fill(0), bv = -Infinity;
   for (let mask = 1; mask < (1 << n); mask++) {
+    if ((mask & must) !== must) continue;   // an unknown that may be negative is always in
     const idx = []; for (let i = 0; i < n; i++) if (mask & (1 << i)) idx.push(i);
     const w = solveSmall(idx.map(i => idx.map(j => G[i][j])), [idx.map(i => r[i])])[0];
-    if (w.some(x => !(x >= 0))) continue;
+    if (w.some((x, a) => !(x >= 0) && !loose.includes(idx[a])) || w.some(x => !Number.isFinite(x))) continue;
     let gain = 0;
     for (let a = 0; a < idx.length; a++) { gain += 2 * w[a] * r[idx[a]]; for (let b = 0; b < idx.length; b++) gain -= w[a] * G[idx[a]][idx[b]] * w[b]; }
     if (gain > bv) { bv = gain; best = new Array(n).fill(0); idx.forEach((i, a) => { best[i] = w[a]; }); }
   }
-  return best;
+  return bv > 0 || must ? best : new Array(n).fill(0);
 }
 /** C ≥ 0 that fits X best with the spectra S held: one small non-negative problem per spectrum. */
-export function nnlsC(X, S) {
+export function nnlsC(X, S, loose = []) {
   const G = gramOf(S);
-  return cols(X.map(row => nnlsSmall(G, S.map(s => dot(row, s)))), S.length);
+  return cols(X.map(row => nnlsSmall(G, S.map(s => dot(row, s)), loose)), S.length);
 }
 /** S ≥ 0 that fits X best with the profiles C held: one small non-negative problem per point of the spectrum. */
-export function nnlsS(X, C, A = null) {
+export function nnlsS(X, C, A = null, loose = []) {
   const G = plus(gramOf(C), A);
-  return cols(rhsS(X, C).map(r => nnlsSmall(G, r)), C.length);
+  return cols(rhsS(X, C).map(r => nnlsSmall(G, r, loose)), C.length);
 }
 
 /** Residual error in %: 100 √(Σ e² / Σ x²), E = X − C Sᵀ. */
@@ -328,15 +331,16 @@ export const SUBSTEPS = ['lsC', 'conC', 'lsS', 'conS'];
  * The returned array also carries .stopped ('tol' | 'max') and .rounds.
  */
 export function run(X, { n, init, seed, noise = 0, thr = 2, S0 = null, solver = 'nnls', lambda = 0, nnC = true, nnS = true, norm = true,
-  windows = false, unimodal = false, closure = false, hard = false, ts = null, known = [], iters, tol = null }) {
+  windows = false, unimodal = false, closure = false, hard = false, ts = null, known = [], start = [], loose = {}, iters, tol = null }) {
   const g = S0 ? { S: S0, rows: [], fallback: false, present: null } : initialGuess(X, n, init, { seed, noise, thr });
   let S = g.S.map(s => Array.from(s)), C = null, ks = null;
-  const nk = Math.min(known.length, n);
-  if (nk) {
-    // the known spectra take the place of the guessed ones most like them
+  const nk = Math.min(known.length, n), given = [...known, ...start].slice(0, n);
+  const looseC = loose.nnC ?? [], looseS = (loose.nnS ?? []).filter(k => k >= nk).map(k => k - nk), outOfSum = loose.closure ?? [];
+  if (given.length) {
+    // the known spectra, and those only given as a start, take the place of the guessed ones most like them
     const left = S.map((s, i) => i);
-    for (const k of known.slice(0, nk)) { let b = 0, bc = -Infinity; left.forEach((i, p) => { const c = congruence(S[i], k); if (c > bc) { bc = c; b = p; } }); left.splice(b, 1); }
-    S = [...known.slice(0, nk).map(k => Array.from(k)), ...left.slice(0, n - nk).map(i => S[i])];
+    for (const k of given) { let b = 0, bc = -Infinity; left.forEach((i, p) => { const c = congruence(S[i], k); if (c > bc) { bc = c; b = p; } }); left.splice(b, 1); }
+    S = [...given.map(k => Array.from(k)), ...left.slice(0, n - given.length).map(i => S[i])];
   }
   const win = windows && g.present && !nk ? g.present : null;
   const exact = solver === 'nnls' || solver === 'minvol';
@@ -347,13 +351,13 @@ export function run(X, { n, init, seed, noise = 0, thr = 2, S0 = null, solver = 
     C = solver === 'pg' ? gradC(X, S, C) : lsC(X, S);
     push('lsC', it);
     let ch = false;
-    if (nnC && C.some(c => c.some(x => x < 0))) { C = exact ? nnlsC(X, S) : clip(C); ch = true; }
+    if (nnC && C.some((c, k) => !looseC.includes(k) && c.some(x => x < 0))) { C = exact ? nnlsC(X, S, looseC) : clip(C, looseC); ch = true; }
     if (win) { C = C.map((c, k) => c.map((x, i) => { if (!win[k][i] && x !== 0) { ch = true; return 0; } return x; })); }
     if (unimodal) { const U = C.map(unimodalFit); if (U.some((u, k) => u.some((x, i) => Math.abs(x - C[k][i]) > 1e-12))) ch = true; C = U; }
     if (closure) {
-      const q = X.length, sums = Array.from({ length: q }, (_, i) => C.reduce((a, c) => a + c[i], 0));
+      const q = X.length, sums = Array.from({ length: q }, (_, i) => C.reduce((a, c, k) => (outOfSum.includes(k) ? a : a + c[i]), 0));
       if (sums.some(s => s > 0 && Math.abs(s - 1) > 1e-9)) ch = true;
-      C = C.map(c => c.map((x, i) => (sums[i] > 0 ? x / sums[i] : x)));
+      C = C.map((c, k) => (outOfSum.includes(k) ? c : c.map((x, i) => (sums[i] > 0 ? x / sums[i] : x))));
     }
     if (hard && ts) { const h = hardModel(C, ts, ks); C = h.C; ks = h.ks; ch = true; }
     push('conC', it, ch);
@@ -366,7 +370,7 @@ export function run(X, { n, init, seed, noise = 0, thr = 2, S0 = null, solver = 
       let Sf = solver === 'pg' ? gradS(Xf, Cf, S.slice(nk)) : lsS(Xf, Cf, pull);
       S = [...held, ...Sf];
       push('lsS', it);
-      if (nnS && Sf.some(s => s.some(x => x < 0))) { Sf = exact ? nnlsS(Xf, Cf, pull) : clip(Sf); S = [...held, ...Sf]; ch = true; }
+      if (nnS && Sf.some((s, k) => !looseS.includes(k) && s.some(x => x < 0))) { Sf = exact ? nnlsS(Xf, Cf, pull, looseS) : clip(Sf, looseS); S = [...held, ...Sf]; ch = true; }
     } else push('lsS', it);
     if (norm && !closure) {
       const mx = S.map(s => Math.max(...s));

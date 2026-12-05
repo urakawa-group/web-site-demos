@@ -6,7 +6,7 @@
  */
 import { clamp, clone } from '../../../../assets/util.js';
 import { svd } from '../../../../assets/linalg.js';
-import { AXES, T_END, build, sourceOf } from '../../_matrix/mixture.js';
+import { build, sourceOf } from '../../_matrix/mixture.js';
 import { DATA_BASE, caseOf, XAS_SPECIES } from '../../_matrix/data.js';
 import { run, match } from '../als.js';
 
@@ -25,14 +25,17 @@ import { run, match } from '../als.js';
      hard     the profiles follow consecutive first-order steps, rate constants fitted
      known    keys of the species whose spectrum is known and held
      base     the baseline: 'none' | 'subtract' (a straight line through both ends of every spectrum is
-              taken off before the run) | 'component' (a straight line is held as the spectrum of one more component)
+              taken off before the run) | 'component' (the baseline is one more component, with its true shape)
+     baseHeld    the spectrum of that component is held (else its shape is only the first guess)
+     baseNNc, baseNNs   the non-negativity of concentrations and of spectra applies to it too
+     baseClosure it counts in the closure
      spread   also run from eight initial guesses and draw the range of the answers (display only)
      view1    'spectra' | 'map' | 'truth';  view2 'fit' | 'residual' | 'matrices'
    --------------------------------------------------------------------------- */
 export const NMAX = 6;
 const base = {
   ...clone(DATA_BASE), noise: 0.004, n: 3, init: 'data', solver: 'nnls', lambda: 0.01, tol: 0.1, maxit: 200,
-  nnC: true, nnS: true, norm: true, closure: false, unimodal: false, windows: false, hard: false, known: [], base: 'none', spread: false,
+  nnC: true, nnS: true, norm: true, closure: false, unimodal: false, windows: false, hard: false, known: [], base: 'none', baseHeld: true, baseNNc: true, baseNNs: true, baseClosure: true, spread: false,
   view1: 'spectra', view2: 'fit',
 };
 const cs = (o, f) => caseOf(base, o, f);
@@ -133,15 +136,19 @@ export function solve(st, seed = 1, gseed = 1) {
     const mx = st.closure ? 1 : Math.max(...B.pure[sp.key]) || 1;
     return { sp, c: B.prof[sp.key].map(x => x * mx), s: B.pure[sp.key].map(x => x / mx) };
   });
-  // the baseline as the data have it: a slope over the spectral range times its growth in time
-  const ax = AXES[st.axis], slope = B.grid.map(x => (x - ax.from) / (ax.to - ax.from));
-  const baseTruth = { sp: { key: 'baseline' }, base: true, c: B.ts.map(t => st.drift * t / T_END), s: slope };
-  if (st.base === 'component') truth.push(baseTruth);
-  const known = [...(st.base === 'component' ? [baseTruth] : []), ...st.known.map(k => truth.find(t => t.sp.key === k)).filter(Boolean)];
+  // the baseline as the data have it (mixture.js). As a component its shape is held, or only the first guess;
+  // it can be let off the non-negativity and the closure, which are rules for species
+  const baseTruth = { sp: { key: 'baseline' }, base: true, c: B.base.c, s: B.base.s };
+  const asComp = st.base === 'component';
+  if (asComp) truth.push(baseTruth);
+  const species = st.known.map(k => truth.find(t => t.sp.key === k)).filter(Boolean);
+  const known = [...(asComp && st.baseHeld ? [baseTruth] : []), ...species];
+  const at = asComp ? (st.baseHeld ? 0 : species.length) : -1;   // where the run puts the baseline
+  const loose = asComp ? { nnC: st.baseNNc ? [] : [at], nnS: st.baseNNs ? [] : [at], closure: st.baseClosure ? [] : [at] } : {};
   const opts = {
     n, init: st.init, seed: gseed, noise: st.noise, thr: 2, solver: st.solver, lambda: st.lambda,
     nnC: st.nnC, nnS: st.nnS, norm: st.norm, closure: st.closure, unimodal: st.unimodal, windows: windowsOn(st), hard: st.hard, ts: B.ts,
-    known: known.map(t => t.s), iters: clamp(Math.round(st.maxit), 2, 500), tol: st.tol,
+    known: known.map(t => t.s), start: asComp && !st.baseHeld ? [baseTruth.s] : [], loose, iters: clamp(Math.round(st.maxit), 2, 500), tol: st.tol,
   };
   const tr = run(X, opts);
   const fin = tr[tr.length - 1], pick = match(fin.S, truth.map(t => t.s));

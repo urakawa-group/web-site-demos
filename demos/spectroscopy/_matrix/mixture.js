@@ -114,10 +114,22 @@ export const pureOf = (sp, axis, grid) => grid.map(x => (sp.on ? shapeAt(axis, x
  * Build the data matrix X: rows are spectra in time order (q of them),
  * columns the points of the grid. Returns { grid, ts, prof, pure, clean, noise, X }.
  */
+/** The shapes a baseline can have over the spectral axis (u from 0 to 1 along it), each with a maximum of 1. */
+export const BASE_SHAPE = { offset: ['flat offset', () => 1], tilt: ['tilt', u => u], curve: ['curve', u => u * u] };
+/** How its amount runs over the measurement (v from 0 to 1 along it; g draws a Gaussian number). */
+export const BASE_TIME = { constant: ['constant', () => 1], grows: ['growing', v => v], jumps: ['jumping', (v, g) => 0.5 * (1 + Math.max(-1, Math.min(1, g())))] };
+/**
+ * The baseline of the mixture: its shape s over the grid and its amount c in every spectrum (drift at the most).
+ * The jumps have their own random numbers, so the noise stays the same whatever the baseline.
+ */
+export function baselineOf(st, grid, ts, seed) {
+  const a = AXES[st.axis], shape = (BASE_SHAPE[st.driftShape] ?? BASE_SHAPE.tilt)[1], time = (BASE_TIME[st.driftTime] ?? BASE_TIME.grows)[1], g = rng(seed + 7919);
+  return { s: grid.map(x => shape((x - a.from) / (a.to - a.from))), c: ts.map(t => st.drift * time(t / T_END, g)) };
+}
 export function build(st, seed) {
   const grid = gridOf(st.axis), ts = timesOf(st.q), prof = profiles(st, ts), m = grid.length;
   const pure = Object.fromEntries(st.species.map(sp => [sp.key, pureOf(sp, st.axis, grid)]));
-  const a = AXES[st.axis], slope = grid.map(x => (x - a.from) / (a.to - a.from));
+  const base = baselineOf(st, grid, ts, seed);
   const g = rng(seed), clean = [], noise = [], X = [];
   for (let i = 0; i < ts.length; i++) {
     const row = new Float64Array(m), nz = new Float64Array(m), d = new Float64Array(m);
@@ -132,13 +144,12 @@ export function build(st, seed) {
         for (let j = 0; j < m; j++) row[j] += c * p[j];
       }
     }
-    const b = st.drift * ts[i] / T_END;
     for (let j = 0; j < m; j++) {
-      row[j] += b * slope[j];
+      row[j] += base.c[i] * base.s[j];
       nz[j] = st.noise * g();
       d[j] = row[j] + nz[j];
     }
     clean.push(row); noise.push(nz); X.push(d);
   }
-  return { grid, ts, prof, pure, clean, noise, X };
+  return { grid, ts, prof, pure, clean, noise, X, base };
 }

@@ -4,7 +4,7 @@
  * the next in the address (?data=).
  */
 import { clamp, $, speciesCards } from '../../../assets/workbench.js';
-import { AXES, spanOf, mapSpecies, sourceOf } from './mixture.js';
+import { AXES, spanOf, mapSpecies, sourceOf, BASE_SHAPE, BASE_TIME } from './mixture.js';
 import { clone } from '../../../assets/util.js';
 import { COLOR, DATA_KEYS, nameOf, schemeOf } from './data.js';
 
@@ -53,7 +53,7 @@ export function dataControls(state, caseS) {
       get: () => st().noise, set: v => { st().noise = clamp(v, 0, 0.05); }, toR: v => Math.round(v / 0.0005), fromR: r => r * 0.0005,
       fmt: v => v.toFixed(4), caseV: () => caseS().noise, def: 0, redraw: 'update',
     };
-    if (key === 'drift') return { label: 'baseline drift', unit: '', ...lin(0, 0.3, 0.01, 2), get: () => st().drift, set: v => { st().drift = clamp(v, 0, 0.5); }, caseV: () => caseS().drift, def: 0, redraw: 'update' };
+    if (key === 'drift') return { label: 'baseline, amount', unit: '', ...lin(0, 0.3, 0.01, 2), get: () => st().drift, set: v => { st().drift = clamp(v, 0, 0.5); }, caseV: () => caseS().drift, def: 0, redraw: 'update' };
     return null;
   }
 
@@ -94,13 +94,18 @@ export function dataControls(state, caseS) {
       st().axis = to;
       renderSpecies(); hooks.relimit();
     });
+    // the baseline: its shape over the spectral axis and its course over the measurement
+    for (const [id, opts] of [['driftShape', BASE_SHAPE], ['driftTime', BASE_TIME]]) {
+      $(id).innerHTML = Object.entries(opts).map(([k, [name]]) => `<option value="${k}">${name}</option>`).join('');
+      $(id).addEventListener('change', e => { st()[id] = e.target.value; hooks.relimit(); });
+    }
     $('reseed').addEventListener('click', () => { state.seed += 1; hooks.update(); });
   }
   /** After every refresh: the axis select, the off state and names of the cards, and each card's ↺. */
-  function refresh() { $('axis').value = st().axis; cards.refresh(); }
+  function refresh() { $('axis').value = st().axis; $('driftShape').value = st().driftShape ?? 'tilt'; $('driftTime').value = st().driftTime ?? 'grows'; cards.refresh(); }
   const summaries = () => ({
     species: schemeOf(st()),
-    measurement: `${st().axis === 'generic' ? 'generic' : st().axis.toUpperCase()} · <i>q</i> ${st().q} · <i>ε</i> ${st().noise.toFixed(4)} · drift ${st().drift.toFixed(2)}`,
+    measurement: `${st().axis === 'generic' ? 'generic' : st().axis.toUpperCase()} · <i>q</i> ${st().q} · <i>ε</i> ${st().noise.toFixed(4)} · baseline ${st().drift.toFixed(2)}`,
   });
   return { bind, caseSp, slotChanged, renderSpecies, attach, refresh, summaries };
 }

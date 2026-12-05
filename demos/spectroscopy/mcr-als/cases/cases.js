@@ -189,7 +189,7 @@ function drawTable() {
   const notes = [];
   if (D.fallback) notes.push('Evolving factor analysis found no window for every species, so the run started from spectra taken from the data.');
   if (st.windows && !D.windows) notes.push('The windows are not applied: they need the EFA initial guess, a window for every species and no known spectrum.');
-  if (st.base === 'component' && st.closure) notes.push('Closure counts the baseline as a species here, which it is not.');
+  if (st.base === 'component' && st.closure && st.baseClosure) notes.push('Closure counts the baseline as a species here, which it is not.');
   if (st.closure && st.norm) notes.push('Under closure the spectra are not scaled to a maximum of 1.');
   $('sideNote').innerHTML = `${notes.length ? `<b>${notes.join(' ')}</b> ` : ''}The residual error is the size of what the model leaves over, as a percentage of the size of the data; "SVD, ${D.n}" is the least ${D.n === 1 ? 'one component' : `${D.n} components`} can leave. "like the truth" is the cosine of the angle between a curve and the true one: 1 for the same shape, whatever the scale. "8 guesses" is the range of the residual error when the same run starts from eight different initial guesses (data, EFA, SVD and five random ones); the shaded ranges in panels 3 and 4 are what those runs returned. A true rate constant is shown where the species that are switched on form the consecutive steps the model assumes.`;
 }
@@ -234,6 +234,10 @@ const controls = valueControls({
     setSeg($('nSeg'), st.n); setSeg($('initSeg'), st.init); $('solver').value = st.solver;
     for (const k of BOOLS) setSeg($(k), st[k] ? 1 : 0);
     setSeg($('baseSeg'), st.base); setSeg($('spread'), st.spread ? 1 : 0);
+    // the choices for the baseline as a component act only while it is one
+    setSeg($('baseHeld'), st.baseHeld ? 1 : 0); setSeg($('baseClosure'), st.baseClosure ? 1 : 0);
+    $('baseNeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(!(b.dataset.v === 'c' ? st.baseNNc : st.baseNNs))));
+    for (const id of ['baseHeld', 'baseNeg', 'baseClosure']) { $(id).querySelectorAll('button').forEach(b => { b.disabled = st.base !== 'component'; }); $(id).title = st.base === 'component' ? '' : 'Acts when the baseline is one more component'; }
     for (const k of ['view1', 'view2']) setSeg($(k), st[k]);
     $('reguess').disabled = st.init !== 'random';
     // what cannot act at the moment is greyed, with the reason on hover; its value stays
@@ -256,6 +260,9 @@ segClick('nSeg', v => { state.s.n = clamp(+v, 1, NMAX); update(); });
 segClick('initSeg', v => { state.s.init = v; update(); });
 for (const k of BOOLS) segClick(k, v => { state.s[k] = v === '1'; if (k === 'closure') { compute(); limits(); draw(); page.markChanged(); } else update(); });
 segClick('baseSeg', v => { state.s.base = v; compute(); limits(); draw(); page.markChanged(); });
+segClick('baseHeld', v => { state.s.baseHeld = v === '1'; update(); });
+segClick('baseClosure', v => { state.s.baseClosure = v === '1'; update(); });
+segClick('baseNeg', v => { const k = v === 'c' ? 'baseNNc' : 'baseNNs'; state.s[k] = !state.s[k]; update(); });
 segClick('spread', v => { state.s.spread = v === '1'; compute(); draw(); });
 segClick('knownSeg', v => { const i = state.s.known.indexOf(v); if (i < 0) state.s.known.push(v); else state.s.known.splice(i, 1); state.s.known.sort(); update(); });
 for (const k of ['view1', 'view2']) segClick(k, x => { state.s[k] = x; draw(); });
