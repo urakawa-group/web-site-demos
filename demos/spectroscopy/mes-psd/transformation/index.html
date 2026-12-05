@@ -38,6 +38,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MES-PSD Transformation: How Phase-Sensitive Detection Works</title>
 <link rel="stylesheet" href="../../../../assets/site.css">
+<link rel="modulepreload" href="../../../../assets/shell.js">
+<link rel="modulepreload" href="../../../../assets/tokens.js">
+<link rel="modulepreload" href="../../../../assets/plot.js">
+<link rel="modulepreload" href="../../../../assets/formulas.js">
+<link rel="modulepreload" href="../../../../assets/linalg.js">
+<link rel="modulepreload" href="model.js">
+<link rel="modulepreload" href="../stimulus.js">
+<link rel="modulepreload" href="../../../../assets/workbench.js">
+<link rel="modulepreload" href="../../../../assets/cite.js">
+<link rel="modulepreload" href="../../../../assets/util.js">
 </head>
 <body>
 <main class="page-wb" data-word="input">
@@ -89,6 +99,7 @@
       <div class="sg-body">
         <div class="ctl"><span>harmonic <i>k</i></span>
           <span class="seg" id="harm"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="30">30</button></span></div>
+        <label class="ctl num" title="Any harmonic from 1 to 60, also one the buttons do not offer"><span>or any <i>k</i></span><input id="harmAny" type="number" min="1" max="60" step="1"></label>
         <div class="ctl vctl" data-k="phi"></div>
         <div class="ctl vctl" data-k="speed"></div>
         <div class="check-row">

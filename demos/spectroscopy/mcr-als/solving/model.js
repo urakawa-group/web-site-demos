@@ -13,7 +13,7 @@ import { run, match } from '../als.js';
 
 /* The solvers. rounds: how long the run is (a gradient step is cheap and small, so that run is ten times longer);
    steps: the four blocks of the stepper; tools: where the same idea is found in the Python packages (as tested, see the page text). */
-export const NMAX = 4, LAST = 100000;   // LAST: a step beyond every run, shown as its last step
+export const NMAX = 6, LAST = 100000;   // LAST: a step beyond every run, shown as its last step
 export const SOLVERS = {
   clip: {
     name: 'ALS, negatives set to zero', short: 'ALS + zero', rounds: 30,

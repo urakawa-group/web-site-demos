@@ -7,15 +7,14 @@
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { callout, frac, sum, onPanel } from '../../../../assets/formulas.js';
-import { plot, ticks, legend, legendHtml } from '../../../../assets/plot.js';
+import { plot, ticks, legend } from '../../../../assets/plot.js';
 import {
-  valueControls, foldingGroups, setSeg, rail, grip, dragRuler, localIn, clamp, reserveLegends, layout, casePage, segClick, SC, $,
+  valueControls, foldingGroups, setSeg, rail, grip, dragRuler, localIn, clamp, layout, casePage, segClick, SC, $,
 } from '../../../../assets/workbench.js';
 import { AXES, T_END } from '../../_matrix/mixture.js';
 import { M, SOURCES, KEPT, DROPPED, CUT, LEVEL, COLOR, FIRST_LAST, fmtS, nameOf } from '../../_matrix/data.js';
 import {
-  T_TICKS, XLAB_T, axOf, xRangeOf, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC, dragDataK, dataLegends,
-} from '../../_matrix/draw.js';
+  T_TICKS, XLAB_T, axOf, xRangeOf, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC, dragDataK } from '../../_matrix/draw.js';
 import { dataControls, carriedData } from '../../_matrix/data-controls.js';
 import { EQ_BILINEAR, EQ_NOISE } from '../../_matrix/formulas.js';
 import { PREP_NAME, residual } from '../rank.js';
@@ -233,7 +232,6 @@ function drawTable() {
 
 function draw() {
   const st = state.s;
-  reserveLegends([...dataLegends(st, LIM.raw), legendHtml(centredLegend), legendHtml([['one spectrum', C['data-faint'], ''], ['the first', FIRST_LAST, ''], ['the last', FIRST_LAST, 'dashed'], ['spectrum <i>k</i>', CUT, ''], ['the two points', CUT, 'dashed']]), legendHtml(cloudLegend), legendHtml(screeLegend()), legendHtml(stripLegend), legendHtml(BLOCK_LEGEND), legendHtml(BLOCK_LEGEND_STATIC)]);
   drawDataPanel(); drawCloud(); drawComp(); drawMat(); drawTable();
   sums(); controls.refresh();
 }

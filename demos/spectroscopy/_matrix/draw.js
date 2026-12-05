@@ -4,7 +4,7 @@
  * operation drawn as blocks.
  */
 import { C, CHART, typeFont } from '../../../assets/tokens.js';
-import { plot, ticks, richText, paintMap, heatmap, legendHtml } from '../../../assets/plot.js';
+import { plot, ticks, richText, paintMap, heatmap } from '../../../assets/plot.js';
 import { clamp, grip, localIn, onJump, SC } from '../../../assets/workbench.js';
 import { AXES, T_END } from './mixture.js';
 import { COLOR, FIRST_LAST, M, fmtS, nameOf } from './data.js';
@@ -130,13 +130,6 @@ export function dragDataK(cv, setK) {
   }, e => { const r = DR.get(cv), { x, y } = localIn(cv, e); setK(r.toK(x, y)); });
   cv.addEventListener('pointerup', e => { dragging = false; try { cv.releasePointerCapture(e.pointerId); } catch { /* released */ } });
 }
-/** Every legend panel 1 can show, for the legend reserve. */
-export const dataLegends = (st, lim) => [
-  legendHtml([['one spectrum', C['data-faint'], ''], ['the first', FIRST_LAST, ''], ['the last', FIRST_LAST, 'dashed'], ['spectrum <i>k</i>', SPEC_K, '']]),
-  legendHtml([...MAP_LEGEND(lim.map), ['spectrum <i>k</i>', SPEC_K, 'dashed']]),
-  legendHtml([...st.species.filter(sp => sp.on).map(sp => [nameOf(st, st.species.indexOf(sp)), COLOR[sp.key], '']), ['spectrum <i>k</i>', SPEC_K, 'dashed']]),
-];
-
 /* ---------------------------------------------------------------------------
    The matrix operation, drawn live: every block holds its actual numbers as
    a colour map, the long sides drawn to the number of spectra and points,

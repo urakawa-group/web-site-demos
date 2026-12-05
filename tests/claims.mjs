@@ -127,8 +127,8 @@ const angle = (a, b) => Math.abs(((a - b + 540) % 360) - 180);   // distance of 
   check('lag', 'while the amplitude keeps falling', slow.amp, slow.amp < a.amp / 5); }
 
 { const c = mes('static'), A = c.row('A'), B = c.row('B');
-  check('static', 'A is the large band in the raw spectra (ratio of heights)', c.slot('A').band[2] / c.slot('B').band[2], c.slot('A').band[2] > 3 * c.slot('B').band[2]);
-  check('static', 'PSD removes A and keeps B (ratio of amplitudes)', A.amp / B.amp, A.amp < 0.1 * B.amp);
+  check('static', 'B is the large band in the raw spectra (ratio of heights)', c.slot('B').band[2] / c.slot('A').band[2], c.slot('B').band[2] > 3 * c.slot('A').band[2]);
+  check('static', 'PSD removes B and keeps A (ratio of amplitudes)', B.amp / A.amp, B.amp < 0.1 * A.amp);
   const noiseOf = cycles => { const n = mes('static', { cycles }).D.fold, q = mes('static', { cycles, noise: 0 }).D.fold; let t = 0, m = 0; n.forEach((row, j) => row.forEach((v, x) => { t += (v - q[j][x]) ** 2; m += 1; })); return Math.sqrt(t / m); };
   const gain = noiseOf(4) / noiseOf(16);
   check('static', 'four times the cycles halve the noise (ratio)', gain, gain > 1.7 && gain < 2.3); }

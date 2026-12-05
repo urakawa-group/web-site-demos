@@ -11,7 +11,7 @@ import { DATA_BASE, caseOf } from '../../_matrix/data.js';
 import { run, match, congruence, volume } from '../als.js';
 
 
-export const NMAX = 4;
+export const NMAX = 6;
 export const SOLVERS = [['clip', 'ALS, negatives set to zero', 'ALS + zero'], ['nnls', 'ALS with NNLS', 'ALS + NNLS'], ['pg', 'projected gradient', 'gradient'], ['minvol', 'ALS with NNLS and minimum volume', 'min volume']];
 /* the initial guesses of panel 4 */
 export const GUESSES = [['data', 1], ['svd', 1], ['random', 1], ['random', 2], ['random', 3]];

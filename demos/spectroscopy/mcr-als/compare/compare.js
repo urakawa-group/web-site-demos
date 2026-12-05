@@ -9,10 +9,10 @@
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { callout, frac } from '../../../../assets/formulas.js';
-import { plot, ticks, legend, legendHtml } from '../../../../assets/plot.js';
+import { plot, ticks, legend } from '../../../../assets/plot.js';
 import { svd } from '../../../../assets/linalg.js';
 import {
-  valueControls, foldingGroups, setSeg, rail, clamp, reserveLegends, layout, casePage, segClick, SC, $,
+  valueControls, foldingGroups, setSeg, rail, clamp, layout, casePage, segClick, SC, $,
 } from '../../../../assets/workbench.js';
 import { T_END } from '../../_matrix/mixture.js';
 import { LEVEL, fmtPct, nameOf, SOURCES as COMMON_SOURCES } from '../../_matrix/data.js';
@@ -155,7 +155,6 @@ function drawTable() {
   $('sideNote').innerHTML = `The rows are the four solvers (ALS with negatives set to zero, ALS with NNLS, projected gradient, minimum volume), for the run from the initial guess chosen on the left. "ms" is the time the run took in this browser, and changes from run to run. "error" is the residual error at the end; the last row is the least ${D.n === 1 ? 'one component' : `${D.n} components`} can leave. "worst <b>s</b>" is how like its true spectrum the worst resolved spectrum is (1: the same shape). "volume" is √det(<b>S</b> <b>S</b><sup>T</sup>): small when the spectra are alike.`;
 }
 function draw() {
-  reserveLegends([legendHtml([...solverLegend(), [`the first ${D.n} of the SVD`, LEVEL, 'dashed']])]);
   drawFit(); drawLike(); drawSpecies(); drawGuess();
   drawTable(); sums(); controls.refresh();
 }

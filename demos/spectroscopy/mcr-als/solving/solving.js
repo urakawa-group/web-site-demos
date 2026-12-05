@@ -8,16 +8,15 @@
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { callout, frac, sum, onPanel } from '../../../../assets/formulas.js';
-import { plot, ticks, rgba, fillBetween, legend, legendHtml } from '../../../../assets/plot.js';
+import { plot, ticks, rgba, fillBetween, legend } from '../../../../assets/plot.js';
 import { svd } from '../../../../assets/linalg.js';
 import {
-  valueControls, foldingGroups, setSeg, rail, grip, dragRuler, clamp, reserveLegends, layout, casePage, segClick, SC, $,
+  valueControls, foldingGroups, setSeg, rail, grip, dragRuler, clamp, layout, casePage, segClick, SC, $,
 } from '../../../../assets/workbench.js';
 import { T_END } from '../../_matrix/mixture.js';
 import { M, COLOR, DROPPED, LEVEL, fmtPct, nameOf, SOURCES as COMMON_SOURCES } from '../../_matrix/data.js';
 import {
-  T_TICKS, XLAB_T, LOG_TICKS, axOf, xRangeOf, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, dragDataK, dataLegends,
-} from '../../_matrix/draw.js';
+  T_TICKS, XLAB_T, LOG_TICKS, axOf, xRangeOf, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, dragDataK } from '../../_matrix/draw.js';
 import { lin, dataControls, carriedData } from '../../_matrix/data-controls.js';
 import { EQ_BILINEAR } from '../../_matrix/formulas.js';
 import { run, congruence, volume } from '../als.js';
@@ -275,7 +274,6 @@ function drawTable() {
 
 function draw() {
   const st = state.s;
-  reserveLegends([...dataLegends(st, LIM), legendHtml(partsLegend()), legendHtml(fitLegend()), legendHtml(BLOCK_LEGEND.slice(0, 2)), legendHtml(curveLegend(true))]);
   drawDataPanel(); drawStep(); drawC(); drawS(); drawTable(); drawStepper();
   sums(); controls.refresh();
 }

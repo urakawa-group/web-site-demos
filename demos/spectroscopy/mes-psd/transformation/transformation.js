@@ -12,8 +12,7 @@ import { rng, gauss } from '../../../../assets/linalg.js';
 import { INPUTS, T, NOISE_MAX, noiseSigma, at, disturbed as isDisturbed, solve } from './model.js';
 import { SHAPE_NAME } from '../stimulus.js';
 import {
-  valueControls, foldingGroups, tooltip, setSeg, rail, markMaxima, grip, dragRuler, localIn, clamp, layout, casePage, SC, $, reserveLegends, fitWorkbench,
-} from '../../../../assets/workbench.js';
+  valueControls, foldingGroups, tooltip, setSeg, rail, markMaxima, grip, dragRuler, localIn, clamp, layout, casePage, SC, $ } from '../../../../assets/workbench.js';
 
 initShell({ page: 'demo', views: true });
 layout();
@@ -84,6 +83,7 @@ const tauFromSlider = v => (v <= 0 ? 0 : 0.003 * Math.pow(200, (v - 1) / 99));
 const sliderFromTau = tau => (tau <= 0 ? 0 : clamp(Math.round(1 + 99 * Math.log(tau / 0.003) / Math.log(200)), 1, 100));
 
 let S = null, M = 720, dt = T / M, NH = 15, ts = [];
+let PB = null;   // the bar plot of panel 4, for a click on a harmonic
 function compute() { S = solve(state.s, state.seed); ({ M, dt, NH, ts } = S); }
 const heldAt = j => S.held(j), trap = f => S.trap(f), theory = (ps, k) => S.theory(ps, k);
 const disturbed = () => isDisturbed(state.s);
@@ -225,15 +225,18 @@ function drawPhase() {
   const st = state.s, lim = phaseLim(), sc = SC(), cv = $('cPhase'), yr = [-lim, lim];
   const withPhasor = !st.kUpTo;
   const m = CHART.margin, H = cv.clientHeight, side = H - m.t - m.b * sc;
+  // the phasor is as tall as the plot and at most as wide; in a narrow panel it gives up to 18 % of its width to
+  // the curve beside it (the arrow never passes 0.8 of the limit, so the circle still fits)
+  const wide = clamp(0.45 * (cv.clientWidth - (m.l + m.r) * sc), 0.82 * side, side), xl = lim * wide / side;
   const ylabel = st.kUpTo ? `Σ *A*_*k*_ , *k* ≤ ${st.k} / –` : `*A*_${st.k}_(*φ*) / –`;
   let ph0 = null;
   if (withPhasor) {
     // the square: x and y in the same units
     const left = m.l * sc;
-    ph0 = plot(cv, { scale: sc, margin: { l: left, r: cv.clientWidth - left - side }, x: [-lim, lim], y: yr, xlabel: '', ylabel, xticks: [], yticks: ticks(yr[0], yr[1], 4) });
+    ph0 = plot(cv, { scale: sc, margin: { l: left, r: cv.clientWidth - left - wide }, x: [-xl, xl], y: yr, xlabel: '', ylabel, xticks: [], yticks: ticks(yr[0], yr[1], 4) });
   }
   const pOpts = { scale: sc, x: [0, 360], y: yr, xlabel: 'phase angle *φ* / °', ylabel: withPhasor ? '' : ylabel, xticks: PHI_TICKS, yticks: withPhasor ? [] : ticks(yr[0], yr[1], 4) };
-  if (withPhasor) { pOpts.keep = true; pOpts.margin = { l: m.l * sc + side + 14 * sc }; }
+  if (withPhasor) { pOpts.keep = true; pOpts.margin = { l: m.l * sc + wide + 14 * sc }; }
   const p = plot(cv, pOpts);
   const ph = Array.from({ length: 145 }, (_, i) => i * 2.5);
   p.hline(0);
@@ -248,9 +251,10 @@ function drawPhase() {
   const { ctx, X, Y } = p, pois = [];
   if (!st.kUpTo && S.p.amp > 0.01 * lim) {
     pois.push({ kind: 'max', phi: S.p.phiMax, y: S.p.amp });
+    pois.push({ kind: 'min', phi: (S.p.phiMax + 180) % 360, y: -S.p.amp });
     for (const z of [90, 270]) pois.push({ kind: 'zero', phi: (S.p.phiMax + z) % 360, y: 0 });
     for (const q of pois) {
-      if (q.kind === 'max') p.dot(q.phi, q.y, C['data-a']);
+      if (q.kind !== 'zero') p.dot(q.phi, q.y, C['data-a']);
       else {
         ctx.strokeStyle = C['data-a']; ctx.lineWidth = 1.8; ctx.fillStyle = C.surface;
         ctx.beginPath(); ctx.arc(X(q.phi), Y(0), CHART.marker, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
@@ -266,7 +270,7 @@ function drawPhase() {
     // at angle α is drawn at 90° − φ + α. The arrow (I, Q) keeps its length
     // and its parts; the I and Q axes turn with φ; the arrow's shadow on the
     // φ axis is its height, A_k(φ), carried across to the cosine.
-    const r = S.p.amp, cx = ph0.X(0), cy = ph0.Y(0), R = Math.abs(ph0.X(lim) - cx);
+    const r = S.p.amp, cx = ph0.X(0), cy = ph0.Y(0), R = Math.abs(ph0.X(xl) - cx);
     const dir = a_ => { const t = (90 - phiS + a_) * Math.PI / 180; return [Math.cos(t), Math.sin(t)]; };
     const toPx = (x_, y_) => [ph0.X(x_), ph0.Y(y_)];
     const ctx0 = ph0.ctx;
@@ -343,6 +347,7 @@ function drawHarm() {
   const xt = [[0, '0'], ...Array.from({ length: NH }, (_, i) => i + 1).filter(h => h === 1 || h % every === 0).map(h => [h, String(h)])];
   const p = plot($('cHarm'), { scale: sc, x: [-0.7, NH + 0.7], y: Y_HARM, xlabel: 'harmonic *k* / –', ylabel: '|*A*_*k*_| / –', xticks: xt, yticks: ticks(Y_HARM[0], Y_HARM[1], 3) });
   const { ctx, X, Y } = p, bw = Math.max(1, (X(1) - X(0)) * 0.56), pad = Math.min(2.5, bw * 0.15);
+  PB = p;
   // h = 0: the mean a₀, which PSD never sees
   const m = Math.min(Math.abs(S.mean), Y_HARM[1]);
   ctx.fillStyle = rgba(C['data-static'], 0.35); ctx.fillRect(X(0) - bw / 2, Y(m), bw, Y(0) - Y(m));
@@ -366,7 +371,7 @@ function drawHarm() {
   const pk = S.harm[st.k - 1], sk = S.harmStim[st.k - 1];
   p.text(`|*A*_${st.k}_| = ${pk.amp.toFixed(3)}${sk.amp > 1e-3 ? `, ×${(pk.amp / sk.amp).toFixed(2)} of the stimulus` : ''}`, NH + 0.5, Y_HARM[1] * 0.9, C['data-highlight'], 'right');
   p.axes();
-  $('subHarm').innerHTML = 'Every harmonic of the period.';
+  $('subHarm').innerHTML = 'Every harmonic of the period. Click one to demodulate at it.';
   legend($('legHarm'), [
     ['signal', C['data-faint'], 'bar'], [`<i>k</i> = ${st.k}`, C['data-highlight'], 'bar'],
     st.kUpTo && st.k > 1 && ['summed', C['data-a'], 'bar'],
@@ -446,6 +451,7 @@ function drawTable() {
   const row = (label, f) => `<tr><td>${label}</td>${cols.map(([, q]) => `<td>${f(q)}</td>`).join('')}</tr>`;
   $('vK').textContent = k;
   $('readout').innerHTML = `<tr><th></th>${cols.map(([n, , c]) => `<th style="color:${c}">${n}</th>`).join('')}</tr>`
+    + row(`<i>A</i><sub>${k}</sub>(${Math.round(shownPhi())}°)`, q => (q && q.I != null ? fmt(at(q, shownPhi())) : q && q.amp != null && q.phiMax != null ? fmt(q.amp * Math.cos((shownPhi() - q.phiMax) * Math.PI / 180)) : '–'))
     + row('<i>I<sub>k</sub></i>', q => (q && q.I != null ? fmt(q.I) : '–'))
     + row('<i>Q<sub>k</sub></i>', q => (q && q.Q != null ? fmt(q.Q) : '–'))
     + row(`|<i>A</i><sub>${k}</sub>|`, q => (q ? fmt(q.amp) : '–'))
@@ -458,9 +464,6 @@ function drawTable() {
 function draw() {
   if (!S) return;
   drawSig(); drawInt(); drawPhase(); drawHarm(); drawTable(); controls.refresh();
-  // the legends are written with the plots: where they now need another number of lines, the plots get their
-  // new height and are drawn once more
-  if (reserveLegends(['legSig', 'legInt', 'legPhase', 'legHarm'].map(id => $(id).innerHTML))) { fitWorkbench(); draw(); }
 }
 function update() { compute(); draw(); page.markChanged(); }
 
@@ -539,7 +542,7 @@ const controls = valueControls({
     if (!state.s) return;
     const st = state.s;
     sums();
-    setSeg($('shape'), st.shape); setSeg($('invert'), st.invert ? 1 : 0); setSeg($('harm'), st.k);
+    setSeg($('shape'), st.shape); setSeg($('invert'), st.invert ? 1 : 0); setSeg($('harm'), st.k); $('harmAny').value = st.k;
     setSeg($('view4'), st.view4);
     $('asym').checked = st.tauOff != null; $('chain').checked = st.tau2 != null;
     $('clean').checked = st.clean;
@@ -558,6 +561,7 @@ const segClick = (id, fn) => $(id).addEventListener('click', e => { const b = e.
 segClick('shape', v => { state.s.shape = v; });
 segClick('invert', v => { state.s.invert = v === '1'; });
 segClick('harm', v => { state.s.k = +v; });
+$('harmAny').addEventListener('change', e => { state.s.k = clamp(Math.round(+e.target.value) || 1, 1, 60); update(); });
 segClick('view4', v => { state.s.view4 = v; });
 $('asym').addEventListener('change', e => { state.s.tauOff = e.target.checked ? state.s.tau : null; update(); });
 $('chain').addEventListener('change', e => { state.s.tau2 = e.target.checked ? 0.1 : null; update(); });
@@ -590,9 +594,16 @@ const cHarm = $('cHarm');
   };
   cHarm.addEventListener('pointermove', e => {
     if (dragging) { setPhi(P4.toPhi(localIn(cHarm, e).y)); return; }
-    cHarm.style.cursor = near(e) ? 'ns-resize' : 'default';
+    cHarm.style.cursor = near(e) ? 'ns-resize' : barAt(e) ? 'pointer' : 'default';
   });
   cHarm.addEventListener('pointerdown', e => { if (!near(e)) return; dragging = true; cHarm.setPointerCapture(e.pointerId); });
+  // the bars: a click on a harmonic makes it the k of the page
+  const barAt = e => {
+    if (state.s.view4 !== 'bars' || !PB) return 0;
+    const { x, y } = localIn(cHarm, e), { inner, X } = PB, h = Math.round((x - X(0)) / (X(1) - X(0)));
+    return y >= inner.t && y <= inner.b && h >= 1 && h <= Math.min(NH, 60) ? h : 0;
+  };
+  cHarm.addEventListener('click', e => { const h = barAt(e); if (h && h !== state.s.k) { state.s.k = h; update(); } });
   cHarm.addEventListener('dblclick', e => {
     if (state.s.view4 === 'bars' || !P4) return;
     const { x, y } = localIn(cHarm, e), { inner } = P4.p;
@@ -614,6 +625,8 @@ function poiText(q) {
   const k = state.s.k, p = S.p;
   if (q.kind === 'max') return `<div class="tip-title">The signal at its maximum, <i>φ</i> = ${q.phi.toFixed(0)}°</div>
     <p>The reference is in step with the signal: in panel 1 almost all of the product is red, and the integral in panel 2 ends at its largest value, |<i>A</i><sub>${k}</sub>| = ${p.amp.toFixed(3)}. The lag <i>δ</i> = 360° − <i>φ</i><sub>max</sub> = ${p.delta.toFixed(0)}° reads as the time value <i>t</i><sub>con</sub> = ${p.tcon.toFixed(3)} <i>T</i>.</p><p class="tip-hint">click to keep this <i>φ</i></p>`;
+  if (q.kind === 'min') return `<div class="tip-title">The signal at its minimum, <i>φ</i> = ${q.phi.toFixed(0)}°</div>
+    <p>180° from the maximum the reference is in antiphase: in panel 1 almost all of the product is blue, and the integral in panel 2 ends at −|<i>A</i><sub>${k}</sub>| = ${(-p.amp).toFixed(3)}.</p><p class="tip-hint">click to keep this <i>φ</i></p>`;
   return `<div class="tip-title">The signal is gone, <i>φ</i> = ${q.phi.toFixed(0)}°</div>
     <p>90° from the maximum the reference is a quarter period out of step: in panel 1 the red and blue areas are equal, and the integral in panel 2 comes back to zero.</p><p class="tip-hint">click to keep this <i>φ</i></p>`;
 }

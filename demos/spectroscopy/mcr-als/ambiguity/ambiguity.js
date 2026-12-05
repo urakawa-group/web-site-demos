@@ -8,15 +8,14 @@
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { callout, frac, mat, onPanel } from '../../../../assets/formulas.js';
-import { plot, ticks, rgba, fillBetween, legend, legendHtml } from '../../../../assets/plot.js';
+import { plot, ticks, rgba, fillBetween, legend } from '../../../../assets/plot.js';
 import {
-  valueControls, foldingGroups, setSeg, rail, grip, localIn, onJump, clamp, reserveLegends, layout, casePage, segClick, SC, $,
+  valueControls, foldingGroups, setSeg, rail, grip, localIn, onJump, clamp, layout, casePage, segClick, SC, $,
 } from '../../../../assets/workbench.js';
 import { T_END } from '../../_matrix/mixture.js';
 import { M, COLOR, fmtPct, nameOf, SOURCES as COMMON_SOURCES } from '../../_matrix/data.js';
 import {
-  T_TICKS, XLAB_T, axOf, xRangeOf, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC, dataLegends,
-} from '../../_matrix/draw.js';
+  T_TICKS, XLAB_T, axOf, xRangeOf, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC } from '../../_matrix/draw.js';
 import { dataControls, carriedData, lin } from '../../_matrix/data-controls.js';
 import { EQ_BILINEAR } from '../../_matrix/formulas.js';
 import { R_MAX, rotate, negativity } from '../rotate.js';
@@ -250,7 +249,6 @@ function drawTable() {
 function draw() {
   const st = state.s;
   rot();
-  reserveLegends([...dataLegends(st, LIM), legendHtml(planeLegend()), legendHtml(BLOCK_LEGEND), legendHtml(BLOCK_LEGEND_STATIC), ...(D.pair.length === 2 ? [legendHtml(curveLegend())] : [])]);
   drawDataPanel(); drawRot(); drawC(); drawS(); drawTable();
   sums(); controls.refresh();
 }

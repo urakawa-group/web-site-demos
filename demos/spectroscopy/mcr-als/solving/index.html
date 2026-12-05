@@ -33,7 +33,7 @@
   are those of the Rank pages. All numbers are illustrative.
 
   URL parameters: ?case=<id> picks the input, ?data=<…> carries the data from
-  a Rank page and ?n=<1 to 4> its number of components, ?present=1 (or 1.25 to 2) opens the presentation view.
+  a Rank page and ?n=<1 to 6> its number of components, ?present=1 (or 1.25 to 2) opens the presentation view.
 
   Author: Julius Sommer, 2026-12-04.
 -->
@@ -43,6 +43,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MCR-ALS Solving, Step by Step</title>
 <link rel="stylesheet" href="../../../../assets/site.css">
+<link rel="modulepreload" href="../../../../assets/shell.js">
+<link rel="modulepreload" href="../../../../assets/tokens.js">
+<link rel="modulepreload" href="../../../../assets/formulas.js">
+<link rel="modulepreload" href="../../../../assets/plot.js">
+<link rel="modulepreload" href="../../../../assets/linalg.js">
+<link rel="modulepreload" href="../../../../assets/workbench.js">
+<link rel="modulepreload" href="../../../../assets/cite.js">
+<link rel="modulepreload" href="../../../../assets/util.js">
+<link rel="modulepreload" href="../../_matrix/mixture.js">
+<link rel="modulepreload" href="../../_matrix/data.js">
+<link rel="modulepreload" href="../../_matrix/draw.js">
+<link rel="modulepreload" href="../../_matrix/data-controls.js">
+<link rel="modulepreload" href="../../_matrix/formulas.js">
+<link rel="modulepreload" href="../als.js">
+<link rel="modulepreload" href="../../_matrix/efa.js">
+<link rel="modulepreload" href="model.js">
 </head>
 <body>
 <main class="page-wb" data-word="input">
@@ -83,7 +99,7 @@
       <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="How many components to look for and what the run starts from. Click to fold"><span class="sg-name">components</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
         <div class="ctl"><span>components <i>N</i></span>
-          <span class="seg" id="nSeg"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button></span></div>
+          <span class="seg" id="nSeg"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button><button type="button" data-v="6">6</button></span></div>
         <div class="ctl"><span>initial guess of the spectra</span>
           <span class="seg" id="initSeg"><button type="button" data-v="data" title="measured spectra, picked to be as different from each other as possible">data</button><button type="button" data-v="efa" title="evolving factor analysis: the spectra that fit its profiles best">EFA</button><button type="button" data-v="svd" title="the first N loadings of the SVD: the best fit, but not spectra">SVD</button><button type="button" data-v="random" title="random numbers between 0 and 1">random</button></span></div>
         <div class="check-row"><button class="btn" id="reguess" type="button" title="Other random numbers for the initial guess">new random guess</button></div>

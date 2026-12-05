@@ -8,16 +8,15 @@
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { callout, frac, onPanel } from '../../../../assets/formulas.js';
-import { plot, ticks, rgba, fillBetween, legend, legendHtml, heatmap } from '../../../../assets/plot.js';
+import { plot, ticks, rgba, fillBetween, legend, heatmap } from '../../../../assets/plot.js';
 import { svd } from '../../../../assets/linalg.js';
 import {
-  valueControls, foldingGroups, setSeg, rail, clamp, reserveLegends, layout, casePage, segClick, SC, $,
+  valueControls, foldingGroups, setSeg, rail, clamp, layout, casePage, segClick, SC, $,
 } from '../../../../assets/workbench.js';
 import { T_END } from '../../_matrix/mixture.js';
 import { M, DATA_BASE, COLOR, DROPPED, LEVEL, fmtPct, nameOf, SOURCES as COMMON_SOURCES } from '../../_matrix/data.js';
 import {
-  T_TICKS, XLAB_T, LOG_TICKS, axOf, xRangeOf, dataLimits, drawData, drawBlocks, MAP_LEGEND, BLOCK_LEGEND, dataLegends,
-} from '../../_matrix/draw.js';
+  T_TICKS, XLAB_T, LOG_TICKS, axOf, xRangeOf, dataLimits, drawData, drawBlocks, MAP_LEGEND, BLOCK_LEGEND } from '../../_matrix/draw.js';
 import { dataControls, carriedData, lin, log } from '../../_matrix/data-controls.js';
 import { EQ_BILINEAR } from '../../_matrix/formulas.js';
 import { run, congruence } from '../als.js';
@@ -146,7 +145,9 @@ function drawRun() {
 }
 
 const curveLegend = () => [
-  ...Array.from({ length: D.n }, (_, i) => [D.of[i] ? (D.of[i].base ? 'baseline' : nameOf(state.s, state.s.species.indexOf(D.of[i].sp))) : `component ${i + 1}, no partner`, colourOf(i), '']),
+  ...Array.from({ length: D.n }, (_, i) => D.of[i] && [D.of[i].base ? 'baseline' : nameOf(state.s, state.s.species.indexOf(D.of[i].sp)), colourOf(i), '']),
+  // the components no species answers to share one entry: they are drawn in one grey
+  (lone => lone.length > 0 && [`component${lone.length > 1 ? 's' : ''} ${lone.join(', ')}, no partner`, colourOf(lone[0] - 1), ''])(Array.from({ length: D.n }, (_, i) => i + 1).filter(i => !D.of[i - 1])),
   ['true', C['ink-500'], 'dashed'], ['below zero', NEG, 'bar'], ...(state.s.spread ? [['range over 8 initial guesses', rgba(C['ink-700'], 0.16), 'bar']] : []),
 ];
 /** Panels 3 and 4: the resolved curves over the true ones. Every true species is drawn, resolved or not. */
@@ -199,7 +200,6 @@ function drawTable() {
 
 function draw() {
   const st = state.s;
-  reserveLegends([...dataLegends(st, LIM), legendHtml(fitLegend()), legendHtml(MAP_LEGEND(1)), legendHtml(BLOCK_LEGEND.slice(0, 2)), legendHtml(curveLegend())]);
   drawDataPanel(); drawRun(); drawC(); drawS(); drawTable();
   sums(); controls.refresh();
 }

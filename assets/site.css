@@ -135,10 +135,12 @@ ol.refs .loc { font-size: var(--t-ref-loc-size); color: var(--t-ref-loc-color); 
 /* ---------- workbench: an app layout under the site header ----------
    Full-height panels flush with the window edges, settings left and values
    right, both collapsible. The centre scrolls on its own: first the stage
-   (title and plots, sized to the window), then the text. Nothing in it
-   changes size when a setting changes: subtitles and legends keep a fixed
-   height, so the plots never jump. */
+   (title and plots, sized to the window), then the text. A subtitle keeps a
+   fixed height; a legend is as tall as its lines, and the plots of a row
+   follow when it gains or loses one. */
 .page-wb { margin: 0; }
+/* nothing shows before the shell (shell.js) has brought the tokens and the header: without them a page is bare text */
+body:not(:has(> .site-header)) { visibility: hidden; }
 /* a page holds only its own parts until layout() in workbench.js has built the frame around them */
 .page-wb:has(> .side-open) { visibility: hidden; }
 body.wb-locked { overflow: hidden; }
@@ -185,7 +187,7 @@ body.wb-locked { overflow: hidden; }
 .wb-center { flex: 1 1 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: var(--space-3); min-height: 0; }
 .wb-center .panel { display: flex; flex-direction: column; min-height: 0; }
 .wb-center .panel canvas { flex: 1 1 0; min-height: 0; height: auto; }
-/* fixed heights: two lines of subtitle, one of legend, whatever they hold */
+/* fixed height: two lines of subtitle, whatever it holds */
 .wb-center .panel .sub { flex: none; height: calc(2 * var(--t-panel-sub-lh) * 1em); overflow: hidden; }
 .phi-field { flex: none; white-space: nowrap; margin-right: var(--space-3); color: var(--data-highlight); font-weight: var(--t-control-value-weight); font-size: var(--t-panel-sub-size); }
 [data-w="wide"] .phi-field { font-size: calc(var(--t-panel-sub-size) * var(--wb-text-scale)); }
@@ -206,7 +208,7 @@ body.wb-locked { overflow: hidden; }
 .phi-field input:focus { outline: none; border-color: var(--data-highlight); }
 .phi-field input.preview { border-style: dashed; }
 .wb-center .panel h3 { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wb-center .legend { flex: none; height: calc(var(--legend-lines, 2) * 1.5em + (var(--legend-lines, 2) - 1) * 4px + 6px); line-height: 1.5; overflow: hidden; justify-content: flex-end; align-content: flex-end; padding-right: var(--space-3); }
+.wb-center .legend { flex: none; line-height: 1.5; justify-content: flex-end; align-content: flex-end; padding-right: var(--space-3); }
 .wb-center .legend span { flex: none; white-space: nowrap; }
 /* the centre's text at the workbench scale, on a wide screen */
 [data-w="wide"] .wb-center .panel h3 { font-size: calc(var(--t-panel-title-size) * var(--wb-text-scale)); }

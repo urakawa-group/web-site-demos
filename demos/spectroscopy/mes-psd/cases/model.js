@@ -85,10 +85,10 @@ export const CASES = [
   {
     id: 'static', title: 'Static Band and Noise',
     s: settings({ noise: 48 }, [
-      sp('A, static', 'data-a', [20, 10, 1], 'static', 0),
-      sp('B', 'data-b', [38, 10, 0.08], 'stim', 0.05),
+      sp('A', 'data-a', [38, 10, 0.08], 'stim', 0.05),
+      sp('B, static', 'data-b', [20, 10, 1], 'static', 0),
     ]),
-    text: `<p>A large band A that does not follow the stimulus (support, spectators), a small band B that does, and noise. In the time domain A dominates and B is hidden in the noise.</p><p>Folding <i>N</i> cycles into one period lowers the noise by about √<i>N</i>. PSD removes A exactly, because a constant integrates to zero against a sine, and keeps what oscillates at <i>kω</i> [@handbook, Fig. 42.1, p. 969]. A band too small to see in the raw spectra stands out after PSD [@urakawa2008]. Raise the noise, then the number of cycles.</p>`,
+    text: `<p>A small band A that follows the stimulus, a large band B that does not (support, spectators), and noise. In the time domain B dominates and A is hidden in the noise.</p><p>Folding <i>N</i> cycles into one period lowers the noise by about √<i>N</i>. PSD removes B exactly, because a constant integrates to zero against a sine, and keeps what oscillates at <i>kω</i> [@handbook, Fig. 42.1, p. 969]. A band too small to see in the raw spectra stands out after PSD [@urakawa2008]. Raise the noise, then the number of cycles.</p>`,
   },
   {
     id: 'synchronous', title: 'Two Bands, Same Kinetics',

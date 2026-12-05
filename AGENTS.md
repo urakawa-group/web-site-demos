@@ -78,8 +78,8 @@ should understand the idea by changing something and watching the response.
   shifts: a mark that comes and goes (changed, ↺) keeps its space and sits
   where it cannot push anything (the "changed" mark beside the selector's
   label, not inside the button), a card switched off greys out but keeps
-  its size and never opens on hover, subtitles and legends keep a fixed
-  height, panel titles stay on one line. Scrolling a panel scrolls only that
+  its size and never opens on hover, subtitles keep a fixed height (a
+  legend is as tall as its lines; the plots of its row follow), panel titles stay on one line. Scrolling a panel scrolls only that
   panel.
 - **Case texts are tooltips; the text below is general.** Hovering a case
   in the selector shows its text. The explanation under the plots is the
@@ -124,6 +124,13 @@ should understand the idea by changing something and watching the response.
   (or `onPanel(EQ_BILINEAR, 1)`) gets a square mark with the panel number that highlights the
   panel and goes up to it; the panel title gets a round "=", which goes down to
   its first equation. Every equation that is drawn in a panel says so.
+- **A static species is never the first.** Species that follow the stimulus
+  take the first slots (A, B, …); static ones (support, spectators) come
+  after them, so the first colours of the palette go to what moves.
+- **A page preloads its modules.** The head of a page lists every module it
+  loads, directly or through another, as `<link rel="modulepreload">`, so
+  the browser fetches them at once and not one after the other. A new import
+  gets its line; a missing line only makes the page slower.
 - **Every plot has a proper legend and a one-sentence subtitle.** What a
   line, area or mark means goes in the legend above the plot (`.legend` with
   `dashed`, `rb`, `bar`, `outline`, `tick`, `dot`, `ring`), never spelled out

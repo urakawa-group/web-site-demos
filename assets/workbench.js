@@ -13,7 +13,6 @@
  *   tooltip                 one floating tooltip, for case texts and points in a plot
  *   setSeg(el, v)           mark the chosen button of a segmented control
  *   markMaxima(p, …)        drop lines and labels for maxima in a phase-domain plot
- *   reserveLegends(html[])  legend rows as tall as the widest legend the page can show needs
  *   layout()                the frame of the page, built around the parts the page's HTML holds
  *   casePage(o)             the life of a page with cases: pick, reset, changed mark, address, texts
  *   segClick(id, fn)        a click on a segmented control
@@ -162,33 +161,17 @@ export function initWorkbench({ redraw, renderRail }) {
   $('rightToggle').addEventListener('click', () => { panels.right = false; panels.set(); });
   $('rightOpen').addEventListener('click', () => { panels.right = true; panels.set(); });
   window.addEventListener('shell:resize', () => { fitWorkbench(); redraw(); });
+  // a legend is as tall as its lines. Where one gains or loses a line (another view, a species more), the plots
+  // of its row get their new height and are drawn again
+  const legends = [...document.querySelectorAll('.wb-center .legend')];
+  let legendH = legends.map(l => l.offsetHeight).join();
+  const watch = new ResizeObserver(() => {
+    const now = legends.map(l => l.offsetHeight).join();
+    if (now === legendH) return;
+    legendH = now; fitWorkbench(); redraw();
+  });
+  legends.forEach(l => watch.observe(l));
   return panels;
-}
-
-/**
- * Legends keep a fixed height, so a view switch never moves the plots. The
- * height is the number of lines the longest legend of the page needs at the
- * current width: the page passes the HTML of every legend it can show (all
- * views), and each is laid out once, hidden, at the width of a legend row.
- * Without a call the legend rows keep two lines (--legend-lines in site.css).
- * Returns whether the number of lines changed, which changes the height of the plots.
- */
-export function reserveLegends(variants) {
-  const host = document.querySelector('.wb-center .legend');
-  if (!host || !variants.length) return;
-  const probe = host.cloneNode(false);
-  probe.removeAttribute('id');
-  Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', height: 'auto', overflow: 'visible', left: '-10000px', top: '0', width: `${host.clientWidth}px` });
-  host.parentElement.append(probe);
-  let lines = 1;
-  for (const html of variants) {
-    probe.innerHTML = html;
-    lines = Math.max(lines, new Set([...probe.children].map(c => c.offsetTop)).size);
-  }
-  probe.remove();
-  const wb = $('workbench'), changed = wb.style.getPropertyValue('--legend-lines') !== String(lines);
-  wb.style.setProperty('--legend-lines', String(lines));
-  return changed;
 }
 
 /* ---------------------------------------------------------------------------

@@ -29,7 +29,7 @@ import { run, match } from '../als.js';
      spread   also run from eight initial guesses and draw the range of the answers (display only)
      view1    'spectra' | 'map' | 'truth';  view2 'fit' | 'residual' | 'matrices'
    --------------------------------------------------------------------------- */
-export const NMAX = 4;
+export const NMAX = 6;
 const base = {
   ...clone(DATA_BASE), noise: 0.004, n: 3, init: 'data', solver: 'nnls', lambda: 0.01, tol: 0.1, maxit: 200,
   nnC: true, nnS: true, norm: true, closure: false, unimodal: false, windows: false, hard: false, known: [], base: 'none', spread: false,

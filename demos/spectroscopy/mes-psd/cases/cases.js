@@ -14,7 +14,7 @@ import {
   driverOf,
 } from './model.js';
 import { SHAPE_NAME } from '../stimulus.js';
-import { valueControls, foldingGroups, tooltip, setSeg, rail, clamp, layout, casePage, SC, $, speciesCards, reserveLegends, fitWorkbench } from '../../../../assets/workbench.js';
+import { valueControls, foldingGroups, tooltip, setSeg, rail, clamp, layout, casePage, SC, $, speciesCards } from '../../../../assets/workbench.js';
 
 initShell({ page: 'demo', views: true });
 layout();
@@ -178,7 +178,6 @@ function drawFold() {
     p.line(tp, avg, colorOf(s), CHART.lineThin, CHART.dash);
   }
   for (const s of S.banded) { const ci = S.centre[s.key]; p.line(tp, S.fold.map(r => r[ci]), colorOf(s)); }
-  p.axes();
   // the chosen φ in the time domain: the delay it reads, t = (360° − φ)/360° · T/k.
   // The reference repeats every T/k, so at harmonic k the same delay sits k
   // times in the period: all k copies are drawn, each with a grip, and they
@@ -372,10 +371,7 @@ function drawValues() {
 
 function draw() {
   if (!S) return;
-  // the legends first: their height decides how much is left for the plots
-  legends();
-  if (reserveLegends(['legTime', 'legFold', 'legSpec', 'legPhase'].map(id => $(id).innerHTML))) fitWorkbench();
-  drawTime(); drawFold(); drawSpec(); drawPhase(); drawValues(); controls.refresh();
+  drawTime(); drawFold(); drawSpec(); drawPhase(); drawValues(); controls.refresh(); legends();
 }
 
 /** Recompute and redraw after any setting changed. */
@@ -436,7 +432,7 @@ function syncControls() {
   $('allPhi').checked = st.allPhi;
   $('absSpec').checked = st.absSpec; $('absSpec').disabled = !st.allPhi;
   setSeg($('kMode'), st.kUpTo ? 'le' : 'eq');
-  setSeg($('shape'), st.shape); setSeg($('harm'), st.k); setSeg($('unit'), st.unit);
+  setSeg($('shape'), st.shape); setSeg($('harm'), st.k); $('harmAny').value = st.k; setSeg($('unit'), st.unit);
   $('period').value = st.T; $('period').disabled = st.unit === 'T';
   $('axis').value = st.axis;
   $('subSpecFold').hidden = st.allPhi; $('subSpecAll').hidden = !st.allPhi;
@@ -815,6 +811,7 @@ $('absSpec').addEventListener('change', e => { state.s.absSpec = e.target.checke
 $('kMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.s.kUpTo = b.dataset.v === 'le'; syncControls(); update(); });
 $('shape').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.s.shape = b.dataset.v; setSeg($('shape'), state.s.shape); update(); controls.refresh(); });
 $('harm').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.s.k = +b.dataset.v; setSeg($('harm'), state.s.k); update(); });
+$('harmAny').addEventListener('change', e => { state.s.k = clamp(Math.round(+e.target.value) || 1, 1, 60); syncControls(); update(); });
 $('reseed').addEventListener('click', () => { state.seed += 1; update(); });
 
 /** Time unit: τ keeps its ratio to T, so the response does not change, only the numbers on the axis. */
