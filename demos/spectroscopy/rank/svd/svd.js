@@ -10,14 +10,14 @@ import { callout, frac, sum } from '../../../../assets/formulas.js';
 import { plot, ticks, legend, legendHtml, heatmap } from '../../../../assets/plot.js';
 import { svd, sumSq, fTail, mul, transpose, solve, det } from '../../../../assets/linalg.js';
 import {
-  valueControls, foldingGroups, tooltip, setSeg, rail, grip, dragRuler, localIn, clamp, reserveLegends, layout, casePage, segClick,
+  valueControls, foldingGroups, tooltip, setSeg, rail, grip, dragRuler, localIn, clamp, reserveLegends, layout, casePage, segClick, SC,
 } from '../../../../assets/workbench.js';
 import { T_END, build } from '../../_matrix/mixture.js';
 import {
   $, M, DATA_BASE, caseOf, XAS_SPECIES, KEPT, DROPPED, CUT, LEVEL, COLOR, fmtS, fmtPct, nameOf, SOURCES as COMMON_SOURCES, clone,
 } from '../../_matrix/data.js';
 import {
-  SC, T_TICKS, XLAB_T, axOf, xRangeOf, LOG_TICKS, MAP_LEGEND, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC, dragDataK,
+  T_TICKS, XLAB_T, axOf, xRangeOf, LOG_TICKS, MAP_LEGEND, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC, dragDataK,
   dataLegends,
 } from '../../_matrix/draw.js';
 import { dataControls, carriedData, lin } from '../../_matrix/data-controls.js';

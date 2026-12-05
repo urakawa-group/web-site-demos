@@ -163,20 +163,22 @@ should understand the idea by changing something and watching the response.
   underscore: `demos/spectroscopy/_matrix/` holds the mock mixture, its
   controls, the data panel, the two shared equations and EFA for the Rank and
   MCR-ALS pages. What only one topic uses stays in that topic (`rank/rank.js`,
-  `mcr-als/als.js`). A general drawing helper goes to `assets/plot.js`.
+  `mcr-als/als.js`, `mes-psd/stimulus.js`). Noise (`rng`) and a Gaussian
+  band (`gauss`) are in `assets/linalg.js`. A general drawing helper goes to `assets/plot.js`.
 - **An engine knows no page.** The maths of a topic is a module without
   `document` in it (`als.js`, `rotate.js`, `_matrix/efa.js`,
   `_matrix/mixture.js`). Where case texts make statements about numbers, the
   cases and the function that turns settings into a result sit in a
   `model.js` beside the page (`mcr-als/cases/model.js`,
-  `mes-psd/cases/model.js`), so they can be run without a browser. A model
+  `mes-psd/cases/model.js`, `mes-psd/transformation/model.js`), so they can
+  be run without a browser. A model
   returns numbers; the page gives them colours.
 - **Tests are run by hand with node**, from the repository root, after a
   change to an engine or to a case:
   `node tests/engines.mjs` (what must always hold: the linear algebra, the
   mock data, the solvers and their constraints) and `node tests/claims.mjs`
-  (what the case texts of MCR-ALS · Cases and MES-PSD · Cases say; `-v`
-  prints the numbers). A
+  (what the texts of MCR-ALS · Cases, MES-PSD · Cases and MES-PSD ·
+  Transformation say; `-v` prints the numbers). A
   failing claim means the engine changed or the text has to. A new case
   whose text states a number, a comparison or "at the noise level" gets a
   check there.

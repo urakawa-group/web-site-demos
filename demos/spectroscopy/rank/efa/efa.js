@@ -12,14 +12,14 @@ import { plot, ticks, legend, legendHtml } from '../../../../assets/plot.js';
 import { symEigValues } from '../../../../assets/linalg.js';
 import { efa } from '../../_matrix/efa.js';
 import {
-  valueControls, foldingGroups, setSeg, rail, grip, dragRuler, clamp, reserveLegends, layout, casePage, segClick,
+  valueControls, foldingGroups, setSeg, rail, grip, dragRuler, clamp, reserveLegends, layout, casePage, segClick, SC,
 } from '../../../../assets/workbench.js';
 import { T_END, build } from '../../_matrix/mixture.js';
 import {
   $, M, DATA_BASE, caseOf, XAS_SPECIES, KEPT, DROPPED, CUT, LEVEL, COLOR, nameOf, SOURCES as COMMON_SOURCES, clone,
 } from '../../_matrix/data.js';
 import {
-  SC, T_TICKS, XLAB_T, LOG_TICKS, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC, dragDataK, dataLegends,
+  T_TICKS, XLAB_T, LOG_TICKS, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC, dragDataK, dataLegends,
 } from '../../_matrix/draw.js';
 import { dataControls, carriedData, lin } from '../../_matrix/data-controls.js';
 import { EQ_BILINEAR, EQ_NOISE } from '../../_matrix/formulas.js';

@@ -5,14 +5,13 @@
  */
 import { C, CHART, typeFont } from '../../../assets/tokens.js';
 import { plot, ticks, richText, paintMap, heatmap, legendHtml } from '../../../assets/plot.js';
-import { clamp, grip, localIn, onJump } from '../../../assets/workbench.js';
+import { clamp, grip, localIn, onJump, SC } from '../../../assets/workbench.js';
 import { AXES, T_END } from './mixture.js';
 import { COLOR, FIRST_LAST, M, fmtS, nameOf } from './data.js';
 
 /* ---------------------------------------------------------------------------
    Drawing helpers
    --------------------------------------------------------------------------- */
-export const SC = () => (document.documentElement.dataset.w === 'wide' ? CHART.workbenchScale : 1);
 export const T_TICKS = ticks(0, T_END, 6, v => v.toFixed(0)).filter(([v]) => v < T_END);   // no label at the right edge, where it would be cut
 export const XLAB_T = 'time / min';
 export const axOf = st => AXES[st.axis];

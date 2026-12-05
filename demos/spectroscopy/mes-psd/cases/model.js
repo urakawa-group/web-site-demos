@@ -4,6 +4,9 @@
  * demodulation. No drawing and no document in here, so tests/claims.mjs can
  * run every case and check what its text says.
  */
+import { rng, gauss } from '../../../../assets/linalg.js';
+import { uAt } from '../stimulus.js';
+
 /* ---------------------------------------------------------------------------
    Settings. Everything the engine reads is one object:
 
@@ -137,11 +140,11 @@ export const CASES = [
     s: settings({ unit: 'min', T: 60, axis: 'ir', noise: 35 }, [
       sp('A, gas in the cell', 'data-a', null, 'stim', 3.5),
       sp('B, fast species', 'data-b', [1600, 70, 1.0], 's1', 1.1),
-      sp('C, slow species', 'data-c', [1060, 60, 0.7], 's2', 17.6, { base: 0.35 }),
+      sp('C, slow species', 'data-c', [1060, 60, 0.7], 's2', 24, { base: 0.35 }),
       sp('D, spectator', 'data-a', [1430, 90, 0.9], 'static', 0),
     ]),
     text: `<p>A catalyst bed switched between CO₂ + H₂ and H₂ every 30 min (<i>T</i> = 60 min). The gas in the cell (A) follows the valve with its own lag, a fast surface species (B) follows the gas, a slow one (C) is fed by the fast one and keeps a part that never leaves, and a spectator (D) sits there. The band positions and every number are illustrative.</p>
-      <p>Delays in series add, so the slow species can come out later than <i>T</i>/4 although no single step can. The spectator is the largest band in the spectrum and vanishes after PSD. Time values read as an order: an intermediate responds after the reactant and before the product, and a signal later than the product is suspect [@weyel].</p>`,
+      <p>Delays in series add, so the slow species comes out later than <i>T</i>/4 (15 min here), although no single step can. The spectator is the largest band in the spectrum and vanishes after PSD. Time values read as an order: an intermediate responds after the reactant and before the product, and a signal later than the product is suspect [@weyel].</p>`,
   },
 ];
 
@@ -151,7 +154,7 @@ export const CASES = [
    Engine
    --------------------------------------------------------------------------- */
 export const M = 360;     // samples per period
-export const WARM = 2;    // cycles discarded before averaging
+const WARM_MIN = 2; // cycles discarded before averaging, at least (see solve)
 export const SIG_MAX = 0.06;
 
 
@@ -168,11 +171,6 @@ export function driverOf(st, s) {
   return j >= 0 && j < i && sl[j].on && !isStatic(sl[j]) ? sl[j] : null;
 }
 
-function rng(seed) {
-  let s = seed >>> 0;
-  const u = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-  return () => Math.sqrt(-2 * Math.log(u() || 1e-12)) * Math.cos(2 * Math.PI * u());
-}
 
 /**
  * dy/dt = (u - y) / tau, exact for an input held constant over each sample
@@ -193,30 +191,21 @@ function firstOrder(points, tau, dt, held = null, tauOff = null) {
   return y;
 }
 
-/**
- * The stimulus at the fraction f of the period: on/off, a triangle rising for
- * the fraction duty and falling for the rest, a sawtooth rising over the whole
- * period and dropping at once, or a sine.
- */
-export const SHAPE_NAME = { square: 'on / off', triangle: 'triangle', saw: 'sawtooth', sine: 'sine' };
-export function uAt(st, f) {
-  const { shape, duty: d } = st;
-  if (shape === 'square') return f < d ? 1 : 0;
-  if (shape === 'triangle') return f < d ? f / d : (1 - f) / (1 - d);
-  if (shape === 'saw') return f;
-  return 0.5 + 0.5 * Math.sin(2 * Math.PI * f);
-}
 
-export const gauss = (x, c, w) => Math.exp(-4 * Math.LN2 * ((x - c) / w) ** 2);
 
 /**
  * The experiment of the settings st, with noise from seed: the stimulus, every species' concentration and band
  * height over the cycles, the spectra folded into one period, their demodulation at harmonic k (and below, for
- * "k ≤"), and one row per signal with its amplitude, phase of the maximum, lag and time value.
+ * "k ≤"), and one row per signal with its amplitude, phase of the maximum, lag and time value. warm is the
+ * number of cycles run and discarded first.
  */
 export function solve(st, seed = 1) {
   const T = st.T, dt = T / M, ax = AXES[st.axis];
-  const n = (WARM + st.cycles) * M;
+  // cycles discarded before averaging, so that the response no longer depends on where it started: two, or
+  // as many as five time constants of the slowest chain of steps take (what is left of the start is then below 1 %)
+  const chain = s => { let t = 0; for (let q = s; q; q = driverOf(st, q)) t += Math.max(q.tau, q.tauOff ?? 0); return t; };
+  const warm = Math.max(WARM_MIN, Math.ceil(5 * Math.max(0, ...liveOf(st).filter(s => !isStatic(s)).map(chain)) / T));
+  const n = (warm + st.cycles) * M;
   // the stimulus at the sample times (a jump that falls on a sample counts ½, as
   // the trapezoid rule wants) and the value it holds over each interval
   const stim = new Float64Array(n), held = new Float64Array(n);
@@ -259,7 +248,7 @@ export function solve(st, seed = 1) {
   const raw = Object.fromEntries(banded.map(s => [s.key, new Float64Array(n)]));
   for (let i = 0; i < n; i++) {
     for (const s of banded) raw[s.key][i] = height[s.key][i] + sigma * g();
-    if (i < WARM * M) continue;
+    if (i < warm * M) continue;
     const row = fold[i % M];
     for (let x = 0; x < nx; x++) {
       let a = sigma * g();
@@ -293,7 +282,7 @@ export function solve(st, seed = 1) {
     let i_ = 0, q_ = 0;
     for (let j = 0; j < M; j++) {
       let v = 0;
-      for (let c0 = WARM; c0 < WARM + st.cycles; c0++) v += c[c0 * M + j] / st.cycles;
+      for (let c0 = warm; c0 < warm + st.cycles; c0++) v += c[c0 * M + j] / st.cycles;
       const wt = 2 * Math.PI * k * j / M;
       i_ += 2 / M * v * Math.sin(wt); q_ += 2 / M * v * Math.cos(wt);
     }
@@ -305,7 +294,7 @@ export function solve(st, seed = 1) {
     const r = s.band ? phaseOf(I[centre[s.key]], Q[centre[s.key]]) : psdTrace(conc[s.key]);
     rows.push({ key: s.key, label: s.label, static: isStatic(s), sp: s, ...r, theory: theoryTcon(st, s, k) });
   }
-  return { st, T, dt, n, stim, held, conc, raw, height, xs, fold, I, Q, harm, centre, banded, rows, sigma, k };
+  return { st, T, dt, n, warm, stim, held, conc, raw, height, xs, fold, I, Q, harm, centre, banded, rows, sigma, k };
 }
 
 /** One-step (or chain) first-order time value at harmonic k: phases of steps in series add. */

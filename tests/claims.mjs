@@ -1,6 +1,6 @@
 /**
- * What the case texts of MCR-ALS · Cases and MES-PSD · Cases say, checked
- * against the engines. Every case is run as its page runs it (the model.js
+ * What the case texts of MCR-ALS · Cases and MES-PSD · Cases and the input
+ * texts of MES-PSD · Transformation say, checked against the engines. Every case is run as its page runs it (the model.js
  * beside the page) and the statements of its text that are numbers in
  * disguise ("at the noise level", "several times", "2/π", "nothing at k = 2")
  * are asserted. A failure names the case: then either the engine changed or
@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { CASES, solve } from '../demos/spectroscopy/mcr-als/cases/model.js';
 import { congruence } from '../demos/spectroscopy/mcr-als/als.js';
 import { CASES as MES_CASES, solve as mesSolve } from '../demos/spectroscopy/mes-psd/cases/model.js';
+import { INPUTS, solve as psd, at } from '../demos/spectroscopy/mes-psd/transformation/model.js';
 
 const verbose = process.argv.includes('-v');
 const caseS = id => structuredClone(CASES.find(c => c.id === id).s);
@@ -115,11 +116,9 @@ const angle = (a, b) => Math.abs(((a - b + 540) % 360) - 180);   // distance of 
 { const c = mes('lag'), a = c.row('A'), wt = 2 * Math.PI * c.slot('A').tau / c.st.T, flat = mes('lag', {}, { A: { tau: 0 } }).row('A');
   check('lag', 'lag δ = arctan(ωτ) (difference in °)', a.delta - Math.atan(wt) * 180 / Math.PI, near(a.delta, Math.atan(wt) * 180 / Math.PI, 0.1));
   check('lag', 'amplitude shrinks by 1/√(1 + (ωτ)²) (ratio)', a.amp / flat.amp, near(a.amp / flat.amp, 1 / Math.sqrt(1 + wt * wt), 0.005));
-  // the slowest step the slider gives (0.6 T). A typed τ above about 1.4 T reads past T/4: the engine
-  // discards two cycles before averaging, too few for so slow a step to settle
-  const slow = mes('lag', {}, { A: { tau: 0.6 * c.st.T } }).row('A');
-  check('lag', 'however slow (the slider’s slowest), the time value stays below T/4', slow.tcon / c.st.T, slow.tcon < c.st.T / 4);
-  check('lag', 'while the amplitude keeps falling', slow.amp, slow.amp < a.amp / 2); }
+  const slow = mes('lag', {}, { A: { tau: 2 * c.st.T } }).row('A');   // the slowest step that can be typed
+  check('lag', 'however slow, the time value stays below T/4', slow.tcon / c.st.T, slow.tcon < c.st.T / 4);
+  check('lag', 'while the amplitude keeps falling', slow.amp, slow.amp < a.amp / 5); }
 
 { const c = mes('static'), A = c.row('A'), B = c.row('B');
   check('static', 'A is the large band in the raw spectra (ratio of heights)', c.slot('A').band[2] / c.slot('B').band[2], c.slot('A').band[2] > 3 * c.slot('B').band[2]);
@@ -158,8 +157,48 @@ const angle = (a, b) => Math.abs(((a - b + 540) % 360) - 180);   // distance of 
   const mean = l => { const h = c.D.height[c.slot(l).key]; return h.reduce((x, y) => x + y, 0) / h.length; };
   check('sequence', 'the spectator is the largest band of the averaged spectrum (over the next largest)', mean('D') / Math.max(mean('B'), mean('C')), mean('D') > mean('B') && mean('D') > mean('C'));
   check('sequence', 'and vanishes after PSD (amplitude over the smallest that follows)', D.amp / Math.min(...dyn.map(r => r.amp)), D.amp < 0.05 * Math.min(...dyn.map(r => r.amp)));
-  const slower = mes('sequence', {}, { C: { tau: 2 * c.slot('C').tau } }).row('C');
-  check('sequence', 'delays in series can pass T/4 (C with twice its τ, time value / T)', slower.tcon / c.st.T, slower.tcon > c.st.T / 4); }
+  check('sequence', 'delays in series: C comes out later than T/4 (time value / T)', C.tcon / c.st.T, C.tcon > c.st.T / 4);
+  check('sequence', 'although no single step of it can (its own step alone, time value / T)', Math.atan(2 * Math.PI * c.slot('C').tau / c.st.T) / (2 * Math.PI), Math.atan(2 * Math.PI * c.slot('C').tau / c.st.T) / (2 * Math.PI) < 0.25); }
+
+/* ---------------------------------------------------------------------------
+   MES-PSD · Transformation (T = 1)
+   --------------------------------------------------------------------------- */
+const input = (id, change = {}) => { const st = { ...structuredClone(INPUTS.find(c => c.id === id).s), ...change }; return { st, ...psd(st) }; };
+const deg = x => x * 180 / Math.PI, lagOf = tau => deg(Math.atan(2 * Math.PI * tau));
+
+{ const a = input('square'), k2 = input('square', { k: 2 });
+  check('square', 'the integral ends at 2/π at k = 1, φ = 0', at(a.p, 0), near(at(a.p, 0), 2 / Math.PI, 1e-3));
+  check('square', 'a quarter period on: it ends at zero', at(a.p, 90), Math.abs(at(a.p, 90)) < 1e-3);
+  check('square', 'k = 2: zero at every φ', k2.p.amp, k2.p.amp < 1e-6); }
+
+{ const a = input('lag'), kept = h => a.harm[h - 1].amp / a.harmStim[h - 1].amp;
+  check('lag (T)', 'the fundamental is later by δ = arctan(ωτ) (difference in °)', a.p.delta - lagOf(a.st.tau), near(a.p.delta, lagOf(a.st.tau), 0.1));
+  check('lag (T)', 'higher harmonics shrink much faster (kept at k = 5 over kept at k = 1)', kept(5) / kept(1), kept(5) < 0.6 * kept(1)); }
+
+{ const a = input('falling'), b = input('falling', { invert: false });
+  check('falling', 'φ_max moves by 180°', angle(a.p.phiMax, b.p.phiMax), near(angle(a.p.phiMax, b.p.phiMax), 180, 0.01));
+  check('falling', 'the time value by T/2', a.p.tcon - b.p.tcon, near(Math.abs(a.p.tcon - b.p.tcon), 0.5, 1e-4));
+  check('falling', 'same length of arrow', a.p.amp / b.p.amp, near(a.p.amp / b.p.amp, 1, 1e-6)); }
+
+{ const a = input('chain'), w1 = 2 * Math.PI * a.st.tau, w2 = 2 * Math.PI * a.st.tau2, late = input('chain', { tau: 0.3, tau2: 0.3 });
+  check('chain', 'the lags add (difference in °)', a.p.delta - lagOf(a.st.tau) - lagOf(a.st.tau2), near(a.p.delta, lagOf(a.st.tau) + lagOf(a.st.tau2), 0.1));
+  check('chain', 'the amplitudes multiply (ratio to the product)', a.p.amp / (a.ps.amp / Math.sqrt((1 + w1 * w1) * (1 + w2 * w2))), near(a.p.amp, a.ps.amp / Math.sqrt((1 + w1 * w1) * (1 + w2 * w2)), 0.005));
+  check('chain', 'two slow steps turn the arrow past 90°, the time value past T/4', late.p.tcon, late.p.delta > 90 && late.p.tcon > 0.25); }
+
+{ const a = input('asym'), same = input('asym', { tauOff: null });
+  check('asym', 'k = 2 is not empty', a.p.amp, a.st.k === 2 && a.p.amp > 0.01);
+  check('asym', 'the first-order formula gives nothing', String(a.th), a.th === null);
+  check('asym', 'the same rate both ways: the even bars vanish', same.p.amp, same.p.amp < 1e-6); }
+
+{ const a = input('sine'), flat = input('sine', { tau: 0 }), others = Math.max(...a.harm.slice(1).map(h => h.amp));
+  check('sine', 'every bar but k = 1 is zero (largest of the others)', others, others < 1e-6 && a.p.amp > 0.1);
+  check('sine', 'amplitude ½ for no delay', flat.p.amp, near(flat.p.amp, 0.5, 1e-3)); }
+
+{ const a = input('ramp', { k: 2 }), tri = input('ramp', { k: 2, shape: 'triangle' });
+  check('ramp', 'the sawtooth carries signal at k = 2 with a linear response', a.p.amp, a.p.amp > 0.05);
+  check('ramp', 'each harmonic of the stimulus smaller by its order (|A₁| over 2 |A₂|)', a.harmStim[0].amp / (2 * a.harmStim[1].amp), near(a.harmStim[0].amp / (2 * a.harmStim[1].amp), 1, 0.01));
+  check('ramp', 'the triangle has no even harmonics', tri.p.amp, tri.p.amp < 1e-6);
+  check('ramp', 'the first-order formula holds for the sawtooth (amplitude, signal over formula)', a.p.amp / a.th.amp, near(a.p.amp / a.th.amp, 1, 0.01) && angle(a.p.phiMax, a.th.phiMax) < 0.5); }
 
 assert.equal(failed, 0, `${failed} statement(s) of the case texts no longer hold`);
 console.log('claims: all case texts hold');

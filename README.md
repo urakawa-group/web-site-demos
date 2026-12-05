@@ -30,7 +30,7 @@ assets/plot.js                      canvas plots with the chart conventions buil
 assets/formulas.js                  formula boxes: fraction, matrix, sum, integral, callout
 assets/cite.js                      [@alias, locator] markers → numbered citations from references.bib
 assets/workbench.js                 the workbench of a page with cases: its frame, the case logic, panels, rail, value controls
-assets/linalg.js                    small dense linear algebra (eigenvalues, SVD) for the demos on a data matrix
+assets/linalg.js                    small maths for the demos: dense linear algebra (eigenvalues, SVD), noise, a band
 assets/fonts/                       Source Sans 3 (OFL), served from here
 demos/<field>/<demo>/index.html     one demo: its page,
 demos/<field>/<demo>/<demo>.js      and its engine

@@ -24,13 +24,15 @@
  * Groups are `.sgroup[data-g]` with `.sg-toggle` and `.sg-sum`; value
  * controls are `.vctl[data-k]`.
  */
-import { C } from './tokens.js';
+import { C, CHART } from './tokens.js';
 import { richText } from './plot.js';
 import { renderCitations } from './cite.js';
 
 const $ = id => document.getElementById(id);
 const zoomOf = () => parseFloat(document.body.style.zoom) || 1;
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+/** Text scale of the plots in the centre: CHART.workbenchScale on a wide screen, where they fill the window. */
+export const SC = () => (document.documentElement.dataset.w === 'wide' ? CHART.workbenchScale : 1);
 
 export function setSeg(el, v) {
   el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));

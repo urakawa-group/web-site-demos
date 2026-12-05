@@ -25,6 +25,7 @@
  *   Baseline: a slope over the spectral range that grows linearly in time.
  *   Noise: Gaussian, standard deviation sigma, from a seeded generator.
  */
+import { rng, gauss } from '../../../assets/linalg.js';
 
 export const AXES = {
   generic: { from: 0, to: 60, label: 'spectral position / –', name: 'generic, 0 to 60', ticks: [0, 10, 20, 30, 40, 50].map(v => [v, String(v)]), shape: 'band' },
@@ -38,7 +39,6 @@ export const T_END = 60;
 
 export const gridOf = axis => { const a = AXES[axis]; return Array.from({ length: NPTS }, (_, j) => a.from + (a.to - a.from) * j / (NPTS - 1)); };
 export const spanOf = axis => Math.abs(AXES[axis].to - AXES[axis].from);
-export const gauss = (x, c, w) => Math.exp(-4 * Math.LN2 * ((x - c) / w) ** 2);
 
 /** The error function, Abramowitz & Stegun 7.1.26 (absolute error below 1.5e-7). */
 export function erf(x) {
@@ -64,11 +64,6 @@ export function mapSpecies(sp, from, to) {
   return { ...sp, c: b.from + (sp.c - a.from) * f, w: sp.w * Math.abs(f), shift: (sp.shift ?? 0) * f };
 }
 
-export function rng(seed) {
-  let s = seed >>> 0;
-  const u = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-  return () => Math.sqrt(-2 * Math.log(u() || 1e-12)) * Math.cos(2 * Math.PI * u());
-}
 
 export const timesOf = q => Array.from({ length: q }, (_, i) => (q > 1 ? i * T_END / (q - 1) : 0));
 

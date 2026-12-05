@@ -11,12 +11,12 @@ import { callout, frac, mat } from '../../../../assets/formulas.js';
 import { plot, ticks, rgba, fillBetween, legend, legendHtml } from '../../../../assets/plot.js';
 import { svd } from '../../../../assets/linalg.js';
 import {
-  valueControls, foldingGroups, setSeg, rail, grip, localIn, onJump, clamp, reserveLegends, layout, casePage, segClick,
+  valueControls, foldingGroups, setSeg, rail, grip, localIn, onJump, clamp, reserveLegends, layout, casePage, segClick, SC,
 } from '../../../../assets/workbench.js';
 import { T_END, build } from '../../_matrix/mixture.js';
 import { $, clone, M, DATA_BASE, caseOf, XAS_SPECIES, COLOR, fmtPct, nameOf, SOURCES as COMMON_SOURCES } from '../../_matrix/data.js';
 import {
-  SC, T_TICKS, XLAB_T, axOf, xRangeOf, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC, dataLegends,
+  T_TICKS, XLAB_T, axOf, xRangeOf, dataLimits, drawData, drawBlocks, BLOCK_LEGEND, BLOCK_LEGEND_STATIC, dataLegends,
 } from '../../_matrix/draw.js';
 import { dataControls, carriedData, lin } from '../../_matrix/data-controls.js';
 import { EQ_BILINEAR } from '../../_matrix/formulas.js';

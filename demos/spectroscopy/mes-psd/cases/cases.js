@@ -9,10 +9,10 @@ import { C, CHART } from '../../../../assets/tokens.js';
 import { plot, ticks, richText } from '../../../../assets/plot.js';
 import { frac, integral, sum, callout } from '../../../../assets/formulas.js';
 import {
-  AXES, DYN_COLORS, SLOTS, MAX_SPECIES, DEFAULT_SLOTS, mapAxis, CASES, M, WARM, SIG_MAX, sigmaFromSlider, isStatic, liveOf, isDyn,
-  SHAPE_NAME, solve,
+  AXES, DYN_COLORS, SLOTS, MAX_SPECIES, DEFAULT_SLOTS, mapAxis, CASES, M, SIG_MAX, sigmaFromSlider, isStatic, liveOf, isDyn, solve,
 } from './model.js';
-import { valueControls, foldingGroups, tooltip, setSeg, rail, clamp, layout, casePage } from '../../../../assets/workbench.js';
+import { SHAPE_NAME } from '../stimulus.js';
+import { valueControls, foldingGroups, tooltip, setSeg, rail, clamp, layout, casePage, SC } from '../../../../assets/workbench.js';
 
 initShell({ page: 'demo', views: true });
 layout();
@@ -141,13 +141,13 @@ function limits() {
 }
 
 /**
- * Time domain in quasi-steady state: the engine runs WARM cycles first so the
+ * Time domain in quasi-steady state: the engine runs S.warm cycles first so the
  * response no longer depends on where it started, and only the cycles after
  * them are shown (and folded); time counts from the first of those.
  */
 function drawTime() {
   const { st, T, dt, held, stim, raw, conc } = S;
-  const cyc = Math.min(st.cycles, 3), a = WARM * M, b = a + cyc * M;
+  const cyc = Math.min(st.cycles, 3), a = S.warm * M, b = a + cyc * M;
   const ts = Array.from({ length: b - a }, (_, i) => i * dt);
   const cut = arr => Array.from(arr.subarray(a, b));
   const yr = limits().time;
@@ -174,7 +174,7 @@ function drawFold() {
   if (st.shape === 'square') p.steps(tp, Array.from(held.subarray(0, M)), C['data-stimulus']);
   else p.line([...tp, T], [...Array.from(stim.subarray(M, 2 * M)), stim[M]], C['data-stimulus'], CHART.lineThin, CHART.dash);
   for (const s of live().filter(s => !s.band)) {
-    const c = conc[s.key], avg = tp.map((_, j) => { let v = 0; for (let q = WARM; q < WARM + st.cycles; q++) v += c[q * M + j]; return v / st.cycles; });
+    const c = conc[s.key], avg = tp.map((_, j) => { let v = 0; for (let q = S.warm; q < S.warm + st.cycles; q++) v += c[q * M + j]; return v / st.cycles; });
     p.line(tp, avg, colorOf(s), CHART.lineThin, CHART.dash);
   }
   for (const s of S.banded) { const ci = S.centre[s.key]; p.line(tp, S.fold.map(r => r[ci]), colorOf(s)); }
@@ -201,8 +201,6 @@ const psdAt = phi => {
   return Array.from(S.I, (v, x) => v * Math.cos(r) + S.Q[x] * Math.sin(r));
 };
 const shownPhi = () => (state.preview ? state.preview.phi : state.s.phi);
-/** Text scale of the centre: CHART.workbenchScale on a wide screen, where the plots fill the window. */
-const SC = () => (document.documentElement.dataset.w === 'wide' ? CHART.workbenchScale : 1);
 
 /**
  * Figure 3. Averaged spectra through the period (grey) or, phase-resolved, the
