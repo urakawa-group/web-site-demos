@@ -35,7 +35,7 @@ export const CASES = [
   {
     id: 'inside', title: 'A Band Inside a Band', s: cs({ noise: 0.004 }, INSIDE),
     text: `<p>B's narrow band sits inside A's broad one. Now <i>a</i> is free upwards: taking B's band out of A's spectrum leaves a dip, not a negative value, and B's profile then starts above zero. Both are allowed. The data cannot say whether the narrow feature in the first spectrum belongs to A or to some B that was already there.</p>
-      <p><i>b</i> stays near zero, because A's band reaches where B has nothing. The shaded bands in panels 3 and 4 are everything non-negativity allows. A species is pinned where it has a region to itself, in time or in the spectrum, and free where it has none.</p>`,
+      <p><i>b</i> stays near zero, because A's band reaches where B has nothing. The shaded bands in panels 3 and 4 are everything non-negativity allows. A species is pinned where it has a region to itself, in time or in the spectrum, and free where it has none [@manne, Theorems 1 and 2, pp. 91–92].</p>`,
   },
   {
     id: 'incomplete', title: 'Incomplete Conversion', s: cs({ noise: 0.004 }, { B: { k: 0.01 } }),
@@ -45,7 +45,7 @@ export const CASES = [
   {
     id: 'both', title: 'Both at Once', s: cs({ noise: 0.004 }, { A: INSIDE.A, B: { ...INSIDE.B, k: 0.01 } }),
     text: `<p>The band inside a band and the slow reaction together: <i>a</i> and <i>b</i> are both free, and the green area is a rectangle with room in it. Every point of it fits the data equally and breaks no constraint, so an alternating least-squares run can stop anywhere in it; where, depends on its initial guess.</p>
-      <p>The bands in panels 3 and 4 are the honest result for these data: a range for every profile and spectrum [@lawton], not one curve.</p>`,
+      <p>The bands in panels 3 and 4 are the honest result for these data: a range for every profile and spectrum [@lawton] [@bands, Section 3.2, pp. 99–100], not one curve.</p>`,
   },
   {
     id: 'overlap', title: 'Overlapping Bands, Within the Noise', s: cs({ noise: 0.004, tol: 0.01 }, { B: { c: 1620, w: 50 } }),

@@ -28,6 +28,12 @@ layout();
 const SOURCES = {
   ...COMMON_SOURCES,
   lawton: { key: 'Lawton.SelfModelingCurve.1971' },
+  /* Locators read from the PDFs: Manne 1995, Theorem 1 on p. 91 (the profile of a species can be calculated if every
+     interferent inside its window also appears outside it) and Theorem 2 on p. 92 (its spectrum, if for every
+     interferent its window has a part where that interferent is absent); Jaumot & Tauler 2010, Section 3.2,
+     pp. 99–100 (the band of feasible solutions between the largest and the smallest contribution of a component). */
+  manne: { key: 'Manne.ResolutionProblemHyphenated.1995', journal: 'Chemom. Intell. Lab. Syst.' },
+  bands: { key: 'Jaumot.MCRBANDSUserFriendly.2010', journal: 'Chemom. Intell. Lab. Syst.' },
 };
 
 /* ---------------------------------------------------------------------------
@@ -62,7 +68,7 @@ const EQUATIONS = [
   callout({
     title: 'Where Nothing Is Negative',
     math: `− min<sub><i>t</i></sub> ${frac('<i>c</i><sub>B</sub>', '<i>c</i><sub>A</sub>')} ≤ <i>a</i> ≤ min<sub><i>ν</i></sub> ${frac('<i>s</i><sub>A</sub>', '<i>s</i><sub>B</sub>')}, &emsp; − min<sub><i>t</i></sub> ${frac('<i>c</i><sub>A</sub>', '<i>c</i><sub>B</sub>')} ≤ <i>b</i> ≤ min<sub><i>ν</i></sub> ${frac('<i>s</i><sub>B</sub>', '<i>s</i><sub>A</sub>')}`,
-    text: 'Asking each of the four curves above to stay at or above zero gives one limit each: the profiles limit <i>a</i> and <i>b</i> from below, the spectra from above. A limit is zero, and that side is pinned, when there is a time with one species and not the other, or a point of the spectrum where one absorbs and the other does not. That non-negativity leaves a band of answers for two components goes back to Lawton and Sylvestre [@lawton]. With a tolerance <i>τ</i> the page asks for min ≥ −<i>τ</i> · max of each curve and finds the limits numerically.',
+    text: 'Asking each of the four curves above to stay at or above zero gives one limit each: the profiles limit <i>a</i> and <i>b</i> from below, the spectra from above. A limit is zero, and that side is pinned, when there is a time with one species and not the other, or a point of the spectrum where one absorbs and the other does not; for windows in time these are the conditions of the resolution theorems of Manne [@manne, Theorems 1 and 2, pp. 91–92]. That non-negativity leaves a band of answers for two components goes back to Lawton and Sylvestre [@lawton]; for more components the band is found numerically, between the largest and the smallest contribution a species can have [@bands, Section 3.2, pp. 99–100]. With a tolerance <i>τ</i> the page asks for min ≥ −<i>τ</i> · max of each curve and finds the limits numerically.',
     symbols: [['min<sub><i>t</i></sub>, min<sub><i>ν</i></sub>', 'the smallest value over the run, and over the spectrum']],
   }),
   callout({

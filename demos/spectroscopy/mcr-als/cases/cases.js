@@ -26,7 +26,8 @@ import { NMAX, CASES, windowsOn, solve } from './model.js';
 initShell({ page: 'demo', views: true });
 layout();
 
-/* Locators read from the PDFs: Tauler 1995, p. 139 (the constraints:
+/* Locators read from the PDFs: Bro & Sidiropoulos 1998, p. 229 (a rising and a falling regression either side
+   of a fixed peak position) and p. 230 (the search over all peak positions); Tauler 1995, p. 139 (the constraints:
    non-negativity, selectivity and zero-concentration windows, unimodality,
    closure) and p. 141 (the run ends when the lack of fit changes by less
    than 0.1 % between iterations, footnote of the table). */
@@ -57,7 +58,7 @@ const EQUATIONS = [
   callout({
     title: 'Unimodality and Windows',
     math: '<b>c</b><sub><i>i</i></sub> ← the closest curve with one maximum; &emsp; <i>c<sub>ki</sub></i> ← 0 outside the window of species <i>i</i>',
-    text: 'Unimodality replaces each profile by the nearest one that rises to a single maximum and falls again, found by fitting a rising and a falling curve on either side of every possible peak position [@unimodal]. Windows set a concentration to zero where the species is known to be absent; here the windows are those of evolving factor analysis [@tauler, p. 139].',
+    text: 'Unimodality replaces each profile by the nearest one that rises to a single maximum and falls again, found by fitting a rising and a falling curve on either side of every possible peak position [@unimodal, pp. 229–230]. Windows set a concentration to zero where the species is known to be absent; here the windows are those of evolving factor analysis [@tauler, p. 139].',
     symbols: [],
   }),
   callout({
