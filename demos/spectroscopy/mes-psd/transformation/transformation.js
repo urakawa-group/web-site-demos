@@ -12,7 +12,7 @@ import { rng, gauss } from '../../../../assets/linalg.js';
 import { INPUTS, T, NOISE_MAX, noiseSigma, at, disturbed as isDisturbed, solve } from './model.js';
 import { SHAPE_NAME } from '../stimulus.js';
 import {
-  valueControls, foldingGroups, tooltip, setSeg, rail, markMaxima, grip, dragRuler, localIn, clamp, layout, casePage, SC, $,
+  valueControls, foldingGroups, tooltip, setSeg, rail, markMaxima, grip, dragRuler, localIn, clamp, layout, casePage, SC, $, reserveLegends, fitWorkbench,
 } from '../../../../assets/workbench.js';
 
 initShell({ page: 'demo', views: true });
@@ -458,6 +458,9 @@ function drawTable() {
 function draw() {
   if (!S) return;
   drawSig(); drawInt(); drawPhase(); drawHarm(); drawTable(); controls.refresh();
+  // the legends are written with the plots: where they now need another number of lines, the plots get their
+  // new height and are drawn once more
+  if (reserveLegends(['legSig', 'legInt', 'legPhase', 'legHarm'].map(id => $(id).innerHTML))) { fitWorkbench(); draw(); }
 }
 function update() { compute(); draw(); page.markChanged(); }
 

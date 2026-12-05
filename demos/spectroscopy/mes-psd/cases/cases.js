@@ -7,14 +7,14 @@
 import { clone } from '../../../../assets/util.js';
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
-import { plot, ticks, richText } from '../../../../assets/plot.js';
+import { plot, ticks, richText, legend } from '../../../../assets/plot.js';
 import { frac, integral, sum, callout } from '../../../../assets/formulas.js';
 import {
   AXES, DYN_COLORS, SLOTS, MAX_SPECIES, DEFAULT_SLOTS, mapAxis, CASES, M, SIG_MAX, sigmaFromSlider, isStatic, liveOf, isDyn, solve, sp,
   driverOf,
 } from './model.js';
 import { SHAPE_NAME } from '../stimulus.js';
-import { valueControls, foldingGroups, tooltip, setSeg, rail, clamp, layout, casePage, SC, $, speciesCards } from '../../../../assets/workbench.js';
+import { valueControls, foldingGroups, tooltip, setSeg, rail, clamp, layout, casePage, SC, $, speciesCards, reserveLegends, fitWorkbench } from '../../../../assets/workbench.js';
 
 initShell({ page: 'demo', views: true });
 layout();
@@ -347,11 +347,6 @@ function drawPhase() {
   PH = { p, pois, rx };
 }
 
-/** A legend under a plot: [label, colour, class] per entry ('dashed', 'bar', 'outline', 'dot', 'ring', …); falsy entries are skipped. */
-function legend(el, items) {
-  el.innerHTML = items.filter(Boolean).map(([label, color, cls]) => `<span class="${cls === true ? 'dashed' : cls || ''}" style="--c:${color}">${label}</span>`).join('');
-}
-
 /**
  * Right panel: the table of values, one row per signal. τ is not repeated
  * here, it is on its slot; the k-scaled amplitude appears for a square wave
@@ -377,7 +372,10 @@ function drawValues() {
 
 function draw() {
   if (!S) return;
-  drawTime(); drawFold(); drawSpec(); drawPhase(); drawValues(); controls.refresh(); legends();
+  // the legends first: their height decides how much is left for the plots
+  legends();
+  if (reserveLegends(['legTime', 'legFold', 'legSpec', 'legPhase'].map(id => $(id).innerHTML))) fitWorkbench();
+  drawTime(); drawFold(); drawSpec(); drawPhase(); drawValues(); controls.refresh();
 }
 
 /** Recompute and redraw after any setting changed. */

@@ -121,8 +121,8 @@ should understand the idea by changing something and watching the response.
   too narrow for both side panels opens with the values folded away
   (`ROOMY`, both in `workbench.js`).
 - **An equation and its plot name each other.** A `callout({ panel: 2 })`
-  (or `onPanel(EQ_BILINEAR, 1)`) gets a mark "panel 2" that highlights the
-  panel and goes up to it; the panel title gets "eq.", which goes down to
+  (or `onPanel(EQ_BILINEAR, 1)`) gets a square mark with the panel number that highlights the
+  panel and goes up to it; the panel title gets a round "=", which goes down to
   its first equation. Every equation that is drawn in a panel says so.
 - **Every plot has a proper legend and a one-sentence subtitle.** What a
   line, area or mark means goes in the legend under the plot (`.legend` with

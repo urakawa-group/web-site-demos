@@ -125,13 +125,15 @@ export function fitWorkbench() {
 }
 const MIN_PLOT = 170;   // px, the least height of a plot in the workbench
 function fitHeads() {
-  // the four plots keep one height: what stands above a plot (title, a view switch on a second line, a row with a
-  // control) is made as tall in every panel as in the one where it is tallest
+  // the plots of one row keep one height: what stands above a plot (title, a control that wrapped to a second
+  // line) is made as tall in both panels of the row as in the taller one. Rows may differ.
   const heads = headsOf();
   heads.forEach(h => { h.first.style.minHeight = ''; });
-  const above = h => h.canvas.offsetTop - h.first.offsetTop, tall = Math.max(0, ...heads.map(above));
-  heads.forEach(h => {
-    h.first.style.minHeight = `${h.first.offsetHeight + tall - above(h)}px`;
+  const above = h => h.canvas.offsetTop - h.first.offsetTop;
+  const tall = h => Math.max(...heads.filter(o => o.panel.offsetTop === h.panel.offsetTop).map(above));
+  const need = heads.map(h => h.first.offsetHeight + tall(h) - above(h));
+  heads.forEach((h, i) => {
+    h.first.style.minHeight = `${need[i]}px`;
     h.panel.style.setProperty('--title-h', `${h.first.offsetHeight}px`);   // where the subtitle comes up (site.css)
   });
 }
@@ -169,6 +171,7 @@ export function initWorkbench({ redraw, renderRail }) {
  * current width: the page passes the HTML of every legend it can show (all
  * views), and each is laid out once, hidden, at the width of a legend row.
  * Without a call the legend rows keep two lines (--legend-lines in site.css).
+ * Returns whether the number of lines changed, which changes the height of the plots.
  */
 export function reserveLegends(variants) {
   const host = document.querySelector('.wb-center .legend');
@@ -183,7 +186,9 @@ export function reserveLegends(variants) {
     lines = Math.max(lines, new Set([...probe.children].map(c => c.offsetTop)).size);
   }
   probe.remove();
-  $('workbench').style.setProperty('--legend-lines', String(lines));
+  const wb = $('workbench'), changed = wb.style.getPropertyValue('--legend-lines') !== String(lines);
+  wb.style.setProperty('--legend-lines', String(lines));
+  return changed;
 }
 
 /* ---------------------------------------------------------------------------
@@ -280,9 +285,9 @@ export function caseSelector({ list, onSelect }) {
 
 /* ---------------------------------------------------------------------------
    Equations and their plots. An equation box that names its panel
-   (data-panel, from callout({ panel })) gets a mark "panel 2": on it, the
+   (data-panel, from callout({ panel })) gets a square mark with the number of the panel: on it, the
    panel is highlighted, and a click goes up to it. The title of such a panel
-   gets a mark "eq." that goes down to its first equation.
+   gets a round mark "=" that goes down to its first equation.
    --------------------------------------------------------------------------- */
 function linkEquations() {
   const panels = [...document.querySelectorAll('.wb-center > .panel')];
@@ -294,7 +299,7 @@ function linkEquations() {
       const panel = panels[n - 1];
       if (!panel) continue;
       const mark = document.createElement('button');
-      mark.type = 'button'; mark.className = 'eq-mark'; mark.textContent = `panel ${n}`;
+      mark.type = 'button'; mark.className = 'eq-mark'; mark.textContent = n; mark.setAttribute('aria-label', `panel ${n}`);
       mark.title = `Drawn in panel ${n}, ${panel.querySelector('h3').textContent.replace(/^\d+\s·\s/, '')}: click to go there`;
       mark.addEventListener('mouseenter', () => panel.classList.add('acting'));
       mark.addEventListener('mouseleave', () => panel.classList.remove('acting'));
@@ -303,7 +308,7 @@ function linkEquations() {
       if (seen.has(n)) continue;
       seen.add(n);
       const down = document.createElement('button');
-      down.type = 'button'; down.className = 'eq-mark'; down.textContent = 'eq.';
+      down.type = 'button'; down.className = 'eq-go'; down.textContent = '='; down.setAttribute('aria-label', 'equation');
       down.title = `The equation behind this panel: ${box.querySelector('.eq-head').firstChild.textContent}. Click to go there`;
       down.addEventListener('click', () => show(box));
       const h3 = panel.querySelector('h3');
