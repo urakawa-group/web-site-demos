@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<!--
+  tests/pages.html: every demo page, loaded and clicked through, in the browser.
+
+  The node tests check the engines and the texts; they cannot see a page break.
+  This one opens each page in a frame, goes through every case, presses every
+  switch and option in the first and the last case and both ends of every
+  slider in the first, and lists what threw an error.
+
+  Run it from a local server at the repository root (nothing to install):
+    python -m http.server
+  then open http://localhost:8000/tests/pages.html and wait for the last line.
+  A new demo page gets its line in PAGES below.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pages, clicked through</title>
+</head>
+<body>
+<h1>Pages, clicked through</h1>
+<p id="state">running …</p>
+<table id="out"><tr><th>page</th><th>cases</th><th>actions</th><th>errors</th></tr></table>
+<iframe id="frame" width="1500" height="900" title="the page under test"></iframe>
+<script>
+const PAGES = [
+  'mes-psd/cases', 'mes-psd/transformation',
+  'rank/svd', 'rank/pca', 'rank/efa',
+  'mcr-als/solving', 'mcr-als/compare', 'mcr-als/ambiguity', 'mcr-als/cases',
+].map(p => `../demos/spectroscopy/${p}/index.html`);
+
+// pressing stops after this long on a page (ms): a page that computes for seconds per switch would take all day
+const BUDGET = 45000;
+const frame = document.getElementById('frame');
+const wait = ms => new Promise(done => setTimeout(done, ms));
+// time for the page to redraw after an action; a timer, because a browser slows frames down in a tab it does not show
+const frames = (n = 2) => wait(20 * n);
+
+/** Load a page and hand back its window once the workbench stands; errors from then on go to the list. */
+async function load(url, errors) {
+  await new Promise(done => { frame.onload = done; setTimeout(done, 15000); frame.src = url; });   // a server that went away must not hang the test
+  const w = frame.contentWindow, d = w.document;
+  w.addEventListener('error', e => errors.push(`${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`));
+  w.addEventListener('unhandledrejection', e => errors.push(`rejected: ${e.reason}`));
+  // a page that broke while starting never gets its header or its frame
+  for (let i = 0; i < 100 && !(d.querySelector('.site-header') && d.querySelector('.wb-head')); i++) await wait(50);
+  if (!d.querySelector('.site-header')) errors.push('the shell did not start');
+  else if (!d.querySelector('.wb-head')) errors.push('the page did not build its workbench');
+  await frames(4);
+  return w;
+}
+
+/** Press everything once: switches, options, both ends of every slider. Returns the number of actions. */
+async function press(w, errors, where, sliders, until) {
+  const d = w.document, before = errors.length, late = () => performance.now() > until;
+  let n = 0;
+  const note = what => { if (errors.length > before && !errors[errors.length - 1].includes(' ← ')) errors[errors.length - 1] += ` ← ${where}, after ${what}`; };
+  d.querySelectorAll('.sg-toggle[aria-expanded="false"]').forEach(b => b.click());
+  await frames();
+  for (const seg of d.querySelectorAll('.seg')) {
+    if (late()) break;
+    if (seg.id === 'techSeg') continue;   // the technique switch leaves the page
+    // every button once, then back to where the switch stood: a page left on its costliest setting is slow
+    const first = seg.querySelector('button[aria-pressed="true"]');
+    for (const b of [...seg.querySelectorAll('button'), first]) {
+      if (!b || b.disabled || !b.isConnected) continue;
+      b.click(); n += 1; await frames(); note(`"${b.textContent.trim()}" in ${seg.id || 'a switch'}`);
+    }
+  }
+  for (const s of d.querySelectorAll('select')) {
+    if (late()) break;
+    const first = s.value;
+    for (const o of [...s.options].map(o => o.value).concat(first)) {
+      s.value = o; s.dispatchEvent(new w.Event('change', { bubbles: true })); n += 1; await frames(); note(`"${o}" in ${s.id || 'a list'}`);
+    }
+  }
+  for (const r of sliders ? d.querySelectorAll('input[type="range"]') : []) {
+    if (late()) break;
+    const first = r.value;
+    for (const v of [r.min, r.max, first]) {
+      r.value = v; r.dispatchEvent(new w.Event('input', { bubbles: true })); r.dispatchEvent(new w.Event('change', { bubbles: true })); n += 1; await frames(); note(`${v} on a slider`);
+    }
+  }
+  return n;
+}
+
+(async () => {
+  let bad = 0;
+  for (const url of PAGES) {
+    const errors = [], name = url.split('/').slice(-3, -1).join('/');
+    let w = await load(url, errors), cases = 0, actions = 0;
+    const until = performance.now() + BUDGET;
+    const count = w.document.querySelectorAll('#caseMenu li').length;
+    // every case once; the first and the last are also pressed through
+    for (let i = 0; i < count && !errors.some(e => e.startsWith('the '));) {
+      w.document.querySelectorAll('#caseMenu li')[i].click(); cases += 1; await frames(3);
+      if (i === 0 || i === count - 1) actions += await press(w, errors, `case ${i + 1}`, i === 0, until);   // slider ends are slow: once is enough
+      i += 1;
+    }
+    bad += errors.length;
+    const row = document.getElementById('out').insertRow();
+    [name, cases, performance.now() > until ? `${actions}, then the time was up` : actions, errors.length ? errors.join('\n') : 'none'].forEach(t => { row.insertCell().textContent = t; });
+    row.cells[3].style.whiteSpace = 'pre-wrap';
+  }
+  // a link can carry data in its address: what is not a number, a switch or a plain name must not get in
+  {
+    const errors = [], hostile = { species: [{ label: '<b id="planted">A</b>', c: 'x', on: 'yes' }], noise: '<i>', q: 40 };
+    const w = await load(`${PAGES[2]}?data=${encodeURIComponent(btoa(JSON.stringify(hostile)))}`, errors);
+    if (w.document.getElementById('planted')) errors.push('markup from the address reached the page');
+    bad += errors.length;
+    const row = document.getElementById('out').insertRow();
+    ['data in the address', '', '', errors.length ? errors.join('\n') : 'none'].forEach(t => { row.insertCell().textContent = t; });
+  }
+  document.getElementById('state').textContent = bad ? `pages: ${bad} error${bad > 1 ? 's' : ''}` : 'pages: all clean';
+  document.title = document.getElementById('state').textContent;
+})();
+</script>
+</body>
+</html>

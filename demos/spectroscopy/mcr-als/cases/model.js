@@ -1,5 +1,5 @@
 /**
- * MCR-ALS · Cases, without the page: the settings, the fifteen cases with
+ * MCR-ALS · Cases, without the page: the settings, the seventeen cases with
  * their texts, and solve(), which turns settings into the data, the run and
  * its comparison with the truth. No drawing and no document in here, so
  * tests/claims.mjs can run every case and check what its text says.
@@ -59,6 +59,14 @@ export const CASES = [
   {
     id: 'drift', title: 'A Drifting Baseline', s: cs({ drift: 0.15, base: 'subtract' }),
     text: `<p>A baseline that tilts more and more over the run. Here a straight line through the two ends of every spectrum is taken off before the analysis, and the three species come out as without drift.</p><p>Baseline "none": the tilt leaks into the spectra of B and C. "One more component" with four components: C's spectrum stays tilted, because a baseline that grows like a product can be traded against it. Remove a baseline first; do not resolve it.</p>`,
+  },
+  {
+    id: 'jumps', title: 'A Baseline That Jumps', s: cs({ drift: 0.15, driftShape: 'curve', driftTime: 'jumps', base: 'component', n: 4 }),
+    text: `<p>A curved baseline whose amount jumps from spectrum to spectrum. Here it is one more component, four in all, and it is resolved, spectrum and amount: nothing else in the data changes the way it does.</p><p>Baseline "subtracted" with three components: a straight line cannot take off a curve, and the fit stays well above the SVD level. Baseline over time "growing": it now rises like the product C, and its spectrum is no longer found.</p>`,
+  },
+  {
+    id: 'offset', title: 'A Constant Offset', s: cs({ drift: 0.15, driftShape: 'offset', driftTime: 'constant' }),
+    text: `<p>The same flat offset under every spectrum. Three components fit down to the SVD level and nothing looks wrong, but the spectra are: the species add up to the same total in every spectrum, so a constant offset is a mixture of their profiles and is shared out among their spectra.</p><p>Baseline "subtracted" takes it off and the spectra come out right. "One more component" with four components does not help: the run cannot tell a constant from the sum of the species.</p>`,
   },
   {
     id: 'shift', title: 'A Band That Moves', s: cs({}, { B: { shift: 20 } }),

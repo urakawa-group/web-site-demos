@@ -27,7 +27,7 @@
 import { C, CHART } from './tokens.js';
 import { richText } from './plot.js';
 import { renderCitations } from './cite.js';
-import { clamp, clone, shortName } from './util.js';
+import { clamp, clone, shortName, plainName } from './util.js';
 
 /** The element with this id. */
 export const $ = id => document.getElementById(id);
@@ -458,7 +458,7 @@ export function speciesCards({ host, items, describe, act, drawn = () => {}, sta
     });
   }
   const at = e => { const el = e.target.closest('.sp-card'); return el ? +el.dataset.i : -1; };
-  host.addEventListener('input', e => { if (e.target.dataset.sp === 'label') act.rename(at(e), e.target.value); });
+  host.addEventListener('input', e => { if (e.target.dataset.sp === 'label') act.rename(at(e), plainName(e.target.value)); });
   host.addEventListener('change', e => {
     const what = e.target.dataset.sp;
     if (what === 'on') act.toggle(at(e), e.target.checked);

@@ -8,6 +8,7 @@
  */
 import assert from 'node:assert/strict';
 import { svd, sumSq, rng } from '../assets/linalg.js';
+import { shapedLike } from '../assets/util.js';
 import { build } from '../demos/spectroscopy/_matrix/mixture.js';
 import { DATA_BASE, caseOf } from '../demos/spectroscopy/_matrix/data.js';
 import { efa } from '../demos/spectroscopy/_matrix/efa.js';
@@ -113,6 +114,13 @@ test('likeness: 1 for the same shape at any scale, and components find their spe
   const a = [1, 2, 3], b = [3, 1, 0];
   close(congruence(a, a.map(x => 5 * x)), 1, 1e-12, 'scale');
   assert.deepEqual(match([b, a], [a, b]), [1, 0]);
+});
+
+test('data from an address: numbers, switches and plain names get in, nothing else', () => {
+  const base = { q: 60, on: true, name: 'A', list: [{ c: 1, label: 'A' }] };
+  const got = shapedLike(base, { q: '99', on: 'yes', name: '<img src=x onerror=alert(1)>', list: [{ c: 7, label: 'B', more: 1 }, { c: 2 }], extra: 1 });
+  assert.deepEqual(got, { q: 60, on: true, name: 'img src=x onerror=alert(1)', list: [{ c: 7, label: 'B' }] });
+  assert.deepEqual(shapedLike(DATA_BASE, DATA_BASE), DATA_BASE);
 });
 
 console.log('engines: all checks hold');

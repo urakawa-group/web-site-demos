@@ -136,6 +136,11 @@ should understand the idea by changing something and watching the response.
 - **A static species is never the first.** Species that follow the stimulus
   take the first slots (A, B, …); static ones (support, spectators) come
   after them, so the first colours of the palette go to what moves.
+- **The address is not trusted.** A link can carry data (`?data=`). It is
+  fitted to the shape of the default data before use (`shapedLike` in
+  `assets/util.js`), and names are kept plain (`plainName`), because legends
+  and tables are written as HTML. A new setting that comes by the address
+  goes through the same door.
 - **A page preloads its modules.** The head of a page lists every module it
   loads, directly or through another, as `<link rel="modulepreload">`, so
   the browser fetches them at once and not one after the other. A new import

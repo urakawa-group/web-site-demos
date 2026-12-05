@@ -5,8 +5,8 @@
  */
 import { clamp, $, speciesCards } from '../../../assets/workbench.js';
 import { AXES, spanOf, mapSpecies, sourceOf, BASE_SHAPE, BASE_TIME } from './mixture.js';
-import { clone } from '../../../assets/util.js';
-import { COLOR, DATA_KEYS, nameOf, schemeOf } from './data.js';
+import { clone, shapedLike } from '../../../assets/util.js';
+import { COLOR, DATA_KEYS, nameOf, schemeOf, DATA_BASE } from './data.js';
 
 /* ---------------------------------------------------------------------------
    Controls of the data: species cards, kinetics, measurement
@@ -115,7 +115,8 @@ export function carriedData() {
   const raw = new URLSearchParams(location.search).get('data');
   if (!raw) return null;
   try {
+    // the address is written by whoever made the link: only what has the shape of the default data gets in
     const d = JSON.parse(decodeURIComponent(escape(atob(raw))));
-    return Object.fromEntries(DATA_KEYS.filter(k => k in d).map(k => [k, d[k]]));
+    return Object.fromEntries(DATA_KEYS.filter(k => k in d).map(k => [k, shapedLike(DATA_BASE[k], d[k])]));
   } catch { return null; }
 }

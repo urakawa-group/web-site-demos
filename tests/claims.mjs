@@ -57,6 +57,19 @@ function check(id, what, value, ok) {
   check('drift', 'none: the tilt leaks into the spectra (worst likeness)', worst(none, 's'), worst(none, 's') < worst(D, 's') - 0.01);
   check('drift', "one more component: C's spectrum stays worse than subtracted", likeOf(comp, 'C', 's'), likeOf(comp, 'C', 's') < likeOf(D, 'C', 's')); }
 
+{ const D = run('jumps'), line = run('jumps', { base: 'subtract', n: 3 }), grows = run('jumps', { driftTime: 'grows' });
+  check('jumps', 'the baseline is resolved, spectrum and amount (the lower likeness)', Math.min(likeOf(D, 'baseline', 's'), likeOf(D, 'baseline', 'c')), Math.min(likeOf(D, 'baseline', 's'), likeOf(D, 'baseline', 'c')) > 0.98);
+  check('jumps', 'subtracted: the fit stays well above the SVD level', atFloor(line), atFloor(line) > 1.15);
+  check('jumps', 'growing: the spectrum of the baseline is no longer found (likeness)', likeOf(grows, 'baseline', 's'), likeOf(grows, 'baseline', 's') < 0.95); }
+
+{ const D = run('offset'), sub = run('offset', { base: 'subtract' }), comp = run('offset', { base: 'component', n: 4 });
+  const total = D.B.ts.map((_, i) => D.B.prof.A[i] + D.B.prof.B[i] + D.B.prof.C[i]);
+  check('offset', 'three components fit down to the SVD level', atFloor(D), atFloor(D) < 1.05);
+  check('offset', 'but the spectra are wrong (worst likeness)', worst(D, 's'), worst(D, 's') < 0.9);
+  check('offset', 'the species add up to the same total in every spectrum (spread of the sum)', Math.max(...total) - Math.min(...total), Math.max(...total) - Math.min(...total) < 1e-9);
+  check('offset', 'subtracted: the spectra come out right (worst likeness)', worst(sub, 's'), worst(sub, 's') > 0.95);
+  check('offset', 'one more component does not help (worst likeness of a species)', Math.min(...['A', 'B', 'C'].map(k => likeOf(comp, k, 's'))), Math.min(...['A', 'B', 'C'].map(k => likeOf(comp, k, 's'))) < 0.9); }
+
 { const D = run('shift'), four = run('shift', { n: 4 }), plain = run('three');
   check('shift', 'three components: further above the SVD level than without a shift', atFloor(D), atFloor(D) > atFloor(plain));
   check('shift', 'four components fit better', four.fin.relErr, four.fin.relErr < D.fin.relErr);
