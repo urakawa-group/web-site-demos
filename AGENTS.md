@@ -152,8 +152,7 @@ should understand the idea by changing something and watching the response.
   module supplies the cases, `apply()` (new values: compute, set limits),
   `draw()`, its rail and its controls. The frame and the case logic are
   never copied into a page; the presentation view will be built in those
-  two functions. The two MES-PSD pages are older and still carry their own
-  copies; they are to move onto `layout()` and `casePage()`.
+  two functions.
 - **Code several topics share sits in a folder beside them**, named with an
   underscore: `demos/spectroscopy/_matrix/` holds the mock mixture, its
   controls, the data panel, the formula boxes and EFA for the Rank and

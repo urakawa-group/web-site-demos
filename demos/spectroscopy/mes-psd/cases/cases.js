@@ -5,11 +5,12 @@
  * block in index.html for the model and the sources.
  */
 import { initShell } from '../../../../assets/shell.js';
-import { C, CHART, typeFont } from '../../../../assets/tokens.js';
+import { C, CHART } from '../../../../assets/tokens.js';
 import { plot, ticks, richText } from '../../../../assets/plot.js';
-import { renderCitations } from '../../../../assets/cite.js';
+import { valueControls, foldingGroups, tooltip, setSeg, rail, clamp, layout, casePage } from '../../../../assets/workbench.js';
 
 initShell({ page: 'demo', views: true });
+layout();
 
 /* ---------------------------------------------------------------------------
    Sources. Locators were read from the PDFs: handbook Ch. 42 runs pp. 967–978,
@@ -250,8 +251,8 @@ const SIG_MAX = 0.06;
 
 const $ = id => document.getElementById(id);
 const clone = o => JSON.parse(JSON.stringify(o));
-/** state.s is the settings object; caseIdx says which case it came from; preview is a hovered φ. */
-const state = { caseIdx: 0, s: null, seed: 1, speed: 80, preview: null };
+/** state.s is the settings object; idx says which case it came from; preview is a hovered φ. */
+const state = { idx: 0, s: null, seed: 1, speed: 80, preview: null };
 
 const tauFromSlider = (v, T) => (v <= 0 ? 0 : T * 0.003 * Math.pow(200, (v - 1) / 99));
 const sliderFromTau = (tau, T) => (tau <= 0 ? 0 : Math.max(1, Math.min(100, Math.round(1 + 99 * Math.log(tau / T / 0.003) / Math.log(200)))));
@@ -720,111 +721,49 @@ function drawValues() {
 
 function draw() {
   if (!S) return;
-  drawTime(); drawFold(); drawSpec(); drawPhase(); drawValues(); refreshVals(); legends();
+  drawTime(); drawFold(); drawSpec(); drawPhase(); drawValues(); controls.refresh(); legends();
 }
 
 /** Recompute and redraw after any setting changed. */
-function update() { S = compute(); draw(); markChanged(); }
+function update() { S = compute(); draw(); page.markChanged(); }
 
-/* ---------------------------------------------------------------------------
-   Case snapshot: changed or not. φ is the reading, not the experiment, so
-   sweeping it does not count as a change.
-   --------------------------------------------------------------------------- */
-const snap = s => JSON.stringify({ ...s, phi: 0 });
-function markChanged() {
-  const changed = snap(state.s) !== snap(CASES[state.caseIdx].s);
-  $('caseSelect').classList.toggle('changed', changed);
-  $('resetCase').disabled = !changed;
-  renderRail();
-}
-
-/* ---------------------------------------------------------------------------
-   Workbench: on a wide screen the centre fills the window below its top, so
-   the four plots never need scrolling.
-   --------------------------------------------------------------------------- */
-function fitWorkbench() {
-  const wb = $('workbench'), stage = $('stage'), wide = document.documentElement.dataset.w === 'wide';
-  document.body.classList.toggle('wb-locked', wide);
-  if (!wide) { wb.style.height = ''; stage.style.height = ''; return; }
-  const zoom = parseFloat(document.body.style.zoom) || 1;
-  // from under the site header to the bottom of the window; only the centre scrolls
-  wb.style.height = `${Math.max(560, window.innerHeight / zoom - wb.offsetTop)}px`;
-  stage.style.height = `${$('wbMain').clientHeight}px`;
-}
-
-/* ---------------------------------------------------------------------------
-   Collapsing the panels. Right: gone, a tab brings it back. Left: a rail of
-   quick switches, the way IR-bands collapses its sidebar.
-   --------------------------------------------------------------------------- */
-const panels = { left: true, right: true };
-function setPanels() {
-  const wb = $('workbench');
-  wb.classList.toggle('left-closed', !panels.left);
-  wb.classList.toggle('right-closed', !panels.right);
-  $('leftToggle').textContent = panels.left ? '◀' : '▶';
-  $('leftToggle').title = panels.left ? 'Collapse the settings to quick switches' : 'Open the settings';
-  $('rightOpen').hidden = panels.right;
-  renderRail();
-  fitWorkbench(); draw();
-}
-$('leftToggle').addEventListener('click', () => { panels.left = !panels.left; setPanels(); });
-$('rightToggle').addEventListener('click', () => { panels.right = false; setPanels(); });
-$('rightOpen').addEventListener('click', () => { panels.right = true; setPanels(); });
+/* φ is the reading, not the experiment, so sweeping it does not count as a change (displayOnly below). */
 
 /* The rail: the case, its reset, the stimulus, k, all φ, the sweep, the
    noise, and one switch per species slot. A button says what it is on hover;
    the case, k and noise open a small menu. */
-let flyOpen = null, flyTimer = null;
-const railBtn = (id, text, title, opts = {}) => `<button type="button" class="rail-btn${opts.on ? ' on' : ''}${opts.text ? ' is-text' : ''}" data-r="${id}" title="${title}"${opts.style ? ` style="${opts.style}"` : ''}${opts.disabled ? ' disabled' : ''}>${text}</button>`;
-const flyWrap = (id, btn, items) => `<div class="rail-wrap" data-fly="${id}">${btn}<div class="fly"${flyOpen === id ? '' : ' hidden'}>${items}</div></div>`;
-const flyItem = (r, v, text, on) => `<button type="button" class="fly-item${on ? ' fly-on' : ''}" data-r="${r}" data-v="${v}">${text}</button>`;
 function renderRail() {
-  if (panels.left || !state.s) { $('rail').innerHTML = ''; return; }
-  const st = state.s, ci = state.caseIdx, changed = $('caseSelect').classList.contains('changed');
+  if (page.panels.left || !state.s) { $('rail').innerHTML = ''; return; }
+  const st = state.s, ci = state.idx, changed = $('caseSelect').classList.contains('changed');
   $('rail').innerHTML = [
-    railBtn('open', '▶', 'Open the settings', { text: true }),
+    rail.btn('open', '▶', 'Open the settings', { text: true }),
     '<hr class="rail-rule">',
-    flyWrap('case', railBtn('caseFly', String(ci + 1), 'Case', { text: true, on: true }),
-      `<div class="fly-title">Case</div>${CASES.map((c, i) => flyItem('case', i, `${i + 1} · ${c.title}`, i === ci)).join('')}`),
-    railBtn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }),
+    rail.fly('case', rail.btn('caseFly', String(ci + 1), 'Case', { text: true, on: true }),
+      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === ci)).join('')}`),
+    rail.btn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }),
     '<hr class="rail-rule">',
-    flyWrap('shape', railBtn('shFly', { square: '⊓', triangle: '⋀', saw: '◿', sine: '∿' }[st.shape], 'Stimulus shape', { text: true }),
-      `<div class="fly-title">Stimulus</div>${Object.entries(SHAPE_NAME).map(([v, n]) => flyItem('shape', v, n, v === st.shape)).join('')}`),
-    flyWrap('k', railBtn('kFly', `k${st.k}`, 'Harmonic k', { text: true }),
-      `<div class="fly-title">Harmonic <i>k</i></div>${[1, 2, 3, 4, 5, 10, 30].map(k => flyItem('k', k, `k = ${k}`, k === st.k)).join('')}`),
-    railBtn('allPhi', '∥', st.allPhi ? 'Phase-resolved spectra shown. Click for the averaged period' : 'The averaged period shown. Click for the phase-resolved spectra', { on: st.allPhi, text: true }),
-    railBtn('play', playing ? '❚❚' : '▶', playing ? 'Pause the sweep' : 'Sweep φ', { on: playing, text: true }),
-    flyWrap('noise', railBtn('noiseFly', 'σ', 'Noise', { text: true, on: st.noise > 0 }),
-      `<div class="fly-title">Noise, <i>σ</i> = ${sigmaFromSlider(st.noise).toFixed(3)}</div>${flyItem('noise', 'new', 'new noise')}${flyItem('noise', 'off', 'no noise', st.noise === 0)}${flyItem('noise', 'case', 'the case’s noise', st.noise === caseS().noise)}`),
+    rail.fly('shape', rail.btn('shFly', { square: '⊓', triangle: '⋀', saw: '◿', sine: '∿' }[st.shape], 'Stimulus shape', { text: true }),
+      `<div class="fly-title">Stimulus</div>${Object.entries(SHAPE_NAME).map(([v, n]) => rail.item('shape', v, n, v === st.shape)).join('')}`),
+    rail.fly('k', rail.btn('kFly', `k${st.k}`, 'Harmonic k', { text: true }),
+      `<div class="fly-title">Harmonic <i>k</i></div>${[1, 2, 3, 4, 5, 10, 30].map(k => rail.item('k', k, `k = ${k}`, k === st.k)).join('')}`),
+    rail.btn('allPhi', '∥', st.allPhi ? 'Phase-resolved spectra shown. Click for the averaged period' : 'The averaged period shown. Click for the phase-resolved spectra', { on: st.allPhi, text: true }),
+    rail.btn('play', playing ? '❚❚' : '▶', playing ? 'Pause the sweep' : 'Sweep φ', { on: playing, text: true }),
+    rail.fly('noise', rail.btn('noiseFly', 'σ', 'Noise', { text: true, on: st.noise > 0 }),
+      `<div class="fly-title">Noise, <i>σ</i> = ${sigmaFromSlider(st.noise).toFixed(3)}</div>${rail.item('noise', 'new', 'new noise')}${rail.item('noise', 'off', 'no noise', st.noise === 0)}${rail.item('noise', 'case', 'the case’s noise', st.noise === caseS().noise)}`),
     '<hr class="rail-rule">',
-    ...st.species.map((s, i) => railBtn(`sp:${i}`, s.label.split(',')[0].slice(0, 2), `${s.label}: ${s.on ? 'in the sample. Click to take it out' : 'not in the sample. Click to add it'}`, { text: true, on: s.on, style: `--c:${colorOf(s)}` })),
+    ...st.species.map((s, i) => rail.btn(`sp:${i}`, s.label.split(',')[0].slice(0, 2), `${s.label}: ${s.on ? 'in the sample. Click to take it out' : 'not in the sample. Click to add it'}`, { text: true, on: s.on, style: `--c:${colorOf(s)}` })),
   ].join('');
 }
-$('rail').addEventListener('mouseover', e => {
-  const w = e.target.closest('[data-fly]');
-  if (!w) return;
-  if (flyTimer) { clearTimeout(flyTimer); flyTimer = null; }
-  if (flyOpen !== w.dataset.fly) { flyOpen = w.dataset.fly; $('rail').querySelectorAll('.fly').forEach(f => { f.hidden = f.parentElement.dataset.fly !== flyOpen; }); }
-});
-$('rail').addEventListener('mouseout', e => {
-  if (e.relatedTarget && e.relatedTarget.closest?.('[data-fly]') === e.target.closest('[data-fly]')) return;
-  flyTimer = setTimeout(() => { flyOpen = null; $('rail').querySelectorAll('.fly').forEach(f => { f.hidden = true; }); }, 180);
-});
-$('rail').addEventListener('click', e => {
-  const b = e.target.closest('[data-r]');
-  if (!b) return;
-  const r = b.dataset.r, st = state.s;
-  if (r === 'open') { panels.left = true; setPanels(); return; }
-  if (r === 'case') { flyOpen = null; selectCase(+b.dataset.v); return; }
-  if (r === 'reset') { selectCase(state.caseIdx, false); return; }
-  if (r === 'shape') { st.shape = b.dataset.v; flyOpen = null; syncControls(); }
-  else if (r === 'k') { st.k = +b.dataset.v; flyOpen = null; syncControls(); }
+function onRail(r, b) {
+  const st = state.s;
+  if (r === 'shape') { st.shape = b.dataset.v; syncControls(); }
+  else if (r === 'k') { st.k = +b.dataset.v; syncControls(); }
   else if (r === 'allPhi') { st.allPhi = !st.allPhi; syncControls(); }
   else if (r === 'play') { $('play').click(); return; }
   else if (r === 'noise') {
     if (b.dataset.v === 'new') state.seed += 1;
     else st.noise = b.dataset.v === 'off' ? 0 : caseS().noise;
-    flyOpen = null;
+   
   } else if (r.startsWith('sp:')) {
     const s = st.species[+r.slice(3)], before = s.on;
     s.on = !s.on;
@@ -832,15 +771,11 @@ $('rail').addEventListener('click', e => {
     renderSpecies();
   } else return;
   update();
-});
+}
 
 /* ---------------------------------------------------------------------------
    Controls: measurement and demodulation
    --------------------------------------------------------------------------- */
-function setSeg(el, v) {
-  el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
-}
-
 /** Write every measurement control from state.s. */
 function syncControls() {
   const st = state.s;
@@ -904,7 +839,7 @@ function renderSpecies() {
   if (!foldedInit) { state.s.species.forEach(s => folded.add(s.key)); foldedInit = true; }
   $('species').innerHTML = state.s.species.map(slotCard).join('');
   $('addSpecies').disabled = state.s.species.length >= MAX_SPECIES;
-  fillVctls($('species'));
+  controls.fill($('species'));
   legends();
 }
 
@@ -1037,67 +972,6 @@ function legends() {
     ['chosen <i>φ</i>', C['data-highlight'], 'dashed'], ['<i>φ</i><sub>max</sub>', C['ink-700'], 'dot'], ['zero', C['ink-700'], 'ring']]);
 }
 
-/** The floating tooltip: one element for the case texts and the phase-domain points. */
-const tip = $('tip');
-function showTip(html, x, y, place = 'right') {
-  const zoom = parseFloat(document.body.style.zoom) || 1;
-  tip.innerHTML = html; tip.hidden = false;
-  const w = tip.offsetWidth, h = tip.offsetHeight, vw = window.innerWidth / zoom, vh = window.innerHeight / zoom;
-  let left = x / zoom + 14, top = y / zoom + 14;
-  if (place === 'right') top = y / zoom;
-  if (left + w > vw - 8) left = Math.max(8, x / zoom - w - 14);
-  if (top + h > vh - 8) top = Math.max(8, vh - h - 8);
-  tip.style.left = `${left}px`; tip.style.top = `${top}px`;
-}
-const hideTip = () => { tip.hidden = true; };
-const caseTip = i => `<div class="tip-title">${CASES[i].title}</div>${$('caseTexts').children[i].innerHTML}`;
-
-function selectCase(idx, push = true) {
-  state.caseIdx = idx;
-  const cs = CASES[idx];
-  state.s = clone(cs.s);
-  state.preview = null;
-  $('caseBtn').innerHTML = `<span class="n">${idx + 1}</span>${cs.title}<span class="caret" aria-hidden="true">▾</span>`;
-  document.querySelectorAll('#caseMenu li').forEach((li, i) => li.setAttribute('aria-selected', String(i === idx)));
-  syncControls(); renderSpecies();
-  if (push) {
-    try { const u = new URL(location.href); u.searchParams.set('case', cs.id); history.replaceState(null, '', u); } catch { /* not essential */ }
-  }
-  update();
-}
-
-/* the case selector: one button showing the current case, a menu on click, the text on hover */
-$('caseMenu').innerHTML = CASES.map((c, i) => `<li role="option" tabindex="-1" data-i="${i}"><span class="n">${i + 1}</span>${c.title}</li>`).join('');
-const menuOpen = () => !$('caseMenu').hidden;
-function openMenu(on) {
-  $('caseMenu').hidden = !on;
-  $('caseBtn').setAttribute('aria-expanded', String(on));
-  if (!on) hideTip();
-  if (on) (document.querySelector('#caseMenu li[aria-selected="true"]') ?? document.querySelector('#caseMenu li')).focus();
-}
-const tipBeside = (el, i) => { const r = el.getBoundingClientRect(); showTip(caseTip(i), r.right, r.top, 'right'); };
-$('caseBtn').addEventListener('click', () => openMenu(!menuOpen()));
-$('caseBtn').addEventListener('mouseenter', e => { if (!menuOpen()) tipBeside(e.currentTarget, state.caseIdx); });
-$('caseBtn').addEventListener('mouseleave', () => { if (!menuOpen()) hideTip(); });
-$('caseMenu').addEventListener('mouseover', e => { const li = e.target.closest('li'); if (li) tipBeside(li, +li.dataset.i); });
-$('caseMenu').addEventListener('focusin', e => { const li = e.target.closest('li'); if (li) tipBeside(li, +li.dataset.i); });
-$('caseMenu').addEventListener('mouseleave', hideTip);
-$('caseMenu').addEventListener('click', e => {
-  const li = e.target.closest('li');
-  if (!li) return;
-  openMenu(false); $('caseBtn').focus();
-  selectCase(+li.dataset.i);
-});
-$('caseMenu').addEventListener('keydown', e => {
-  const items = [...document.querySelectorAll('#caseMenu li')], i = items.indexOf(document.activeElement);
-  if (e.key === 'ArrowDown') { e.preventDefault(); items[Math.min(items.length - 1, i + 1)].focus(); }
-  else if (e.key === 'ArrowUp') { e.preventDefault(); items[Math.max(0, i - 1)].focus(); }
-  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); document.activeElement.click(); }
-  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); openMenu(false); $('caseBtn').focus(); }
-});
-document.addEventListener('click', e => { if (menuOpen() && !e.target.closest('#caseSelect')) openMenu(false); });
-$('resetCase').addEventListener('click', () => selectCase(state.caseIdx, false));
-
 /* ---------------------------------------------------------------------------
    Phase domain: hover a point to preview the spectrum there, click to keep
    it, drag anywhere to set φ by hand.
@@ -1156,9 +1030,9 @@ cPhase.addEventListener('pointermove', e => {
     state.preview = q ? { phi: q.phi, poi: q } : null;
     draw();
   }
-  if (q) showTip(poiText(q), e.clientX, e.clientY, 'cursor'); else hideTip();
+  if (q) tooltip.show(poiText(q), e.clientX, e.clientY, 'cursor'); else tooltip.hide();
 });
-cPhase.addEventListener('pointerleave', () => { if (dragging) return; state.preview = null; hideTip(); draw(); });
+cPhase.addEventListener('pointerleave', () => { if (dragging) return; state.preview = null; tooltip.hide(); draw(); });
 /* figure 2: drag the delay ruler; φ = 360° − 360°·k·t/T, read in whichever of the k periods it is */
 const cFold = $('cFold');
 const localIn = (cv, e) => { const r = cv.getBoundingClientRect(), f = cv.clientWidth / r.width; return { x: (e.clientX - r.left) * f, y: (e.clientY - r.top) * f }; };
@@ -1191,9 +1065,9 @@ cPhase.addEventListener('dblclick', e => { if (inPlot(cPhase, PH, e)) setPhi(phi
 /* the ruler moves only when grabbed, or when a marked point is clicked; a click elsewhere does nothing */
 cPhase.addEventListener('pointerdown', e => {
   const q = hit(e);
-  if (q) { state.preview = null; hideTip(); setPhi(q.phi); return; }
+  if (q) { state.preview = null; tooltip.hide(); setPhi(q.phi); return; }
   if (!onRuler(e)) return;
-  dragging = true; cPhase.setPointerCapture(e.pointerId); hideTip(); state.preview = null;
+  dragging = true; cPhase.setPointerCapture(e.pointerId); tooltip.hide(); state.preview = null;
 });
 cPhase.addEventListener('pointerup', e => { dragging = false; try { cPhase.releasePointerCapture(e.pointerId); } catch { /* already released */ } });
 
@@ -1203,8 +1077,7 @@ cPhase.addEventListener('pointerup', e => { dragging = false; try { cPhase.relea
    value back, and a double-click on the slider for the page default.
    One table describes every one of them; `tau:<i>` is the τ of slot i.
    --------------------------------------------------------------------------- */
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-const caseS = () => CASES[state.caseIdx].s;
+const caseS = () => CASES[state.idx].s;
 /** A case's τ in the time unit on screen (a case in periods, the page in minutes, or the reverse). */
 const caseTau = i => (caseS().species[i] ? caseS().species[i].tau * state.s.T / caseS().T : state.s.species[i].tau);
 /** A slot as the case has it, in the time unit and on the axis on screen. */
@@ -1278,85 +1151,38 @@ function bindOf(key) {
     def: (DEFAULT_SLOTS[i]?.tau ?? 0.05) * state.s.T, off: () => isStatic(state.s.species[i]),
   };
 }
-/** Build the markup of every value control under root. */
-function fillVctls(root) {
-  root.querySelectorAll('.vctl').forEach(el => {
-    const b = bindOf(el.dataset.k);
-    el.innerHTML = `<span class="vlab">${b.label}
-        <input class="val" type="text" inputmode="decimal" aria-label="${el.dataset.k} value">${b.unit ? `<span class="vunit">${b.unit}</span>` : ''}
-        <button type="button" class="rst" title="back to the case's value · double-click the slider for the default">↺</button></span>
-      <input type="range" min="${b.min}" max="${b.max}" step="${b.step}" title="double-click: default">`;
-  });
-  refreshVals();
-}
-/** Write every value control from the state: slider, number, and whether ↺ shows. */
 /** What each folded group is set to, at the right of its heading. */
-function groupSummaries() {
-  const st = state.s, sum = (g, t) => { const el = document.querySelector(`.sgroup[data-g="${g}"] .sg-sum`); if (el) el.innerHTML = t; };
-  sum('case', `${state.caseIdx + 1} · ${CASES[state.caseIdx].title}`);
-  sum('measurement', `${SHAPE_NAME[st.shape]}${(st.shape === 'square' || st.shape === 'triangle') && st.duty !== 0.5 ? ` ${st.duty.toFixed(2)}` : ''} · <i>σ</i> ${sigmaFromSlider(st.noise).toFixed(3)} · ${st.cycles} cycles`);
-  sum('demodulation', `<i>k</i> ${st.kUpTo ? '≤' : '='} ${st.k} · <i>φ</i> = ${st.phi}°${st.allPhi ? ' · resolved' : ''}`);
-  sum('species', live().map(s => s.label.split(',')[0]).join(' ') || 'none on');
-}
-document.querySelectorAll('.sg-toggle').forEach(b => b.addEventListener('click', () => {
-  const g = b.closest('.sgroup'), closed = g.classList.toggle('closed');
-  b.setAttribute('aria-expanded', String(!closed));
-}));
-
-function refreshVals() {
-  if (!state.s) return;
-  groupSummaries();
-  const pf = $('phiField'), shown = state.preview ? state.preview.phi : state.s.phi;
-  if (document.activeElement !== pf) pf.value = Math.round(shown);
-  pf.classList.toggle('preview', !!state.preview);
-  $('kField').innerHTML = `<i>k</i> ${state.s.kUpTo ? '≤' : '='} ${state.s.k}, `;
-  document.querySelectorAll('.vctl').forEach(el => {
-    const b = bindOf(el.dataset.k), v = b.get(), off = b.off?.() ?? false;
-    const range = el.querySelector('input[type=range]'), val = el.querySelector('.val'), rst = el.querySelector('.rst');
-    if (!range) return;
-    range.value = b.toR(v);
-    range.disabled = off; val.disabled = off;
-    if (document.activeElement !== val) val.value = off ? '–' : b.fmt(v);
-    rst.hidden = off || b.fmt(v) === b.fmt(b.caseV());
-  });
-  document.querySelectorAll('.sp-card').forEach(c => {
-    const r = c.querySelector('[data-f="resetSlot"]');
-    if (r) r.hidden = !slotChanged(+c.dataset.i);
-  });
-}
-function applyVal(key, v) {
-  const b = bindOf(key);
-  b.set(v);
-  if (b.redraw === 'update') update(); else if (b.redraw === 'draw') draw(); else refreshVals();
-}
-document.addEventListener('input', e => {
-  const el = e.target.closest('.vctl');
-  if (el && e.target.type === 'range') applyVal(el.dataset.k, bindOf(el.dataset.k).fromR(+e.target.value));
+const sums = foldingGroups(() => {
+  const st = state.s;
+  return {
+    case: `${state.idx + 1} · ${CASES[state.idx].title}`,
+    measurement: `${SHAPE_NAME[st.shape]}${(st.shape === 'square' || st.shape === 'triangle') && st.duty !== 0.5 ? ` ${st.duty.toFixed(2)}` : ''} · <i>σ</i> ${sigmaFromSlider(st.noise).toFixed(3)} · ${st.cycles} cycles`,
+    demodulation: `<i>k</i> ${st.kUpTo ? '≤' : '='} ${st.k} · <i>φ</i> = ${st.phi}°${st.allPhi ? ' · resolved' : ''}`,
+    species: live().map(sp => sp.label.split(',')[0]).join(' ') || 'none on',
+  };
 });
-document.addEventListener('change', e => {
-  const el = e.target.closest('.vctl');
-  if (!el || !e.target.classList.contains('val')) return;
-  const v = parseFloat(e.target.value.replace(',', '.'));
-  if (Number.isFinite(v)) applyVal(el.dataset.k, v);
-  e.target.blur(); refreshVals();
+const controls = valueControls({
+  bindOf, update, draw,
+  /* what is not a value control: the summaries, φ above panel 1, and ↺ of a species slot */
+  after: () => {
+    if (!state.s) return;
+    sums();
+    const pf = $('phiField'), shown = state.preview ? state.preview.phi : state.s.phi;
+    if (document.activeElement !== pf) pf.value = Math.round(shown);
+    pf.classList.toggle('preview', !!state.preview);
+    $('kField').innerHTML = `<i>k</i> ${state.s.kUpTo ? '≤' : '='} ${state.s.k}, `;
+    document.querySelectorAll('.sp-card').forEach(c => {
+      const r = c.querySelector('[data-f="resetSlot"]');
+      if (r) r.hidden = !slotChanged(+c.dataset.i);
+    });
+  },
 });
 $('phiField').addEventListener('change', e => {
   const v = parseFloat(String(e.target.value).replace(',', '.'));
-  if (Number.isFinite(v)) applyVal('phi', v);
-  e.target.blur(); refreshVals();
+  if (Number.isFinite(v)) controls.apply('phi', v);
+  e.target.blur(); controls.refresh();
 });
 $('phiField').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.dispatchEvent(new Event('change')); });
-document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target.classList?.contains('val')) e.target.dispatchEvent(new Event('change', { bubbles: true }));
-});
-document.addEventListener('click', e => {
-  const r = e.target.closest('.vctl .rst');
-  if (r) { const k = r.closest('.vctl').dataset.k; applyVal(k, bindOf(k).caseV()); }
-});
-document.addEventListener('dblclick', e => {
-  const el = e.target.closest('.vctl');
-  if (el && e.target.type === 'range') { const b = bindOf(el.dataset.k); applyVal(el.dataset.k, b.def); }
-});
 
 /* ---------------------------------------------------------------------------
    Measurement and demodulation controls
@@ -1364,7 +1190,7 @@ document.addEventListener('dblclick', e => {
 $('allPhi').addEventListener('change', e => { state.s.allPhi = e.target.checked; syncControls(); update(); });
 $('absSpec').addEventListener('change', e => { state.s.absSpec = e.target.checked; syncControls(); update(); });
 $('kMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.s.kUpTo = b.dataset.v === 'le'; syncControls(); update(); });
-$('shape').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.s.shape = b.dataset.v; setSeg($('shape'), state.s.shape); update(); refreshVals(); });
+$('shape').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.s.shape = b.dataset.v; setSeg($('shape'), state.s.shape); update(); controls.refresh(); });
 $('harm').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.s.k = +b.dataset.v; setSeg($('harm'), state.s.k); update(); });
 $('reseed').addEventListener('click', () => { state.seed += 1; update(); });
 
@@ -1410,19 +1236,16 @@ $('play').addEventListener('click', () => {
   };
   if (playing) raf = requestAnimationFrame(stepFn); else cancelAnimationFrame(raf);
 });
-window.addEventListener('shell:resize', () => { fitWorkbench(); draw(); });
 
 /* ---------------------------------------------------------------------------
    Start: texts once (their citation markers are numbered once), then a case
    --------------------------------------------------------------------------- */
 $('axis').innerHTML = Object.entries(AXES).map(([k, a]) => `<option value="${k}">${a.name}</option>`).join('');
-$('general').innerHTML = GENERAL;
-$('equations').innerHTML = `<h2>Equations</h2>${EQ.psd}${EQ.tcon}${EQ.lag}${EQ.square}`;
-$('caseTexts').innerHTML = CASES.map(c => `<div>${c.text}</div>`).join('');
-renderCitations([$('general'), $('subSpecFold'), $('subSpecAll'), $('subPhase'), $('equations'), $('caseTexts')], $('refs'), SOURCES);
-fillVctls(document);
-const wanted = new URLSearchParams(location.search).get('case');
-const start = Math.max(0, CASES.findIndex(c => c.id === wanted));
-// the footer goes under the text in the centre, which is what scrolls on a wide screen
-$('below').append(document.querySelector('.site-footer'));
-(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { fitWorkbench(); selectCase(start, false); });
+/** state.s is new: a case picked or reset. */
+function apply() { state.preview = null; syncControls(); renderSpecies(); S = compute(); }
+const page = casePage({
+  state, cases: CASES, displayOnly: ['phi'], apply, draw, renderRail, onRail,
+  general: GENERAL, equations: [EQ.psd, EQ.tcon, EQ.lag, EQ.square], cite: [$('subSpecFold'), $('subSpecAll'), $('subPhase')], sources: SOURCES,
+});
+controls.fill(document);
+page.start();

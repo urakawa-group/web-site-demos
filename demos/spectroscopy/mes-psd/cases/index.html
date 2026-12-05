@@ -44,137 +44,93 @@
 <link rel="stylesheet" href="../../../../assets/site.css">
 </head>
 <body>
-<main class="page-wb">
-  <div class="workbench" id="workbench">
-    <!-- left: every setting, always there; collapsed, a rail of quick switches -->
-    <aside class="wb-side wb-left" id="left" aria-label="Settings">
-      <div class="side-open">
-        <section class="sgroup" data-g="case" id="caseSelect">
-          <div class="sg-head">
-            <button type="button" class="sg-toggle" aria-expanded="true" title="The case: a stored set of values for every setting below. Click to fold"><span class="sg-name">case</span><span class="sg-sum"></span></button>
-            <span class="changed-mark" title="A setting differs from the case">changed</span>
-            <button type="button" class="side-toggle" id="leftToggle" title="Collapse the settings to quick switches">◀</button>
-          </div>
-          <div class="sg-body">
-            <div class="case-select">
-              <button type="button" id="caseBtn" aria-haspopup="listbox" aria-expanded="false"></button>
-              <ul id="caseMenu" role="listbox" aria-label="Case" hidden></ul>
-            </div>
-            <button class="btn" id="resetCase" type="button" disabled>reset to the case</button>
-          </div>
-        </section>
-
-        <section class="sgroup closed" data-g="measurement">
-          <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="false" title="The experiment: time base, spectral axis, stimulus, noise and averaging. Click to fold"><span class="sg-name">measurement</span><span class="sg-sum"></span></button></div>
-          <div class="sg-body">
-            <div class="ctl"><span>time unit</span>
-              <span class="seg" id="unit"><button type="button" data-v="T">periods</button><button type="button" data-v="min">minutes</button></span></div>
-            <label class="ctl num"><span>period <i>T</i> / min</span><input id="period" type="number" min="1" max="600" step="1"></label>
-            <label class="ctl"><span>spectral axis</span><select id="axis"></select></label>
-            <div class="ctl"><span>stimulus</span>
-              <span class="seg" id="shape"><button type="button" data-v="square" title="switch between two feeds">on / off</button><button type="button" data-v="triangle" title="ramp up, then down">triangle</button><button type="button" data-v="saw" title="ramp up slowly, then back at once">sawtooth</button><button type="button" data-v="sine">sine</button></span></div>
-            <div class="ctl vctl" data-k="duty"></div>
-            <div class="ctl vctl" data-k="noise"></div>
-            <div class="ctl vctl" data-k="cycles"></div>
-            <button class="btn" id="reseed" type="button">new noise</button>
-          </div>
-        </section>
-
-        <section class="sgroup" data-g="demodulation">
-          <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Phase-sensitive detection: the harmonic and the phase angle. Click to fold"><span class="sg-name">demodulation</span><span class="sg-sum"></span></button></div>
-          <div class="sg-body">
-            <div class="ctl"><span>harmonic <i>k</i></span>
-              <span class="seg" id="harm"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="30">30</button></span></div>
-            <div class="ctl"><span>figure 3 shows</span>
-              <span class="seg" id="kMode"><button type="button" data-v="eq" title="The harmonic k alone">only <i>k</i></button><button type="button" data-v="le" title="Harmonics 1 … k added, each at the phase of the same moment: the averaged period rebuilt, closer to its shape the more are added">summed 1 … <i>k</i></button></span></div>
-            <div class="ctl vctl" data-k="phi"></div>
-            <div class="check-row">
-              <label class="ctl check" title="Figure 3 shows the phase-resolved spectra at φ = 0, 10, …, 170° instead of the averaged period"><input id="allPhi" type="checkbox"><span>phase-resolved</span></label>
-              <label class="ctl check" title="With phase-resolved: also the amplitude spectrum |A_k| = √(I² + Q²), the envelope no φ exceeds"><input id="absSpec" type="checkbox"><span>amplitude |<i>A<sub>k</sub></i>|</span></label>
-            </div>
-            <div class="ctl vctl" data-k="speed"></div>
-            <button class="btn primary" id="play" type="button">▶ sweep φ</button>
-          </div>
-        </section>
-
-        <section class="sgroup" data-g="species">
-          <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Listed in drive order: each species follows the stimulus or a species listed above it, so a chain reads from top to bottom. Click to fold"><span class="sg-name">species</span><span class="sg-sum"></span></button></div>
-          <div class="sg-body">
-            <div id="species"></div>
-            <button class="btn" id="addSpecies" type="button" title="Add a species below the others; added ones can be removed again">+ species</button>
-          </div>
-        </section>
-      </div>
-      <div class="rail" id="rail" aria-label="Quick switches"></div>
-    </aside>
-
-    <!-- centre: scrolls on its own. First the head and the plots, sized to the window, then the text -->
-    <div class="wb-main" id="wbMain">
-      <div class="wb-stage" id="stage">
-        <div class="wb-head">
-          <p class="crumbs"><a href="../index.html">MES-PSD</a> · Cases</p>
-          <h1>Modulation Excitation and Phase-Sensitive Detection: Cases</h1>
-          <p class="lead">Switch a stimulus on and off, fold the cycles, demodulate. Every setting is on the left; a case only sets them. Hover a point in the phase domain to see the spectrum there.</p>
-        </div>
-        <div class="wb-center">
-          <section class="panel">
-            <h3>1 · Time Domain</h3>
-            <p class="sub">The signal at each band maximum, in quasi-steady state.</p>
-            <canvas id="cTime"></canvas>
-            <div class="legend" id="legTime"></div>
-          </section>
-          <section class="panel">
-            <h3>2 · Fold and Average</h3>
-            <p class="sub" id="subFold"></p>
-            <canvas id="cFold" class="interactive"></canvas>
-            <div class="legend" id="legFold"></div>
-          </section>
-          <section class="panel">
-            <h3>3 · Spectra</h3>
-            <div class="sub-row">
-              <p class="sub"><span id="subSpecFold">The averaged period, and its demodulated spectrum at <i>φ</i> [@handbook, Fig. 42.1, p. 969].</span><span id="subSpecAll" hidden>The phase-resolved spectra, one per <i>φ</i> [@handbook, Fig. 42.2, pp. 971–972].</span><span id="subSpecMode"></span></p>
-              <label class="phi-field" title="The harmonic and the phase angle on show: type a φ, or move the ruler in figure 2 or 4"><span id="kField"></span><i>φ</i> = <input id="phiField" type="text" inputmode="decimal" aria-label="phase angle">°</label>
-            </div>
-            <canvas id="cSpec"></canvas>
-            <div class="legend" id="legSpec"></div>
-          </section>
-          <section class="panel">
-            <h3>4 · Phase Domain</h3>
-            <p class="sub" id="subPhase"><i>A<sub>k</sub></i>(<i>φ</i>) at each band maximum: hover a point, drag the ruler [@weyel, Eq. 2].</p>
-            <canvas id="cPhase" class="interactive"></canvas>
-            <div class="legend" id="legPhase"></div>
-          </section>
-        </div>
-      </div>
-
-      <div class="wb-below" id="below">
-        <section class="explain">
-          <article id="general"></article>
-          <article id="equations"></article>
-        </section>
-
-        <section class="refs-section">
-          <h2>References</h2>
-          <ol class="refs" id="refs"></ol>
-          <p class="note">All numbers on this page are illustrative: simulated first-order kinetics, not fitted to a measurement.</p>
-        </section>
-      </div>
-    </div>
-
-    <!-- right: the values; collapsed, gone, with a tab to bring it back -->
-    <aside class="wb-side wb-right" id="right" aria-label="Values">
-      <div class="side-head">
-        <span class="side-title">values at <i>k</i> = <span id="vK"></span></span>
-        <button type="button" class="side-toggle" id="rightToggle" title="Hide the values">▶</button>
-      </div>
-      <div class="readout-wrap"><table class="readout side" id="readout"></table></div>
-      <p class="side-note">Each band at its maximum. <i>δ</i> = 360° − <i>φ</i><sub>max</sub> is the lag at harmonic <i>k</i>; “first-order” is the same read from the formula for the steps the band follows through.</p>
-    </aside>
-    <button type="button" class="right-tab" id="rightOpen" title="Show the values" hidden>◀ values</button>
+<main class="page-wb" data-word="case">
+  <div class="wb-head">
+    <p class="crumbs"><a href="../index.html">MES-PSD</a> · Cases</p>
+    <h1>Modulation Excitation and Phase-Sensitive Detection: Cases</h1>
+    <p class="lead">Switch a stimulus on and off, fold the cycles, demodulate. Every setting is on the left; a case only sets them. Hover a point in the phase domain to see the spectrum there.</p>
   </div>
 
-  <div id="caseTexts" hidden></div>
-  <div class="tip" id="tip" role="tooltip" hidden></div>
+  <div class="side-open">
+    <section class="sgroup closed" data-g="measurement">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="false" title="The experiment: time base, spectral axis, stimulus, noise and averaging. Click to fold"><span class="sg-name">measurement</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl"><span>time unit</span>
+          <span class="seg" id="unit"><button type="button" data-v="T">periods</button><button type="button" data-v="min">minutes</button></span></div>
+        <label class="ctl num"><span>period <i>T</i> / min</span><input id="period" type="number" min="1" max="600" step="1"></label>
+        <label class="ctl"><span>spectral axis</span><select id="axis"></select></label>
+        <div class="ctl"><span>stimulus</span>
+          <span class="seg" id="shape"><button type="button" data-v="square" title="switch between two feeds">on / off</button><button type="button" data-v="triangle" title="ramp up, then down">triangle</button><button type="button" data-v="saw" title="ramp up slowly, then back at once">sawtooth</button><button type="button" data-v="sine">sine</button></span></div>
+        <div class="ctl vctl" data-k="duty"></div>
+        <div class="ctl vctl" data-k="noise"></div>
+        <div class="ctl vctl" data-k="cycles"></div>
+        <button class="btn" id="reseed" type="button">new noise</button>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="demodulation">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Phase-sensitive detection: the harmonic and the phase angle. Click to fold"><span class="sg-name">demodulation</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl"><span>harmonic <i>k</i></span>
+          <span class="seg" id="harm"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="30">30</button></span></div>
+        <div class="ctl"><span>figure 3 shows</span>
+          <span class="seg" id="kMode"><button type="button" data-v="eq" title="The harmonic k alone">only <i>k</i></button><button type="button" data-v="le" title="Harmonics 1 … k added, each at the phase of the same moment: the averaged period rebuilt, closer to its shape the more are added">summed 1 … <i>k</i></button></span></div>
+        <div class="ctl vctl" data-k="phi"></div>
+        <div class="check-row">
+          <label class="ctl check" title="Figure 3 shows the phase-resolved spectra at φ = 0, 10, …, 170° instead of the averaged period"><input id="allPhi" type="checkbox"><span>phase-resolved</span></label>
+          <label class="ctl check" title="With phase-resolved: also the amplitude spectrum |A_k| = √(I² + Q²), the envelope no φ exceeds"><input id="absSpec" type="checkbox"><span>amplitude |<i>A<sub>k</sub></i>|</span></label>
+        </div>
+        <div class="ctl vctl" data-k="speed"></div>
+        <button class="btn primary" id="play" type="button">▶ sweep φ</button>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="species">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Listed in drive order: each species follows the stimulus or a species listed above it, so a chain reads from top to bottom. Click to fold"><span class="sg-name">species</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div id="species"></div>
+        <button class="btn" id="addSpecies" type="button" title="Add a species below the others; added ones can be removed again">+ species</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="wb-center">
+    <section class="panel">
+      <h3>1 · Time Domain</h3>
+      <p class="sub">The signal at each band maximum, in quasi-steady state.</p>
+      <canvas id="cTime"></canvas>
+      <div class="legend" id="legTime"></div>
+    </section>
+    <section class="panel">
+      <h3>2 · Fold and Average</h3>
+      <p class="sub" id="subFold"></p>
+      <canvas id="cFold" class="interactive"></canvas>
+      <div class="legend" id="legFold"></div>
+    </section>
+    <section class="panel">
+      <h3>3 · Spectra</h3>
+      <div class="sub-row">
+        <p class="sub"><span id="subSpecFold">The averaged period, and its demodulated spectrum at <i>φ</i> [@handbook, Fig. 42.1, p. 969].</span><span id="subSpecAll" hidden>The phase-resolved spectra, one per <i>φ</i> [@handbook, Fig. 42.2, pp. 971–972].</span><span id="subSpecMode"></span></p>
+        <label class="phi-field" title="The harmonic and the phase angle on show: type a φ, or move the ruler in figure 2 or 4"><span id="kField"></span><i>φ</i> = <input id="phiField" type="text" inputmode="decimal" aria-label="phase angle">°</label>
+      </div>
+      <canvas id="cSpec"></canvas>
+      <div class="legend" id="legSpec"></div>
+    </section>
+    <section class="panel">
+      <h3>4 · Phase Domain</h3>
+      <p class="sub" id="subPhase"><i>A<sub>k</sub></i>(<i>φ</i>) at each band maximum: hover a point, drag the ruler [@weyel, Eq. 2].</p>
+      <canvas id="cPhase" class="interactive"></canvas>
+      <div class="legend" id="legPhase"></div>
+    </section>
+  </div>
+
+  <aside class="wb-side wb-right" aria-label="Values">
+    <span class="side-title">values at <i>k</i> = <span id="vK"></span></span>
+    <div class="readout-wrap"><table class="readout side" id="readout"></table></div>
+    <p class="side-note">Each band at its maximum. <i>δ</i> = 360° − <i>φ</i><sub>max</sub> is the lag at harmonic <i>k</i>; “first-order” is the same read from the formula for the steps the band follows through.</p>
+  </aside>
+
+  <p class="note">All numbers on this page are illustrative: simulated first-order kinetics, not fitted to a measurement.</p>
 </main>
 <script type="module" src="cases.js"></script>
 </body>

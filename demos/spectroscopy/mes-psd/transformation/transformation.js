@@ -7,13 +7,12 @@
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { plot, ticks, richText } from '../../../../assets/plot.js';
-import { renderCitations } from '../../../../assets/cite.js';
 import {
-  fitWorkbench, initWorkbench, valueControls, foldingGroups, caseSelector, tooltip,
-  setSeg, rail, markMaxima, grip, dragRuler, localIn, clamp,
+  valueControls, foldingGroups, tooltip, setSeg, rail, markMaxima, grip, dragRuler, localIn, clamp, layout, casePage,
 } from '../../../../assets/workbench.js';
 
 initShell({ page: 'demo', views: true });
+layout();
 
 const SOURCES = {
   handbook: {
@@ -677,14 +676,12 @@ function draw() {
   if (!S) return;
   drawSig(); drawInt(); drawPhase(); drawHarm(); drawTable(); controls.refresh();
 }
-function update() { compute(); draw(); markChanged(); }
+function update() { compute(); draw(); page.markChanged(); }
 
 /* ---------------------------------------------------------------------------
    Inputs as cases: changed or not, ignoring what is only for looking
    --------------------------------------------------------------------------- */
-const snap = s => JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k]) => !DISPLAY_ONLY.includes(k))));
 const caseS = () => INPUTS[state.idx].s;
-function markChanged() { selector.changed(snap(state.s) !== snap(caseS())); renderRail(); }
 
 /* ---------------------------------------------------------------------------
    Value controls
@@ -781,7 +778,6 @@ $('chain').addEventListener('change', e => { state.s.tau2 = e.target.checked ? 0
 $('clean').addEventListener('change', e => { state.s.clean = e.target.checked; draw(); });
 segClick('kMode', v => { state.s.kUpTo = v === 'le'; });
 $('reseed').addEventListener('click', () => { state.seed += 1; update(); });
-$('resetCase').addEventListener('click', () => selectInput(state.idx, false));
 $('phiField').addEventListener('change', e => {
   const v = parseFloat(String(e.target.value).replace(',', '.'));
   if (Number.isFinite(v)) controls.apply('phi', v);
@@ -877,7 +873,7 @@ $('run').addEventListener('click', toggleRun);
    Panels and the rail
    --------------------------------------------------------------------------- */
 function renderRail() {
-  if (panels.left || !state.s) { $('rail').innerHTML = ''; return; }
+  if (page.panels.left || !state.s) { $('rail').innerHTML = ''; return; }
   const st = state.s, changed = $('caseSelect').classList.contains('changed');
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
@@ -894,14 +890,8 @@ function renderRail() {
     rail.btn('clean', '≈', st.clean ? 'Clean signal shown. Click to hide' : 'Show the clean signal', { on: st.clean, text: true }),
   ].join('');
 }
-$('rail').addEventListener('click', e => {
-  const b = e.target.closest('[data-r]');
-  if (!b) return;
-  const r = b.dataset.r, st = state.s;
-  rail.open = null;
-  if (r === 'open') { panels.left = true; panels.set(); return; }
-  if (r === 'input') { selectInput(+b.dataset.v); return; }
-  if (r === 'reset') { selectInput(state.idx, false); return; }
+function onRail(r, b) {
+  const st = state.s;
   if (r === 'play') { togglePlay(); return; }
   if (r === 'run') { toggleRun(); return; }
   if (r === 'shape') st.shape = b.dataset.v;
@@ -910,32 +900,14 @@ $('rail').addEventListener('click', e => {
   else if (r === 'clean') st.clean = !st.clean;
   else return;
   update();
-});
-
-const panels = initWorkbench({ redraw: draw, renderRail });
-const selector = caseSelector({ list: INPUTS, onSelect: i => selectInput(i) });
-
-function selectInput(idx, push = true) {
-  state.idx = idx;
-  state.s = clone(INPUTS[idx].s);
-  state.preview = null;
-  selector.mark(idx);
-  if (push) { try { const u = new URL(location.href); u.searchParams.set('input', INPUTS[idx].id); history.replaceState(null, '', u); } catch { /* not essential */ } }
-  update();
 }
 
-/* ---------------------------------------------------------------------------
-   Start: texts once (their markers are numbered once), then an input
-   --------------------------------------------------------------------------- */
-$('general').innerHTML = GENERAL;
-$('equations').innerHTML = `<h2>Equations</h2>${EQUATIONS.join('')}`;
-$('caseTexts').innerHTML = INPUTS.map(c => `<div>${c.text}</div>`).join('');
-state.s = clone(INPUTS[state.idx].s);
-controls.fill(document);
-const wanted = new URLSearchParams(location.search).get('input');
-const start = INPUTS.findIndex(c => c.id === wanted);
-(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
-  fitWorkbench();
-  selectInput(start < 0 ? state.idx : start, false);
-  renderCitations([$('general'), $('equations'), $('caseTexts')], $('refs'), SOURCES);
+/** state.s is new: an input picked or reset. */
+function apply() { state.preview = null; compute(); }
+const page = casePage({
+  state, cases: INPUTS, displayOnly: DISPLAY_ONLY, param: 'input', apply, draw, renderRail, onRail,
+  general: GENERAL, equations: EQUATIONS, sources: SOURCES,
 });
+
+controls.fill(document);
+page.start();

@@ -255,6 +255,7 @@ export function caseSelector({ list, onSelect }) {
      state         the page's state; casePage owns state.idx and state.s
      cases         [{ id, title, s, text }]
      displayOnly   keys of s that never count as changed (views, rulers)
+     param         what a case is called in the address and in the rail ('case'; 'input')
      dropParams    address keys removed when a case is picked (carried data)
      apply(carried)  state.s is new: clamp, compute, set limits (no drawing)
      draw()        draw everything
@@ -262,12 +263,13 @@ export function caseSelector({ list, onSelect }) {
      renderRail()  the quick switches of the collapsed left panel
      onRail(r, b)  a click on a rail button other than open, case and reset
      general, equations, sources   the texts under the plots and their references
+     cite          more elements with citation markers, numbered after the general text
    })
    returns { panels, selector, select(idx, push, carried), markChanged(), start(carried, carriedIdx) }.
-   start() opens the case named in the address (?case=), or carriedIdx when
+   start() opens the case named in the address (?case=…), or carriedIdx when
    data came along, once the fonts are there.
    --------------------------------------------------------------------------- */
-export function casePage({ state, cases, displayOnly = [], dropParams = [], apply, draw, changed = () => {}, renderRail = () => {}, onRail = () => {}, general, equations, sources }) {
+export function casePage({ state, cases, displayOnly = [], param = 'case', dropParams = [], apply, draw, changed = () => {}, renderRail = () => {}, onRail = () => {}, general, equations, sources, cite = [] }) {
   const clone = o => JSON.parse(JSON.stringify(o));
   const snap = s => JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k]) => !displayOnly.includes(k))));
   const panels = initWorkbench({ redraw: draw, renderRail });
@@ -281,7 +283,7 @@ export function casePage({ state, cases, displayOnly = [], dropParams = [], appl
     if (push) {
       try {
         const u = new URL(location.href);
-        u.searchParams.set('case', cases[idx].id);
+        u.searchParams.set(param, cases[idx].id);
         for (const k of dropParams) u.searchParams.delete(k);
         history.replaceState(null, '', u);
       } catch { /* not essential */ }
@@ -294,7 +296,7 @@ export function casePage({ state, cases, displayOnly = [], dropParams = [], appl
     if (!b) return;
     const r = b.dataset.r;
     rail.open = null;
-    if (r === 'open') { panels.left = true; panels.set(); } else if (r === 'case') select(+b.dataset.v);
+    if (r === 'open') { panels.left = true; panels.set(); } else if (r === param) select(+b.dataset.v);
     else if (r === 'reset') select(state.idx, false);
     else onRail(r, b);
   });
@@ -303,11 +305,11 @@ export function casePage({ state, cases, displayOnly = [], dropParams = [], appl
   $('caseTexts').innerHTML = cases.map(c => `<div>${c.text}</div>`).join('');
   state.s = clone(cases[state.idx].s);
   function start(carried = null, carriedIdx = state.idx) {
-    const wanted = cases.findIndex(c => c.id === new URLSearchParams(location.search).get('case'));
+    const wanted = cases.findIndex(c => c.id === new URLSearchParams(location.search).get(param));
     (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
       fitWorkbench();
       select(wanted >= 0 ? wanted : carried ? carriedIdx : state.idx, false, carried);
-      renderCitations([$('general'), $('equations'), $('caseTexts')], $('refs'), sources);
+      renderCitations([$('general'), ...cite, $('equations'), $('caseTexts')], $('refs'), sources);
     });
   }
   return { panels, selector, select, markChanged, start };
