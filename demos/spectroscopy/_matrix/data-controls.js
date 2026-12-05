@@ -3,9 +3,10 @@
  * species cards, kinetics, measurement; and the data carried from one page to
  * the next in the address (?data=).
  */
-import { clamp } from '../../../assets/workbench.js';
+import { clamp, $ } from '../../../assets/workbench.js';
 import { AXES, spanOf, mapSpecies, sourceOf } from './mixture.js';
-import { $, COLOR, DATA_KEYS, clone, nameOf, schemeOf } from './data.js';
+import { clone } from '../../../assets/util.js';
+import { COLOR, DATA_KEYS, nameOf, schemeOf } from './data.js';
 
 /* ---------------------------------------------------------------------------
    Controls of the data: species cards, kinetics, measurement

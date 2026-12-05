@@ -2,10 +2,10 @@
 <!--
   MCR-ALS · Solving: four solvers one sub-step at a time (alternating least
   squares with negatives set to zero or with non-negative least squares,
-  projected gradient, and ALS with a minimum-volume term; ../als.js), on
+  projected gradient, and ALS with a minimum-volume term), on
   X ≈ C Sᵀ. From an initial guess of the spectra (measured spectra picked to
   be as different as possible; the spectra that fit the profiles of evolving
-  factor analysis, ../../_matrix/efa.js; the first loadings of the SVD; or
+  factor analysis; the first loadings of the SVD; or
   random numbers), every round is four sub-steps:
 
     1  C = X S (SᵀS)⁻¹        concentrations from the spectra
@@ -15,7 +15,7 @@
     4  constrain S            the same, and each spectrum scaled to a
                               maximum of 1 (its profile times the same factor)
 
-  The whole run of 30 rounds is computed at once (../als.js) and the page
+  The whole run of 30 rounds is computed at once and the page
   shows the state after the chosen sub-step. The right panel holds the four
   steps as blocks: the current one is in the accent colour with what it does
   under it, and the panel it changes carries the same colour. Panel 2: one spectrum taken apart, the
@@ -29,7 +29,7 @@
   1997 (non-negative least squares against setting to zero); de Juan et
   al., Anal. Methods 2014; Passos et al., Ch. 29 of the
   Springer Handbook of Advanced Catalyst Characterization (lack of fit).
-  The data (../../_matrix/mixture.js) and their controls (../../_matrix/data-controls.js)
+  The data and their controls
   are those of the Rank pages. All numbers are illustrative.
 
   URL parameters: ?case=<id> picks the input, ?data=<…> carries the data from

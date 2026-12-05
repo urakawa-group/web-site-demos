@@ -6,8 +6,6 @@
 import { C } from '../../../assets/tokens.js';
 import { NPTS, sourceOf } from './mixture.js';
 
-export const $ = id => document.getElementById(id);
-export const clone = o => JSON.parse(JSON.stringify(o));
 export const M = NPTS;
 
 export const SOURCES = {

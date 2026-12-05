@@ -10,9 +10,11 @@ import { C, CHART } from '../../../../assets/tokens.js';
 import { callout, frac } from '../../../../assets/formulas.js';
 import { plot, ticks, rgba, fillBetween, legend, legendHtml, heatmap } from '../../../../assets/plot.js';
 import { svd } from '../../../../assets/linalg.js';
-import { valueControls, foldingGroups, setSeg, rail, clamp, reserveLegends, layout, casePage, segClick, SC } from '../../../../assets/workbench.js';
+import {
+  valueControls, foldingGroups, setSeg, rail, clamp, reserveLegends, layout, casePage, segClick, SC, $,
+} from '../../../../assets/workbench.js';
 import { T_END } from '../../_matrix/mixture.js';
-import { $, M, DATA_BASE, COLOR, DROPPED, LEVEL, fmtPct, nameOf, SOURCES as COMMON_SOURCES } from '../../_matrix/data.js';
+import { M, DATA_BASE, COLOR, DROPPED, LEVEL, fmtPct, nameOf, SOURCES as COMMON_SOURCES } from '../../_matrix/data.js';
 import {
   T_TICKS, XLAB_T, LOG_TICKS, axOf, xRangeOf, dataLimits, drawData, drawBlocks, MAP_LEGEND, BLOCK_LEGEND, dataLegends,
 } from '../../_matrix/draw.js';

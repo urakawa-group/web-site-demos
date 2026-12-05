@@ -155,7 +155,7 @@ should understand the idea by changing something and watching the response.
   `layout()` in `assets/workbench.js` builds the frame around them (case
   group, rail, texts, references, toggles); `casePage()` runs the life of
   the cases (pick, reset, the changed mark, the address, the texts). A page
-  module supplies the cases, `apply()` (new values: compute, set limits),
+  module supplies the cases (from its `model.js`), `apply()` (new values: compute, set limits),
   `draw()`, its rail and its controls. The frame and the case logic are
   never copied into a page; the presentation view will be built in those
   two functions.
@@ -163,22 +163,23 @@ should understand the idea by changing something and watching the response.
   underscore: `demos/spectroscopy/_matrix/` holds the mock mixture, its
   controls, the data panel, the two shared equations and EFA for the Rank and
   MCR-ALS pages. What only one topic uses stays in that topic (`rank/rank.js`,
-  `mcr-als/als.js`, `mes-psd/stimulus.js`). Noise (`rng`) and a Gaussian
+  `rank/technique.js`, `mcr-als/als.js`, `mes-psd/stimulus.js`). Noise (`rng`) and a Gaussian
   band (`gauss`) are in `assets/linalg.js`. A general drawing helper goes to `assets/plot.js`.
 - **An engine knows no page.** The maths of a topic is a module without
-  `document` in it (`als.js`, `rotate.js`, `_matrix/efa.js`,
-  `_matrix/mixture.js`). Where case texts make statements about numbers, the
-  cases and the function that turns settings into a result sit in a
-  `model.js` beside the page (`mcr-als/cases/model.js`,
-  `mes-psd/cases/model.js`, `mes-psd/transformation/model.js`), so they can
-  be run without a browser. A model
-  returns numbers; the page gives them colours.
+  `document` in it (`als.js`, `rotate.js`, `rank/rank.js`, `_matrix/efa.js`,
+  `_matrix/mixture.js`, `mes-psd/stimulus.js`). Every workbench page has a
+  `model.js` beside it with its settings, its cases (titles and texts) and
+  `solve(settings, seed)`, which turns settings into the result the page
+  draws; the page module holds state, controls and drawing and calls
+  `solve()`. A model returns numbers; the page gives them colours. So every
+  case can be run without a browser. `clamp` and `clone` for both sides are
+  in `assets/util.js`; `$` is the workbench's.
 - **Tests are run by hand with node**, from the repository root, after a
   change to an engine or to a case:
   `node tests/engines.mjs` (what must always hold: the linear algebra, the
   mock data, the solvers and their constraints) and `node tests/claims.mjs`
-  (what the texts of MCR-ALS · Cases, MES-PSD · Cases and MES-PSD ·
-  Transformation say; `-v` prints the numbers). A
+  (what the case and input texts of every page say; `-v` prints the
+  numbers). A
   failing claim means the engine changed or the text has to. A new case
   whose text states a number, a comparison or "at the noise level" gets a
   check there.
@@ -188,7 +189,8 @@ should understand the idea by changing something and watching the response.
   modules and `references.bib` do not load from `file://`.
 - It works on a phone width as well as a desktop, and in the presentation view.
 - `index.html` starts with a comment block: what the demo shows, the model and
-  equations behind it, its sources, author and date.
+  equations behind it, its sources, its URL parameters, author and date. Not
+  the layout and not where the code is: the workbench and the imports say that.
 
 ## The design system
 

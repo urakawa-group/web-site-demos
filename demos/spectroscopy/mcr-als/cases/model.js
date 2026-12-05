@@ -4,12 +4,11 @@
  * its comparison with the truth. No drawing and no document in here, so
  * tests/claims.mjs can run every case and check what its text says.
  */
+import { clamp, clone } from '../../../../assets/util.js';
 import { svd } from '../../../../assets/linalg.js';
 import { AXES, T_END, build, sourceOf } from '../../_matrix/mixture.js';
-import { clone, DATA_BASE, caseOf, XAS_SPECIES } from '../../_matrix/data.js';
+import { DATA_BASE, caseOf, XAS_SPECIES } from '../../_matrix/data.js';
 import { run, match } from '../als.js';
-
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 /* ---------------------------------------------------------------------------
    Settings: the data (_matrix/data.js) plus

@@ -5,7 +5,7 @@
  * tests/claims.mjs can run every input and check what its text says.
  */
 import { rng } from '../../../../assets/linalg.js';
-import { uAt } from '../stimulus.js';
+import { uAt, firstOrder } from '../stimulus.js';
 
 /* ---------------------------------------------------------------------------
    Settings. Everything the engine reads is one object; an input is a copy of
@@ -108,22 +108,13 @@ export function solve(st, seed = 1) {
     return uAt(st, (j % M) / M);
   }
   /**
-   * One first-order step run to the periodic steady state: rising towards its
-   * input with tau, falling with tauOff (the same unless given). Returns the
-   * response at the M + 1 sample times of one period.
+   * One first-order step run to the periodic steady state: WARM periods first,
+   * then the one that is kept. input(j) is what the step sees over sample
+   * interval j of a period. Returns the response at the M + 1 sample times.
    */
   function step(input, tau, tauOff = null) {
-    const off = tauOff ?? tau;
-    const eOn = tau > 0 ? Math.exp(-dt / tau) : 0, eOff = off > 0 ? Math.exp(-dt / off) : 0;
-    let y = 0;
-    const out = new Float64Array(M + 1);
-    for (let c = 0; c <= WARM; c++) {
-      for (let j = 0; j < M; j++) {
-        if (c === WARM) out[j] = y;
-        const u = input(j);
-        y = u + (y - u) * (u >= y ? eOn : eOff);
-      }
-    }
+    const y = firstOrder(i => input(i % M), (WARM + 1) * M, dt, tau, tauOff);
+    const out = y.slice(WARM * M, WARM * M + M + 1);
     out[M] = out[0];
     return out;
   }

@@ -4,6 +4,7 @@
  * changes the values, it never adds or removes a control. See the comment
  * block in index.html for the model and the sources.
  */
+import { clone } from '../../../../assets/util.js';
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { plot, ticks, richText } from '../../../../assets/plot.js';
@@ -12,7 +13,7 @@ import {
   AXES, DYN_COLORS, SLOTS, MAX_SPECIES, DEFAULT_SLOTS, mapAxis, CASES, M, SIG_MAX, sigmaFromSlider, isStatic, liveOf, isDyn, solve,
 } from './model.js';
 import { SHAPE_NAME } from '../stimulus.js';
-import { valueControls, foldingGroups, tooltip, setSeg, rail, clamp, layout, casePage, SC } from '../../../../assets/workbench.js';
+import { valueControls, foldingGroups, tooltip, setSeg, rail, clamp, layout, casePage, SC, $ } from '../../../../assets/workbench.js';
 
 initShell({ page: 'demo', views: true });
 layout();
@@ -90,8 +91,6 @@ const EQ = {
 /* ---------------------------------------------------------------------------
    State, and what a control or a colour makes of a setting (the engine: model.js)
    --------------------------------------------------------------------------- */
-const $ = id => document.getElementById(id);
-const clone = o => JSON.parse(JSON.stringify(o));
 /** state.s is the settings object; idx says which case it came from; preview is a hovered φ. */
 const state = { idx: 0, s: null, seed: 1, speed: 80, preview: null };
 const tauFromSlider = (v, T) => (v <= 0 ? 0 : T * 0.003 * Math.pow(200, (v - 1) / 99));

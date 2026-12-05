@@ -27,10 +27,12 @@
 import { C, CHART } from './tokens.js';
 import { richText } from './plot.js';
 import { renderCitations } from './cite.js';
+import { clamp, clone } from './util.js';
 
-const $ = id => document.getElementById(id);
+/** The element with this id. */
+export const $ = id => document.getElementById(id);
 const zoomOf = () => parseFloat(document.body.style.zoom) || 1;
-export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+export { clamp };
 /** Text scale of the plots in the centre: CHART.workbenchScale on a wide screen, where they fill the window. */
 export const SC = () => (document.documentElement.dataset.w === 'wide' ? CHART.workbenchScale : 1);
 
@@ -272,7 +274,6 @@ export function caseSelector({ list, onSelect }) {
    data came along, once the fonts are there.
    --------------------------------------------------------------------------- */
 export function casePage({ state, cases, displayOnly = [], param = 'case', dropParams = [], apply, draw, changed = () => {}, renderRail = () => {}, onRail = () => {}, general, equations, sources, cite = [] }) {
-  const clone = o => JSON.parse(JSON.stringify(o));
   const snap = s => JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k]) => !displayOnly.includes(k))));
   const panels = initWorkbench({ redraw: draw, renderRail });
   const selector = caseSelector({ list: cases, onSelect: i => select(i) });

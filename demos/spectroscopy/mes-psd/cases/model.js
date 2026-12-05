@@ -5,7 +5,7 @@
  * run every case and check what its text says.
  */
 import { rng, gauss } from '../../../../assets/linalg.js';
-import { uAt } from '../stimulus.js';
+import { uAt, firstOrder } from '../stimulus.js';
 
 /* ---------------------------------------------------------------------------
    Settings. Everything the engine reads is one object:
@@ -173,27 +173,6 @@ export function driverOf(st, s) {
 
 
 /**
- * dy/dt = (u - y) / tau, exact for an input held constant over each sample
- * interval. `points` is the input at the sample times (what tau = 0 returns);
- * `held[i]` the value it holds over [t_i, t_i+1]. Without `held`, the mean of
- * the two neighbouring points is used (a chain of steps).
- */
-function firstOrder(points, tau, dt, held = null, tauOff = null) {
-  const off = tauOff ?? tau;
-  if (!(tau > 0) && !(off > 0)) return Float64Array.from(points);
-  // rising toward the input with tau, falling with tauOff: one step, two rates
-  const eOn = tau > 0 ? Math.exp(-dt / tau) : 0, eOff = off > 0 ? Math.exp(-dt / off) : 0;
-  const y = new Float64Array(points.length);
-  for (let i = 1; i < points.length; i++) {
-    const h = held ? held[i - 1] : 0.5 * (points[i - 1] + points[i]);
-    y[i] = h + (y[i - 1] - h) * (h >= y[i - 1] ? eOn : eOff);
-  }
-  return y;
-}
-
-
-
-/**
  * The experiment of the settings st, with noise from seed: the stimulus, every species' concentration and band
  * height over the cycles, the spectra folded into one period, their demodulation at harmonic k (and below, for
  * "k ≤"), and one row per signal with its amplitude, phase of the maximum, lag and time value. warm is the
@@ -227,7 +206,12 @@ export function solve(st, seed = 1) {
   const conc = { stim }, height = {}, on = liveOf(st);
   for (const s of on) {
     const d = driverOf(st, s);
-    conc[s.key] = isStatic(s) ? new Float64Array(n).fill(1) : firstOrder(d ? conc[d.key] : stim, s.tau, dt, d ? null : held, s.tauOff);
+    // the stimulus drives a step with the value it holds over each interval; a step fed by another one with the
+    // mean of its two neighbouring points. With no time constant at all the species is the input itself
+    const input = d ? conc[d.key] : stim, lagged = s.tau > 0 || (s.tauOff ?? s.tau) > 0;
+    conc[s.key] = isStatic(s) ? new Float64Array(n).fill(1)
+      : !lagged ? Float64Array.from(input)
+        : firstOrder(d ? i => 0.5 * (input[i] + input[i + 1]) : i => held[i], n - 1, dt, s.tau, s.tauOff);
     if (!s.band) continue;
     const b0 = s.base ?? 0, c = conc[s.key], h = new Float64Array(n);
     for (let i = 0; i < n; i++) {

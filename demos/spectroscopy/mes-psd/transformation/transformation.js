@@ -12,7 +12,7 @@ import { rng, gauss } from '../../../../assets/linalg.js';
 import { INPUTS, T, NOISE_MAX, noiseSigma, at, disturbed as isDisturbed, solve } from './model.js';
 import { SHAPE_NAME } from '../stimulus.js';
 import {
-  valueControls, foldingGroups, tooltip, setSeg, rail, markMaxima, grip, dragRuler, localIn, clamp, layout, casePage, SC,
+  valueControls, foldingGroups, tooltip, setSeg, rail, markMaxima, grip, dragRuler, localIn, clamp, layout, casePage, SC, $,
 } from '../../../../assets/workbench.js';
 
 initShell({ page: 'demo', views: true });
@@ -78,8 +78,6 @@ const GENERAL = `<h2>What This Page Shows</h2>
    State. The engine is model.js; the page keeps the resolution of the period
    it is showing (M samples, their times ts, NH harmonics) beside the result S.
    --------------------------------------------------------------------------- */
-const $ = id => document.getElementById(id);
-const clone = o => JSON.parse(JSON.stringify(o));
 const state = { idx: 1, s: null, seed: 1, speed: 80, cursor: 1, preview: null };
 
 const tauFromSlider = v => (v <= 0 ? 0 : 0.003 * Math.pow(200, (v - 1) / 99));

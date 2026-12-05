@@ -31,9 +31,11 @@ assets/formulas.js                  formula boxes: fraction, matrix, sum, integr
 assets/cite.js                      [@alias, locator] markers → numbered citations from references.bib
 assets/workbench.js                 the workbench of a page with cases: its frame, the case logic, panels, rail, value controls
 assets/linalg.js                    small maths for the demos: dense linear algebra (eigenvalues, SVD), noise, a band
+assets/util.js                      clamp and clone, for engines and pages alike
 assets/fonts/                       Source Sans 3 (OFL), served from here
 demos/<field>/<demo>/index.html     one demo: its page,
-demos/<field>/<demo>/<demo>.js      and its engine
+demos/<field>/<demo>/<demo>.js      its state, controls and drawing,
+demos/<field>/<demo>/model.js       and its settings, cases and maths, which run without a browser
 demos/<field>/<topic>/index.html    or a topic with sub-pages: a hub with one card each,
 demos/<field>/<topic>/<page>/       and each sub-page laid out like a demo
 demos/<field>/_<name>/              code several topics share (_matrix: the mock mixture of Rank and MCR-ALS)

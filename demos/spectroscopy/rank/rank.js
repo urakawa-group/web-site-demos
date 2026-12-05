@@ -1,10 +1,8 @@
 /**
- * What only the three Rank pages share (SVD, PCA, EFA): the preprocessing,
- * the residual after n components, and the technique switch that carries
- * the data to the sibling page or on to MCR-ALS.
+ * The maths only the three Rank pages share (SVD, PCA, EFA): the
+ * preprocessing and the residual after n components. No document in here.
  */
-import { setSeg } from '../../../assets/workbench.js';
-import { $, DATA_KEYS, M } from '../_matrix/data.js';
+import { M } from '../_matrix/data.js';
 
 export const PREP_NAME = { raw: 'raw', centre: 'centred', auto: 'autoscaled' };
 /** What the decomposition sees: X itself, X minus the mean spectrum, or that divided by each column's standard deviation. */
@@ -31,25 +29,5 @@ export function residual(Xp, r, n) {
     const e = Float64Array.from(row);
     for (let k = 0; k < Math.min(n, s.length); k++) { const a = s[k] * u[k][i], vk = v[k]; for (let j = 0; j < M; j++) e[j] -= a * vk[j]; }
     return e;
-  });
-}
-/* ---------------------------------------------------------------------------
-   The technique switch: the same data on the sibling page
-   --------------------------------------------------------------------------- */
-export const TECHNIQUES = [['svd', 'SVD'], ['pca', 'PCA'], ['efa', 'EFA']];
-/** Wire the switch: a click opens the sibling page with the current data in the address. */
-export function techniqueSwitch(current, state) {
-  setSeg($('techSeg'), current);
-  $('techSeg').addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (!b || b.dataset.v === current) return;
-    const data = Object.fromEntries(DATA_KEYS.map(k => [k, state.s[k]]));
-    location.href = `../${b.dataset.v}/index.html?data=${encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(data)))))}`;
-  });
-  // the step after the rank: the same data on the MCR-ALS pages, with the number of components chosen here
-  // (not from PCA: after centring its count is one short of the number of species)
-  $('toMcr')?.addEventListener('click', () => {
-    const data = Object.fromEntries(DATA_KEYS.map(k => [k, state.s[k]])), n = state.s.n;
-    location.href = `../../mcr-als/cases/index.html?data=${encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(data)))))}${current !== 'pca' && Number.isFinite(n) ? `&n=${n}` : ''}`;
   });
 }

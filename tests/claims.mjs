@@ -1,6 +1,6 @@
 /**
- * What the case texts of MCR-ALS · Cases and MES-PSD · Cases and the input
- * texts of MES-PSD · Transformation say, checked against the engines. Every case is run as its page runs it (the model.js
+ * What the case and input texts of every page say, checked against the
+ * engines. Every case is run as its page runs it (the model.js
  * beside the page) and the statements of its text that are numbers in
  * disguise ("at the noise level", "several times", "2/π", "nothing at k = 2")
  * are asserted. A failure names the case: then either the engine changed or
@@ -13,6 +13,12 @@ import { CASES, solve } from '../demos/spectroscopy/mcr-als/cases/model.js';
 import { congruence } from '../demos/spectroscopy/mcr-als/als.js';
 import { CASES as MES_CASES, solve as mesSolve } from '../demos/spectroscopy/mes-psd/cases/model.js';
 import { INPUTS, solve as psd, at } from '../demos/spectroscopy/mes-psd/transformation/model.js';
+import { CASES as STEP_CASES, solve as stepSolve } from '../demos/spectroscopy/mcr-als/solving/model.js';
+import { CASES as CMP_CASES, solve as cmpSolve, spreadOf } from '../demos/spectroscopy/mcr-als/compare/model.js';
+import { CASES as AMB_CASES, solve as ambSolve, mix } from '../demos/spectroscopy/mcr-als/ambiguity/model.js';
+import { CASES as SVD_CASES, solve as svdSolve } from '../demos/spectroscopy/rank/svd/model.js';
+import { CASES as PCA_CASES, solve as pcaSolve } from '../demos/spectroscopy/rank/pca/model.js';
+import { CASES as EFA_CASES, solve as efaSolve } from '../demos/spectroscopy/rank/efa/model.js';
 
 const verbose = process.argv.includes('-v');
 const caseS = id => structuredClone(CASES.find(c => c.id === id).s);
@@ -199,6 +205,185 @@ const deg = x => x * 180 / Math.PI, lagOf = tau => deg(Math.atan(2 * Math.PI * t
   check('ramp', 'each harmonic of the stimulus smaller by its order (|A₁| over 2 |A₂|)', a.harmStim[0].amp / (2 * a.harmStim[1].amp), near(a.harmStim[0].amp / (2 * a.harmStim[1].amp), 1, 0.01));
   check('ramp', 'the triangle has no even harmonics', tri.p.amp, tri.p.amp < 1e-6);
   check('ramp', 'the first-order formula holds for the sawtooth (amplitude, signal over formula)', a.p.amp / a.th.amp, near(a.p.amp / a.th.amp, 1, 0.01) && angle(a.p.phiMax, a.th.phiMax) < 0.5); }
+
+/* ---------------------------------------------------------------------------
+   MCR-ALS · Solving
+   --------------------------------------------------------------------------- */
+/** An input of the Solving page: the run, its end, the lack of fit after every round, and how like the truth the end is. */
+function step(id, change = {}, gseed = 1) {
+  const st = { ...structuredClone(STEP_CASES.find(c => c.id === id).s), ...change }, D = stepSolve(st, 1, gseed), fin = D.tr.at(-1);
+  const like = what => D.of.map((t, i) => (t ? congruence(what === 'c' ? fin.C[i] : fin.S[i], t[what]) : 0));
+  return { st, D, fin, lofs: D.tr.filter(t => t.kind === 'conS').map(t => t.lof), like, likeOf: (key, what) => like(what)[D.of.findIndex(t => t?.sp.key === key)] };
+}
+const least = v => Math.min(...v.flat());
+
+{ const a = step('one');
+  check('one', 'after one round the fit is exact', a.lofs[0], a.lofs[0] < 1e-6);
+  check('one', 'and the profile is the true decay', a.like('c')[0], a.like('c')[0] > 0.9999); }
+
+{ const a = step('two'), first = a.D.tr.find(t => t.kind === 'lsS');
+  check('two', 'the first spectra are partly negative', least(first.S), least(first.S) < 0);
+  check('two', 'bands apart: the run finds the one answer (worst likeness)', Math.min(...a.like('s'), ...a.like('c')), Math.min(...a.like('s'), ...a.like('c')) > 0.999); }
+
+{ const a = step('free');
+  check('free', 'after one round the fit is as good as it can be', a.lofs[0] - a.D.floor, a.lofs[0] < a.D.floor + 1e-6);
+  check('free', 'the spectra have a negative band', least(a.fin.S), least(a.fin.S) < -0.1);
+  check('free', 'the profiles are not the true ones (worst likeness)', Math.min(...a.like('c')), Math.min(...a.like('c')) < 0.9); }
+
+{ const a = step('overlap'), f = a.D.floor;
+  check('overlap', 'a fast drop in the first rounds (round 1 over round 5)', a.lofs[0] / a.lofs[4], a.lofs[0] > 3 * a.lofs[4]);
+  check('overlap', 'then a slow tail: round 5 still well above the SVD level', a.lofs[4] / f, a.lofs[4] > 1.2 * f);
+  check('overlap', 'which the run nearly reaches', a.lofs.at(-1) / f, a.lofs.at(-1) < 1.02 * f); }
+
+{ const a = step('three'), b = a.likeOf('B', 's');
+  check('three (S)', 'the guess from the data is worst for B', b, b === Math.min(...a.like('s')));
+  check('three (S)', 'after 30 rounds a little of A and C is still in it', b, b < 0.99 && b > 0.9); }
+
+{ const a = step('clip'), nnls = step('three');
+  check('clip', 'ends with a worse fit than NNLS (ratio)', a.lofs.at(-1) / nnls.lofs.at(-1), a.lofs.at(-1) > 1.05 * nnls.lofs.at(-1));
+  check('clip', 'its lack of fit can rise from one step to the next', a.D.tr.some((t, i) => i > 1 && t.lof > a.D.tr[i - 1].lof + 1e-9), a.D.tr.some((t, i) => i > 1 && t.lof > a.D.tr[i - 1].lof + 1e-9)); }
+
+{ const a = step('guess'), r = step('guess', { init: 'random' }), v = step('guess', { init: 'svd' });
+  const lof = [a, r, v].map(x => x.lofs.at(-1)), b = [a, r, v].map(x => x.likeOf('B', 's'));
+  check('guess', 'the lack of fit is nearly the same from data, random and SVD (largest over smallest)', Math.max(...lof) / Math.min(...lof), Math.max(...lof) < 1.02 * Math.min(...lof));
+  check('guess', "the spectra are not (range of the likeness of B's spectrum)", Math.max(...b) - Math.min(...b), Math.max(...b) - Math.min(...b) > 0.02); }
+
+{ const a = step('gradient'), f = a.D.floor;
+  check('gradient', 'the run is 300 rounds', a.lofs.length, a.lofs.length === 300);
+  check('gradient', 'after 30 of them it is far from done (over the SVD level)', a.lofs[29] / f, a.lofs[29] > 1.5 * f);
+  check('gradient', 'the same floor is reached', a.lofs.at(-1) / f, a.lofs.at(-1) < 1.02 * f); }
+
+{ const runs = [step('minvol'), step('minvol', { init: 'data' }), step('minvol', { init: 'svd' }), step('minvol', {}, 2)], nnls = step('guess');
+  const lof = runs.map(x => x.lofs.at(-1)), b = runs.map(x => x.likeOf('B', 's'));
+  check('minvol', 'the same place from every guess (range of the lack of fit, in %)', Math.max(...lof) - Math.min(...lof), Math.max(...lof) - Math.min(...lof) < 0.02);
+  check('minvol', "and the same spectrum of B (range of its likeness)", Math.max(...b) - Math.min(...b), Math.max(...b) - Math.min(...b) < 0.01);
+  check('minvol', 'a lack of fit a little above ALS with NNLS (ratio)', lof[0] / nnls.lofs.at(-1), lof[0] > nnls.lofs.at(-1) && lof[0] < 1.25 * nnls.lofs.at(-1));
+  check('minvol', 'it is not the true answer', b[0], b[0] < 0.95); }
+
+/* ---------------------------------------------------------------------------
+   MCR-ALS · Solvers Compared (runs in the order zero, NNLS, gradient, minimum volume)
+   --------------------------------------------------------------------------- */
+const cmp = (id, change = {}) => { const st = { ...structuredClone(CMP_CASES.find(c => c.id === id).s), ...change }, D = cmpSolve(st); return { st, D, r: Object.fromEntries(D.runs.map(x => [x.solver, x])) }; };
+
+{ const { r } = cmp('overlap');
+  check('overlap (C)', 'the two forms of ALS end in almost the same place (ratio of lack of fit)', r.clip.fin.lof / r.nnls.fin.lof, near(r.clip.fin.lof / r.nnls.fin.lof, 1, 0.01));
+  check('overlap (C)', 'projected gradient is still on its way after 100 rounds', r.pg.fin.lof / r.nnls.fin.lof, r.pg.fin.lof > 1.01 * r.nnls.fin.lof && r.pg.lofs[9] > 3 * r.nnls.lofs[9]);
+  check('overlap (C)', 'minimum volume fits a little worse', r.minvol.fin.lof / r.nnls.fin.lof, r.minvol.fin.lof > 1.05 * r.nnls.fin.lof && r.minvol.fin.lof < 1.5 * r.nnls.fin.lof); }
+
+{ const { r } = cmp('three'), long = cmp('three', { rounds: 500 }).r;
+  check('three (C)', 'setting to zero ends with a visibly worse fit than NNLS', r.clip.fin.lof / r.nnls.fin.lof, r.clip.fin.lof > 1.1 * r.nnls.fin.lof);
+  check('three (C)', 'and a poorer worst spectrum', r.clip.worst - r.nnls.worst, r.clip.worst < r.nnls.worst - 0.02);
+  check('three (C)', 'projected gradient, given 500 rounds, ends close to NNLS (ratio of lack of fit)', long.pg.fin.lof / long.nnls.fin.lof, near(long.pg.fin.lof / long.nnls.fin.lof, 1, 0.02)); }
+
+{ const { st, D, r } = cmp('ambiguous'), sp = spreadOf(D, st), mv = sp[3].map(x => x.like);
+  check('ambiguous', 'the two forms of ALS land in one place (difference in worst likeness)', Math.abs(r.clip.worst - r.nnls.worst), Math.abs(r.clip.worst - r.nnls.worst) < 0.01);
+  check('ambiguous', 'projected gradient in another', r.pg.worst - r.nnls.worst, Math.abs(r.pg.worst - r.nnls.worst) > 0.05);
+  check('ambiguous', 'minimum volume in one fixed place from five guesses (range of likeness)', Math.max(...mv) - Math.min(...mv), Math.max(...mv) - Math.min(...mv) < 0.01);
+  check('ambiguous', 'which is not the truth', mv[0], mv[0] < 0.95); }
+
+{ const { D, r } = cmp('stop');
+  check('stop', 'ALS is done after about twenty-five rounds', `${r.clip.rounds}, ${r.nnls.rounds}`, [r.clip.rounds, r.nnls.rounds].every(n => n >= 20 && n <= 30));
+  check('stop', 'projected gradient needs about four times as many', r.pg.rounds / r.nnls.rounds, r.pg.rounds > 3 * r.nnls.rounds && r.pg.rounds < 5.5 * r.nnls.rounds);
+  check('stop', 'and stops a little further from the SVD level', (r.pg.fin.lof - r.nnls.fin.lof) / D.floor, r.pg.fin.lof > r.nnls.fin.lof); }
+
+/* ---------------------------------------------------------------------------
+   MCR-ALS · Ambiguity (a and b run from −0.5 to 0.5)
+   --------------------------------------------------------------------------- */
+const amb = (id, change = {}) => { const st = { ...structuredClone(AMB_CASES.find(c => c.id === id).s), ...change }, D = ambSolve(st); return { st, D, R: mix(D, st) }; };
+const room = r => r.hi - r.lo;
+
+{ const { R } = amb('apart');
+  check('apart', 'the green area is nearly a point (room of a, of b)', `${room(R.bd.a).toFixed(3)}, ${room(R.bd.b).toFixed(3)}`, room(R.bd.a) < 0.001 && room(R.bd.b) < 0.02);
+  check('apart', 'b keeps a little room', room(R.bd.b), room(R.bd.b) > 0.001); }
+
+{ const one = amb('scale', { d: 1 }).R.lof, two = amb('scale').R.lof, five = amb('scale', { d: 5 }).R.lof;
+  check('scale', 'the lack of fit does not move with d', Math.max(one, two, five), Math.max(one, two, five) < 1e-9); }
+
+{ const { R } = amb('free');
+  check('free (A)', 'the same fit, with a profile and a spectrum below zero', R.lof, R.lof < 1e-9 && R.neg.cA > 0.1 && R.neg.sA > 0.1);
+  check('free (A)', 'nothing limits a or b', room(R.bd.a) + room(R.bd.b), near(room(R.bd.a), 1, 1e-9) && near(room(R.bd.b), 1, 1e-9)); }
+
+{ const { R } = amb('inside');
+  check('inside', 'a is free upwards', R.bd.a.hi, R.bd.a.hi > 0.4 && Math.abs(R.bd.a.lo) < 0.001);
+  check('inside', 'b stays near zero', room(R.bd.b), room(R.bd.b) < 0.02); }
+
+{ const { st, D, R } = amb('incomplete'), left = D.truth.cA.at(-1) / D.truth.cA[0];
+  check('incomplete', 'at the end more than half of A is left', left, left > 0.5);
+  check('incomplete', 'b is free downwards, a is not free', R.bd.b.lo, R.bd.b.lo < -0.4 && Math.abs(R.bd.b.hi) < 0.001 && room(R.bd.a) < 0.001); }
+
+{ const { R } = amb('both'), far = amb('both', { a: 0.4, b: -0.4 }).R;
+  check('both', 'a and b are both free', `${room(R.bd.a).toFixed(2)}, ${room(R.bd.b).toFixed(2)}`, room(R.bd.a) > 0.4 && room(R.bd.b) > 0.4);
+  check('both', 'a point far inside fits equally and breaks no constraint', far.lof - R.lof, near(far.lof, R.lof, 1e-9) && far.inA && far.inB && Math.max(...Object.values(far.neg)) < 1e-9); }
+
+{ const { R } = amb('overlap'), exact = amb('overlap', { tol: 0 }).R, more = amb('overlap', { tol: 0.03 }).R, area = r => room(r.bd.a) * room(r.bd.b);
+  check('overlap (A)', 'tolerance zero: nearly unique (room of a, of b)', `${room(exact.bd.a).toFixed(3)}, ${room(exact.bd.b).toFixed(3)}`, room(exact.bd.a) < 0.02 && room(exact.bd.b) < 0.02);
+  check('overlap (A)', '1 % forgiven: the area opens', area(R) / Math.max(area(exact), 1e-12), area(R) > 10 * area(exact));
+  check('overlap (A)', 'the more is forgiven, the more answers', area(more) / area(R), area(more) > area(R)); }
+
+{ const { R } = amb('xas');
+  check('xas (A)', 'b is pinned', room(R.bd.b), room(R.bd.b) < 0.03);
+  check('xas (A)', 'a is free', room(R.bd.a), room(R.bd.a) > 0.4); }
+
+/* ---------------------------------------------------------------------------
+   Rank · SVD, PCA, EFA. "Above the noise": a singular value above the level the pages draw, σ_noise (√q + √m).
+   --------------------------------------------------------------------------- */
+const from = (CASES, solveIt) => (id, change = {}, sp = {}) => {
+  const st = { ...structuredClone(CASES.find(c => c.id === id).s), ...change };
+  for (const [key, o] of Object.entries(sp)) Object.assign(st.species.find(x => x.key === key), o);
+  return { st, ...solveIt(st) };
+};
+const sv = from(SVD_CASES, svdSolve), pc = from(PCA_CASES, pcaSolve), ef = from(EFA_CASES, efaSolve);
+const above = (s, level) => s.filter(x => x > level).length;
+
+{ const a = sv('one'); check('one (SVD)', 'the second singular value is rounding, the fit at n = 1 exact', a.r.s[1] / a.r.s[0], a.r.s[1] < 1e-6 * a.r.s[0] && a.lof[0] < 1e-4); }
+{ const a = sv('two'); check('two (SVD)', 'two singular values, then rounding', a.r.s[2] / a.r.s[0], a.r.s[1] > 0.1 * a.r.s[0] && a.r.s[2] < 1e-6 * a.r.s[0]); }
+{ const a = sv('three'); check('three (SVD)', 'three components above the noise, the fourth in it', above(a.r.s, a.level), above(a.r.s, a.level) === 3); }
+{ const a = sv('weak'), top = Math.max(...a.B.prof.B);
+  check('weak', 'B reaches at most about 16 %', top, top > 0.13 && top < 0.19);
+  check('weak', 'its singular value sits just above the flat tail (σ₃ over σ₄)', a.r.s[2] / a.r.s[3], a.r.s[2] > a.level && a.r.s[2] < 2.5 * a.r.s[3]);
+  check('weak', 'the lack of fit hardly changes from n = 2 to 3', a.lof[2] / a.lof[1], a.lof[2] > 0.9 * a.lof[1]); }
+{ const a = sv('ftest'), calm = sv('ftest', { noise: 0.004 });
+  check('ftest', 'component 3 at about 11 %', a.sl[2], a.sl[2] > 10 && a.sl[2] < 12.5);
+  check('ftest', 'so the test says 2', a.n5, a.n5 === 2 && a.n10 === 2);
+  check('ftest', 'less noise moves it below 5 %', calm.sl[2], calm.sl[2] < 5); }
+{ const a = sv('opals');
+  check('opals', 'the third congruence is still close to 1: OPALS counts 3', a.cong[2], a.cong[2] > 0.9 && a.nOp === 3);
+  check('opals', 'where the F-test counted 2', a.n5, a.n5 === 2); }
+{ const a = sv('overlap'), apart = sv('overlap', {}, { C: { c: 1350 } });
+  check('overlap (SVD)', 'σ₃ comes down towards the noise (over the level)', a.r.s[2] / a.level, a.r.s[2] > a.level && a.r.s[2] < 3 * a.level);
+  check('overlap (SVD)', 'C at 1350 cm⁻¹: σ₃ climbs out of it (over the level)', apart.r.s[2] / apart.level, apart.r.s[2] > 2 * a.r.s[2] && apart.r.s[2] > 4 * apart.level); }
+{ const a = sv('coevolve'); check('coevolve (SVD)', 'four species, three components', above(a.r.s, a.level), a.st.species.filter(x => x.on).length === 4 && above(a.r.s, a.level) === 3); }
+{ const a = sv('parallel'); check('parallel (SVD)', 'three species, rank 2', above(a.r.s, a.level), a.st.species.filter(x => x.on).length === 3 && above(a.r.s, a.level) === 2); }
+{ const a = sv('shift'), still = sv('shift', {}, { C: { shift: 0 } });
+  check('shift (SVD)', 'four components above the noise for three species', above(a.r.s, a.level), above(a.r.s, a.level) === 4);
+  check('shift (SVD)', 'without the shift the fourth sinks into it', above(still.r.s, still.level), above(still.r.s, still.level) === 3); }
+{ const a = sv('drift');
+  check('drift (SVD)', 'four components above the noise: the fourth is the baseline', above(a.r.s, a.level), above(a.r.s, a.level) === 4);
+  check('drift (SVD)', 'keep 4 and the tilt is gone from the residual (lack of fit, n = 4 over n = 3)', a.lof[3] / a.lof[2], a.lof[3] < 0.9 * a.lof[2] && a.lof[3] < a.noiseLof); }
+{ const a = sv('xas'); check('xas (SVD)', 'the first component is large, three stand above the noise', a.r.s[0] / a.r.s[1], a.r.s[0] > 5 * a.r.s[1] && above(a.r.s, a.level) === 3); }
+
+{ const a = pc('cloud'); check('cloud', 'centred, the data vary along one line (share of p₁ in %)', a.ways.centre.share[0], a.ways.centre.share[0] > 99); }
+{ const a = pc('closure');
+  check('closure (PCA)', 'three components above the noise raw, two centred', `${above(a.ways.raw.r.s, a.level)}, ${above(a.ways.centre.r.s, a.level)}`, above(a.ways.raw.r.s, a.level) === 3 && above(a.ways.centre.r.s, a.level) === 2); }
+{ const a = pc('auto'), tail = w => a.ways[w].r.s[3] / a.ways[w].r.s[2];
+  check('auto', 'autoscaled, the flat tail rises to the level of the third component (σ₄ over σ₃)', tail('auto'), tail('auto') > 0.9);
+  check('auto', 'raw and centred keep the noise far below the signal (σ₄ over σ₃, raw)', tail('raw'), tail('raw') < 0.1 && a.ways.centre.r.s[2] < 0.1 * a.ways.centre.r.s[1]); }
+{ const a = pc('xas');
+  check('xas (PCA)', 'raw, the common step carries nearly all of the sum of squares (%)', a.ways.raw.share[0], a.ways.raw.share[0] > 95);
+  check('xas (PCA)', 'centred rank 2, raw rank 3', `${above(a.ways.centre.r.s, a.level)}, ${above(a.ways.raw.r.s, a.level)}`, above(a.ways.centre.r.s, a.level) === 2 && above(a.ways.raw.r.s, a.level) === 3); }
+
+const win = a => a.present.map(p => [p.indexOf(true), p.lastIndexOf(true)]);
+{ const a = ef('three'), w = win(a), q = a.st.q;
+  check('three (EFA)', 'three species found, A and B there from the first spectra, C later', w.map(x => x[0]).join(', '), a.n === 3 && w[0][0] <= 1 && w[1][0] <= 1 && w[2][0] >= 5);
+  check('three (EFA)', 'backward, the first to appear is the first to go', w.map(x => x[1]).join(', '), w[0][1] < w[1][1] && w[1][1] < w[2][1] && w[2][1] === q - 1); }
+{ const a = ef('clean'), w = win(a), q = a.st.q; check('clean', 'without noise every window spans the whole run (shortest, in spectra)', Math.min(...w.map(x => x[1] - x[0] + 1)), w.every(x => x[1] - x[0] + 1 >= q - 3)); }
+{ const a = ef('noisy'), w = win(a), calm = win(ef('three'));
+  check('noisy', "three times the noise: A's window closes earlier, C's opens later", `${w[0][1]} < ${calm[0][1]}, ${w[2][0]} > ${calm[2][0]}`, w[0][1] < calm[0][1] && w[2][0] > calm[2][0]); }
+{ const a = ef('slow'), w = win(a);
+  check('slow', "A's window closes early, C's opens late, B's overlaps both", w.map(x => x.join('–')).join(', '), w[0][1] < 20 && w[2][0] >= 5 && w[1][0] < w[0][1] && w[1][1] > w[2][0]); }
+{ const a = ef('help'); check('help', 'the last part of the run has local rank 1: C alone', a.nw.at(-1), a.nw.at(-1) === 1 && Math.max(...a.nw.filter(x => x != null)) >= 2); }
+{ const a = ef('coevolve'); check('coevolve (EFA)', 'four species, EFA finds three', a.n, a.st.species.filter(x => x.on).length === 4 && a.n === 3 && a.nf.at(-1) === 3); }
+{ const a = ef('xas'); check('xas (EFA)', 'the lines of the three edges still rise and fall: three found', a.n, a.n === 3 && a.nf.at(-1) === 3 && a.nb[0] === 3); }
 
 assert.equal(failed, 0, `${failed} statement(s) of the case texts no longer hold`);
 console.log('claims: all case texts hold');
