@@ -48,10 +48,10 @@
 
   <div class="side-open">
     <section class="sgroup" data-g="model">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="How much of the model is on: each step adds one term to the one before. Click to fold"><span class="sg-name">model</span><span class="sg-sum"></span></button></div>
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Which terms of the model are on. Click to fold"><span class="sg-name">model</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
-        <div class="ctl"><span>model up to</span>
-          <span class="seg ladder" id="levelSeg"><button type="button" data-v="0" title="no residual term: Z = 1">0 · ideal gas</button><button type="button" data-v="1" title="repulsion: hard spheres of diameter d(T)">1 · hard spheres</button><button type="button" data-v="2" title="the spheres bonded into chains of m segments">2 · + chain</button><button type="button" data-v="3" title="attraction between segments: PC-SAFT itself">3 · + dispersion</button><button type="button" data-v="4" title="hydrogen bonds between a donor and an acceptor site">4 · + association</button><button type="button" data-v="5" title="the quadrupole moment: PCP-SAFT">5 · + quadrupole</button></span></div>
+        <div class="ctl"><span class="term-head">terms of the Helmholtz energy <button type="button" class="term-i" id="modelInfo" aria-label="about the terms">i</button></span>
+          <div class="term-list" id="termList"></div></div>
       </div>
     </section>
 

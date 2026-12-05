@@ -9,12 +9,13 @@ import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { callout, frac, sum } from '../../../../assets/formulas.js';
 import { legend } from '../../../../assets/plot.js';
-import { valueControls, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp } from '../../../../assets/workbench.js';
-import { TERMS, TERM_NAME, LEVEL_NAME, molL, bar } from '../fluid.js';
+import { valueControls, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp, tooltip, dragRuler } from '../../../../assets/workbench.js';
+import { TERMS, TERM_NAME, NEEDS, switchTerm, modelName, molL, bar } from '../fluid.js';
 import { SOURCES } from '../parameters.js';
 import { drawMolecule, drawPotential, drawTerms, drawEnvelope, drawIsotherm, TERM_COLOR, TOTAL, NOW } from '../draw.js';
 import { helmholtz } from '../pcsaft.js';
 import { CASES, solve } from './model.js';
+import { READING } from '../equations.js';
 
 initShell({ page: 'demo', views: true });
 layout();
@@ -63,13 +64,32 @@ const EQUATIONS = [
     text: 'Pressure is the slope of the Helmholtz energy over density [@gs2001, Eqs. A.22 and A.23, p. 1257]. Vapour and liquid coexist where both have the same pressure and the same fugacity [@gs2001, Eqs. A.32 and A.33, p. 1258]. The critical point is where the isotherm\'s loop has shrunk to a point of zero slope.',
     symbols: [['<i>Z</i>', 'compressibility factor'], ['<i>φ</i>', 'fugacity coefficient']],
   }),
+  READING(4),
 ];
 
 const GENERAL = `<h2>What This Page Shows</h2>
   <p>PC-SAFT describes a molecule as a chain of spheres and adds up what those spheres do to each other: they cannot overlap, they are bonded, they attract, and some form hydrogen bonds or carry a quadrupole. Each of these is one term of the Helmholtz energy [@gs2001], and every property follows from their sum. This page adds the terms one at a time.</p>
   <p>Panel 1 is the molecule as the model sees it. Panel 2 is the potential between two segments and the diameter the hard-sphere term uses. Panel 3 draws every term over density, the newest one thick. Panel 4 is what the model then predicts: the phase envelope, or one isotherm, with the step before as a dashed line.</p>
   <h2>Using the Plots</h2>
-  <p>Pick how much of the model is on, change the molecule and the temperature on the left. A case only sets values; hover it for what it shows. The Pure Substances page uses the same model with published parameters.</p>`;
+  <p>Switch the terms on and off, change the molecule and the temperature on the left; a term takes what it needs along, and the i beside it says what it does. Drag the green line of the envelope to change the temperature. A case only sets values; hover it for what it shows. The Pure Substances page uses the same model with published parameters.</p>`;
+
+/** What each term does, for its "i": the parameters it uses and what it needs. */
+const TERM_INFO = {
+  hs: ['Hard Spheres', 'Repulsion. Each segment is a hard sphere of diameter <i>d</i>(<i>T</i>), and spheres cannot overlap: the pressure climbs steeply as they fill space. On its own the <i>m</i> segments are free spheres.', 'uses <i>m</i>, <i>σ</i>, and <i>ε</i>/<i>k</i> through <i>d</i>(<i>T</i>)'],
+  chain: ['Chain', 'The <i>m</i> segments bonded into one molecule. A chain has fewer free particles than loose spheres, so the pressure is lower.', 'uses <i>m</i> and <i>d</i>(<i>T</i>)'],
+  disp: ['Dispersion', 'Attraction between segments, a well of depth <i>ε</i>, as a perturbation around the hard chain. The term that makes a liquid.', 'uses <i>m</i>, <i>σ</i>, <i>ε</i>/<i>k</i>'],
+  assoc: ['Association', 'Hydrogen bonds between a donor and an acceptor site on each molecule (2B). A bond forms only where two sites meet, so its share depends on density and temperature.', 'uses <i>κ</i><sup>AB</sup>, <i>ε</i><sup>AB</sup>/<i>k</i>'],
+  quad: ['Quadrupole', 'The electrostatic attraction between molecules with a quadrupole moment, such as CO₂ and N₂. <i>Q</i> is measured, not fitted.', 'uses |<i>Q</i>|'],
+};
+const NEEDED_BY = Object.fromEntries(TERMS.map(t => [t, TERMS.filter(u => NEEDS[u].includes(t))]));
+const names = ts => ts.map(t => TERM_NAME[t]).join(', ');
+function termTip(t) {
+  const [title, what, uses] = TERM_INFO[t];
+  const needs = NEEDS[t].length ? `Needs ${names(NEEDS[t])}: switched on with it.` : 'Needs nothing below it.';
+  const by = NEEDED_BY[t].length ? ` Switched off, it takes ${names(NEEDED_BY[t])} with it.` : '';
+  return `<div class="tip-title">${title}</div><p>${what}</p><p class="tip-hint">${uses}. ${needs}${by}</p>`;
+}
+const MODEL_TIP = `<div class="tip-title">The Model, Term by Term</div><p>The residual Helmholtz energy is a sum of terms, one for each thing the segments do. With all off, the fluid is an ideal gas. Each term builds on the ones above it: hard spheres, then the chain, then dispersion (PC-SAFT itself), and on top of that hydrogen bonds or a quadrupole.</p><p class="tip-hint">Panel 3 draws every term that is on; panel 4 dashes the model without the newest one.</p>`;
 
 /* ---------------------------------------------------------------------------
    Engine
@@ -78,7 +98,6 @@ const state = { idx: 0, s: null };
 const cache = new Map();
 let S = null;
 function compute() { S = solve(state.s, cache); }
-const newestTerm = () => TERMS[state.s.level - 1];
 
 /* ---------------------------------------------------------------------------
    Drawing
@@ -89,9 +108,9 @@ const termLegend = (terms, what) => [
   S.sat && ['coexisting at <i>T</i>', NOW, 'dashed'],
 ];
 function drawPanels() {
-  const st = state.s, sc = SC(), lvl = st.level;
+  const st = state.s, sc = SC(), T = S.terms;
   drawMolecule($('cMol'), S.sub, S.terms, sc);
-  $('subMol').innerHTML = `${LEVEL_NAME[lvl]}: ${lvl === 0 ? 'points, no size, no forces' : lvl === 1 ? '<i>m</i> spheres, not bonded' : 'one chain of <i>m</i> segments'}.`;
+  $('subMol').innerHTML = `${modelName(T)}: ${!T.hs ? 'points, no size, no forces' : !T.chain ? '<i>m</i> spheres, not bonded' : 'one chain of <i>m</i> segments'}.`;
   legend($('legMol'), [
     ['segment', C['ink-500'], 'dot'],
     S.terms.disp && ['dispersion', TERM_COLOR.disp, 'dashed'],
@@ -100,32 +119,35 @@ function drawPanels() {
   ]);
 
   drawPotential($('cPot'), S.sub, st.T, S.terms, sc);
-  $('subPot').innerHTML = `Two segments at distance <i>r</i>, at ${st.T.toFixed(0)} K.`;
+  $('subPot').innerHTML = `Two segments at distance <i>r</i>, at ${st.T.toFixed(0)} K: grey where the segment is, blue where it attracts. The hard-sphere term uses the diameter <i>d</i>(<i>T</i>).`;
   legend($('legPot'), [['<i>u</i>(<i>r</i>)', TOTAL, ''], S.terms.disp && ['well', TERM_COLOR.disp, ''], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
 
   const marks = S.sat ? [S.sat.etaV, S.sat.etaL] : [];
-  drawTerms($('cTerms'), S.con, S.terms, st.view3, newestTerm(), marks, sc);
+  drawTerms($('cTerms'), S.con, S.terms, st.view3, S.newest, marks, sc);
   $('subTerms').innerHTML = `${st.view3 === 'Z' ? 'Each term\'s share of <i>Z</i>' : 'Each term of <i>ã</i>'} over density at ${st.T.toFixed(0)} K.`;
   legend($('legTerms'), termLegend(S.terms, st.view3));
 
+  const before = S.newest === 'hs' ? 'ideal gas' : `without ${TERM_NAME[S.newest]}`;
+  P4 = null;
   if (st.view4 === 'isotherm') {
     const ps = S.iso.p.map(bar), top = S.env ? 2.5 * bar(S.env.crit.p) : Math.max(...ps.filter((_, i) => S.iso.rho[i] > 0)) * 0.3;
     const lo = S.sat ? Math.max(Math.min(...ps), -1.5 * top) : 0;
-    drawIsotherm($('cPhase'), S.iso, S.ghostIso, [Math.min(lo, 0), top], sc);
-    $('subPhase').innerHTML = `Pressure over density at ${st.T.toFixed(0)} K${S.sat ? '; dashed inside the envelope' : ''}.`;
-    legend($('legPhase'), [['this step', TOTAL, ''], S.ghostIso && ['step before', C['ink-300'], 'dashed'], S.sat && ['coexistence', NOW, '']]);
+    drawIsotherm($('cPhase'), S.iso, S.ghostIso, [Math.min(lo, 0), top], sc, !S.env ? 'gas at every density' : st.T > S.env.crit.T ? 'above the critical point: one phase' : '');
+    $('subPhase').innerHTML = `The isotherm: pressure over density at one temperature, ${st.T.toFixed(0)} K. Below <i>T</i><sub>c</sub> it has a loop; the real fluid instead splits into vapour and liquid at the vapour pressure (green), and the loop inside is dashed.`;
+    legend($('legPhase'), [['model', TOTAL, ''], S.ghostIso && [before, C['ink-300'], 'dashed'], S.sat && ['coexistence', NOW, '']]);
   } else {
-    const Ts = [S.env, S.ghost].filter(Boolean).map(e => e.crit.T), top = Math.max(st.T, ...Ts, 100) * 1.12;
-    drawEnvelope($('cPhase'), S.env, S.ghost, st.T, S.sat, [Math.min(st.T, ...[S.env, S.ghost].filter(Boolean).map(e => e.pts[0].T)) * 0.9, top], sc);
-    $('subPhase').innerHTML = S.env ? 'Where vapour and liquid coexist, and the critical point.' : 'No liquid: nothing holds the molecules together.';
-    legend($('legPhase'), [S.env && ['this step', TOTAL, ''], S.ghost && ['step before', C['ink-300'], 'dashed'], ['<i>T</i>', NOW, 'dashed']]);
+    const Ts = [S.env, S.ghost].filter(Boolean).map(e => e.crit.T), top = Math.max(st.T, ...Ts, 100) * 1.18;
+    const Tr = [Math.min(st.T, ...[S.env, S.ghost].filter(Boolean).map(e => e.pts[0].T)) * 0.9, top];
+    P4 = drawEnvelope($('cPhase'), S.env, S.ghost, st.T, S.sat, Tr, sc);
+    $('subPhase').innerHTML = S.env ? 'The phase envelope: the densities of vapour and liquid that coexist at each temperature, up to the critical point (dot). Drag the green line to change <i>T</i>.' : 'No liquid: nothing holds the molecules together. Drag the green line to change <i>T</i>.';
+    legend($('legPhase'), [S.env && ['model', TOTAL, ''], S.ghost && [before, C['ink-300'], 'dashed'], ['<i>T</i>', NOW, 'dashed']]);
   }
 }
 
 const f = (v, d) => (v == null || !Number.isFinite(v) ? '–' : v.toFixed(d));
 function drawTable() {
   const st = state.s, E = S.env, s = S.sat, terms = S.terms;
-  let rows = `<tr><th colspan="2">model: ${LEVEL_NAME[st.level]}</th></tr>`;
+  let rows = `<tr><th colspan="2">model: ${modelName(terms)}</th></tr>`;
   rows += `<tr><td><i>T</i><sub>c</sub> / K</td><td>${f(E?.crit.T, 1)}</td></tr>`;
   rows += `<tr><td><i>p</i><sub>c</sub> / bar</td><td>${f(E && bar(E.crit.p), 1)}</td></tr>`;
   rows += `<tr><td><i>ρ</i><sub>c</sub> / mol L⁻¹</td><td>${f(E && molL(E.crit.rho), 2)}</td></tr>`;
@@ -163,18 +185,32 @@ const BIND = {
 const controls = valueControls({
   bindOf: key => {
     const b = BIND[key];
-    const off = () => (key === 'kappa' || key === 'epsAB' ? state.s.level < 4 : key === 'Q' ? state.s.level < 5 : key === 'eps' ? state.s.level < 3 : key === 'm' || key === 'sigma' ? state.s.level < 1 : false);
+    const st = () => state.s, off = () => (key === 'kappa' || key === 'epsAB' ? !st().assoc : key === 'Q' ? !st().quad : key === 'T' ? false : !st().hs);
     return { ...b, get: () => state.s[key], set: v => { state.s[key] = clamp(v, b.min, b.max); }, caseV: () => caseS()[key], off, redraw: 'update' };
   },
   update, draw,
-  after: () => { if (!state.s) return; setSeg($('levelSeg'), state.s.level); setSeg($('view3'), state.s.view3); setSeg($('view4'), state.s.view4); },
+  after: () => { if (!state.s) return; markTerms(); setSeg($('view3'), state.s.view3); setSeg($('view4'), state.s.view4); },
 });
 const sums = foldingGroups(() => ({
-  model: LEVEL_NAME[state.s.level],
+  model: modelName(S.terms),
   molecule: `<i>m</i> ${state.s.m.toFixed(2)} · <i>σ</i> ${state.s.sigma.toFixed(2)} Å · <i>ε</i>/<i>k</i> ${state.s.eps.toFixed(0)} K`,
   state: `${state.s.T.toFixed(0)} K`,
 }));
-segClick('levelSeg', v => { state.s.level = +v; update(); });
+
+/* the terms: one switch each, with its colour and an "i" */
+$('termList').innerHTML = TERMS.map(t => `<label class="term-row" data-t="${t}"><span class="switch"><input type="checkbox" data-t="${t}"><span></span></span><span class="term-sw" style="--c: ${TERM_COLOR[t]}"></span><span class="term-name">${TERM_NAME[t]}</span><button type="button" class="term-i" data-tip="${t}" aria-label="about ${TERM_NAME[t]}">i</button></label>`).join('');
+function markTerms() {
+  for (const row of $('termList').children) { const on = !!state.s[row.dataset.t]; row.classList.toggle('on', on); row.querySelector('input').checked = on; }
+}
+$('termList').addEventListener('change', e => { const t = e.target.dataset.t; if (t) { switchTerm(state.s, t, e.target.checked); update(); } });
+$('termList').addEventListener('click', e => { if (e.target.closest('.term-i')) e.preventDefault(); });   // the "i" informs, it does not switch
+const tipOn = (el, html) => {
+  el.addEventListener('mouseenter', e => tooltip.show(html(), e.clientX, e.clientY));
+  el.addEventListener('mousemove', e => tooltip.show(html(), e.clientX, e.clientY));
+  el.addEventListener('mouseleave', () => tooltip.hide());
+};
+for (const b of $('termList').querySelectorAll('.term-i')) tipOn(b, () => termTip(b.dataset.tip));
+tipOn($('modelInfo'), () => MODEL_TIP);
 segClick('view3', v => { state.s.view3 = v; draw(); });
 segClick('view4', v => { state.s.view4 = v; draw(); });
 
@@ -186,13 +222,23 @@ function renderRail() {
     rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }),
       `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }), rail.rule,
-    rail.fly('level', rail.btn('levelFly', String(state.s.level), 'Model up to', { text: true }),
-      `<div class="fly-title">Model up to</div>${LEVEL_NAME.map((n, i) => rail.item('level', i, n, i === state.s.level)).join('')}`),
+    rail.fly('term', rail.btn('termFly', String(TERMS.filter(t => state.s[t]).length), 'Terms on', { text: true }),
+      `<div class="fly-title">Terms</div>${TERMS.map(t => rail.item('term', t, `${state.s[t] ? '✓' : '·'} ${TERM_NAME[t]}`, state.s[t])).join('')}`),
   ].join('');
 }
-function onRail(r, b) { if (r === 'level') { state.s.level = +b.dataset.v; update(); } }
+function onRail(r, b) { if (r === 'term') { const t = b.dataset.v; switchTerm(state.s, t, !state.s[t]); update(); } }
 
 function apply() { compute(); free(); }
+
+/* panel 4, envelope: drag the green line to change T */
+let P4 = null;
+dragRuler($('cPhase'), {
+  axis: 'y', plotOf: () => P4, rulerXs: () => (P4 ? [P4.Y(state.s.T)] : []),
+  onDrag: y => {
+    const { inner } = P4, frac = (inner.b - clamp(y, inner.t, inner.b)) / (inner.b - inner.t), [lo, hi] = P4.yRange;
+    const b = BIND.T; state.s.T = clamp(Math.round(lo + frac * (hi - lo)), b.min, b.max); update();
+  },
+});
 const page = casePage({
   state, cases: CASES, displayOnly: DISPLAY_ONLY, apply, draw, renderRail, onRail,
   general: GENERAL, equations: EQUATIONS, sources: SOURCES,

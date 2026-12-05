@@ -5,11 +5,34 @@
  */
 import { helmholtz, compressibility, pressure, saturation, critical, densityAt, N_A } from './pcsaft.js';
 
-/** The model built up one term at a time; level n has the first n terms on. */
+/**
+ * The terms of the model, in the order they build on each other. Each is on or off; a term needs the ones in
+ * NEEDS (the chain bonds hard spheres, dispersion is a perturbation around the hard chain, association and the
+ * quadrupole are added to PC-SAFT with dispersion), so switching one on switches those on, and switching one
+ * off switches off what needs it.
+ */
 export const TERMS = ['hs', 'chain', 'disp', 'assoc', 'quad'];
 export const TERM_NAME = { hs: 'hard sphere', chain: 'chain', disp: 'dispersion', assoc: 'association', quad: 'quadrupole' };
-export const LEVEL_NAME = ['ideal gas', 'hard spheres', '+ chain', '+ dispersion', '+ association', '+ quadrupole'];
-export const termsOf = level => Object.fromEntries(TERMS.map((t, i) => [t, i < level]));
+export const NEEDS = { hs: [], chain: ['hs'], disp: ['hs', 'chain'], assoc: ['hs', 'chain', 'disp'], quad: ['hs', 'chain', 'disp'] };
+/** The first n terms on: used where all of the model is wanted (termsOf(5)). */
+export const termsOf = n => Object.fromEntries(TERMS.map((t, i) => [t, i < n]));
+/** The terms of a page's settings, which hold one switch per term. */
+export const termsFrom = st => Object.fromEntries(TERMS.map(t => [t, !!st[t]]));
+/** Switch term t in the settings st, and with it what it needs (on) or what needs it (off). */
+export function switchTerm(st, t, on) {
+  st[t] = on;
+  if (on) for (const n of NEEDS[t]) st[n] = true;
+  else for (const u of TERMS) if (NEEDS[u].includes(t)) st[u] = false;
+}
+/** The last term that is on, in the order of TERMS; null for the ideal gas. */
+export const newestOf = terms => [...TERMS].reverse().find(t => terms[t]) ?? null;
+/** A short name for a set of terms. */
+export function modelName(terms) {
+  if (!terms.hs) return 'ideal gas';
+  if (!terms.chain) return 'hard spheres';
+  if (!terms.disp) return 'hard chains';
+  return ['PC-SAFT', terms.assoc && 'association', terms.quad && 'quadrupole'].filter(Boolean).join(' + ');
+}
 
 /** Plot units: density in mol/L from Å⁻³, pressure in bar from Pa. */
 export const molL = rho => rho * 1e30 / N_A / 1000;

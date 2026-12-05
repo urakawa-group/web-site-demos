@@ -5,7 +5,8 @@
  * case text states.
  */
 import { C, CHART } from '../../../assets/tokens.js';
-import { plot, ticks, rgba } from '../../../assets/plot.js';
+import { plot, ticks, rgba, richText } from '../../../assets/plot.js';
+import { grip } from '../../../assets/workbench.js';
 import { TERMS, molL, bar } from './fluid.js';
 import { diameter } from './pcsaft.js';
 
@@ -13,7 +14,7 @@ import { diameter } from './pcsaft.js';
 export const TERM_COLOR = { hs: C['data-static'], chain: C['data-b'], disp: C['data-e'], assoc: C['data-a'], quad: C['data-c'] };
 export const TOTAL = C['ink-900'];
 export const NOW = C['data-highlight'];   // the state at the chosen temperature
-const SEG_FILL = rgba(C['ink-300'], 0.45), SEG_EDGE = C['ink-700'];
+const SEG_FILL = rgba(C['ink-300'], 0.45), BACK_SEG = rgba(C['ink-300'], 0.28), SEG_EDGE = C['ink-700'];
 const fmt = (v, d = 2) => (+v).toFixed(d);
 
 /**
@@ -80,8 +81,18 @@ export function drawPotential(cv, sub, T, terms, sc) {
   const s = sub.sigma, e = sub.eps, d = diameter(sub, T);
   const x = [0.5 * s, 2 * s], y = [-1.6 * e, 4 * e];
   const p = plot(cv, { x, y, xlabel: '*r* / Å', ylabel: '*u*(*r*)/*k* / K', xticks: ticks(x[0], x[1], 5, v => v.toFixed(1)), yticks: ticks(y[0], y[1], 5, v => v.toFixed(0)), scale: sc });
+  const wall = 0.88 * s, { ctx, X, Y, inner } = p;
+  // the background as in panel 1: grey where a segment is, sky blue where its dispersion reaches
+  p.shadeX(x[0], wall, BACK_SEG);
+  p.shadeX(wall, s, rgba(C['ink-300'], 0.12));
+  if (terms.disp) {
+    const g = ctx.createLinearGradient(X(s), 0, X(1.6 * s), 0);
+    g.addColorStop(0, rgba(TERM_COLOR.disp, 0.22)); g.addColorStop(0.55, rgba(TERM_COLOR.disp, 0.22)); g.addColorStop(1, rgba(TERM_COLOR.disp, 0));
+    ctx.fillStyle = g; ctx.fillRect(X(s), inner.t, X(1.6 * s) - X(s), inner.b - inner.t);
+  }
+  p.text('segment', (x[0] + wall) / 2, 1.5 * e, C['ink-700'], 'center', undefined, false);
+  if (terms.disp) p.text('attraction', 1.3 * s, -0.5 * e, TERM_COLOR.disp, 'center', undefined, false);
   p.hline(0);
-  const wall = 0.88 * s;
   // the hard core and the soft step of eq 1
   p.line([wall, wall, s, s], [y[1], 3 * e, 3 * e, terms.disp ? -e : 0], TOTAL, CHART.lineData);
   if (terms.disp) {
@@ -129,12 +140,37 @@ export function drawEnvelope(cv, env, ghost, T, sat, Tr, sc) {
   if (env) curve(env, TOTAL, []);
   p.line(x, [T, T], NOW, 1.2, [4, 3]);
   if (sat) { p.dot(molL(sat.rhoV), T, NOW); p.dot(molL(sat.rhoL), T, NOW); }
+  phaseLabels(p, env, x, y, T);
   p.axes();
+  grip(p, p.Y(T), NOW, 'y');
+  p.yRange = y;   // for dragging T
   return p;
 }
 
+/**
+ * Names the regions of a temperature-density plot: vapour left of the envelope, liquid right of it, both inside,
+ * supercritical above the critical point. A label is set only where it fits between the curve and the frame.
+ */
+function phaseLabels(p, env, x, y, T) {
+  const { ctx, X, Y, inner } = p, col = C['ink-500'], wid = s => richText(ctx, s, 0, 0, p.font('annotation'), 'left', false) + 8;
+  const clear = t => Math.abs(Y(t) - Y(T)) > 18;   // keep labels off the line of T
+  if (!env) { p.text('gas at every temperature', (x[0] + x[1]) / 2, [0.75, 0.3].map(f => y[0] + f * (y[1] - y[0])).find(clear), col); return; }
+  const c = env.crit, pts = env.pts.filter(q => q.T < c.T - 0.03 * (c.T - y[0]) && q.T > y[0] && clear(q.T));
+  const mid = [0.68, 0.45, 0.85].map(f => y[0] + f * (c.T - y[0])).find(t => clear(t) && Y(t) < inner.b - 10);
+  if (mid != null) p.text('vapour + liquid', molL(c.rho), mid, col);
+  const free = pts.filter(q => mid == null || Math.abs(Y(q.T) - Y(mid)) > 20);
+  // vapour lives in a thin strip left of its branch: where there is room, in it, otherwise pointed at from the right
+  const v = [...free].reverse().find(q => X(molL(q.rhoV)) - inner.l > wid('vapour'));
+  if (v) p.text('vapour', molL(v.rhoV) / 2, v.T, col);
+  else if (free.length) { const q = free[Math.floor(free.length * 0.2)]; p.text('← vapour', molL(q.rhoV) + 0.015 * (x[1] - x[0]), q.T, col, 'left', undefined, false); }
+  const l = free.find(q => inner.r - X(molL(q.rhoL)) > wid('liquid') + 6 && q.T < c.T - 0.05 * (c.T - y[0]));
+  if (l) p.text('liquid', (molL(l.rhoL) + x[1]) / 2, l.T, col);
+  const sc = (c.T + y[1]) / 2;
+  if (Y(c.T) - inner.t > 24 && clear(sc)) p.text('supercritical', Math.min(molL(c.rho) + 0.3 * (x[1] - x[0]), 0.8 * x[1]), sc - 5 * (y[1] - y[0]) / (inner.b - inner.t), col);
+}
+
 /** Panel "Isotherm": pressure over density at T, the loop inside the envelope dashed and the coexistence as a tie line. */
-export function drawIsotherm(cv, iso, ghost, pr, sc) {
+export function drawIsotherm(cv, iso, ghost, pr, sc, label = 'one phase at every density') {
   const x = [0, Math.max(...iso.rho.map(molL)) * 1.02], y = pr;
   const p = plot(cv, { x, y, xlabel: 'density / mol L⁻¹', ylabel: '*p* / bar', xticks: ticks(x[0], x[1], 5, v => v.toFixed(0)), yticks: ticks(y[0], y[1], 5, v => (Math.abs(v) >= 100 ? v.toFixed(0) : +v.toPrecision(2) + '')), scale: sc });
   p.hline(0);
@@ -150,6 +186,13 @@ export function drawIsotherm(cv, iso, ghost, pr, sc) {
   };
   if (ghost) draw(ghost, C['ink-300'], CHART.lineThin, true);
   draw(iso, TOTAL, CHART.lineData, false);
+  const col = C['ink-500'], s = iso.sat, span = y[1] - y[0];
+  if (s) {
+    const a = molL(s.rhoV), b = molL(s.rhoL), ps = bar(s.p);
+    p.text('vapour + liquid', a + 0.6 * (b - a), ps - 0.1 * span, col);
+    p.text('vapour', a + 0.01 * (x[1] - x[0]), ps + 0.07 * span, col, 'left');
+    p.text('liquid', b + 0.03 * (x[1] - x[0]), y[0] + 0.55 * span, col, 'left');
+  } else if (label) p.text(label, 0.5 * x[1], y[0] + 0.8 * span, col);
   p.axes();
   return p;
 }
@@ -171,6 +214,10 @@ export function drawVapour(cv, env, ghost, T, sat, sc) {
   p.line([T, T], y, NOW, 1.2, [4, 3]);
   if (sat) p.dot(T, lg(sat.p), NOW);
   p.text('1 atm', x[1] - 0.02 * (x[1] - x[0]), Math.log10(1.01325) - 0.07 * (hi - lo), C['ink-500'], 'right');
+  p.text('liquid', x[0] + 0.12 * (x[1] - x[0]), y[1] - 0.12 * (y[1] - y[0]), C['ink-500']);
+  p.text('vapour', x[1] - 0.12 * (x[1] - x[0]), y[0] + 0.12 * (y[1] - y[0]), C['ink-500']);
   p.axes();
+  grip(p, p.X(T), NOW);
+  p.xRange = x;   // for dragging T
   return p;
 }

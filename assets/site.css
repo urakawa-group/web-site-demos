@@ -375,6 +375,19 @@ table.readout.side td:first-child { font-weight: var(--t-control-value-weight); 
 .switch input:checked + span::after { left: 15px; }
 .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* a list of terms, each on or off, with a colour and an "i" for what it does (PC-SAFT) */
+.term-list { display: grid; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.term-row { display: flex; align-items: center; gap: var(--space-2); padding: 5px 8px; border-top: 1px solid var(--line-soft); cursor: pointer; }
+.term-row:first-child { border-top: 0; }
+.term-row.on { background: var(--accent-tint); }
+.term-row .term-name { flex: 1; min-width: 0; color: var(--t-control-color); }
+.term-row.on .term-name { color: var(--t-control-value-color); font-weight: var(--t-control-value-weight); }
+.term-row .term-sw { width: 14px; height: 3px; border-radius: 2px; background: var(--c); flex: none; }
+.term-row:not(.on) .term-sw { opacity: 0.35; }
+.term-head { display: flex; align-items: center; gap: var(--space-2); }
+.term-i { flex: none; width: 16px; height: 16px; padding: 0; font: inherit; font-size: 10px; font-weight: 600; line-height: 14px; text-align: center; color: var(--ink-300); background: none; border: 1px solid var(--line); border-radius: 50%; cursor: help; }
+.term-i:hover, .term-i:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
+
 /* a canvas that answers the pointer */
 canvas.interactive { touch-action: none; }
 

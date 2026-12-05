@@ -68,6 +68,12 @@ async function press(w, errors, where, sliders, until) {
       b.click(); n += 1; await frames(); note(`"${b.textContent.trim()}" in ${seg.id || 'a switch'}`);
     }
   }
+  // on/off switches: each flipped and flipped back (an "i" beside one only informs)
+  for (const c of d.querySelectorAll('.switch input[type="checkbox"]')) {
+    if (late()) break;
+    if (!c.isConnected || c.disabled) continue;
+    for (let k = 0; k < 2; k++) { c.click(); n += 1; await frames(); note(`a switch ${c.dataset.t ?? c.dataset.sp ?? ''}`); }
+  }
   for (const s of d.querySelectorAll('select')) {
     if (late()) break;
     const first = s.value;

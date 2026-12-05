@@ -592,11 +592,14 @@ export function markMaxima(p, maxima, yr) {
   }
 }
 
-/** A ruler's grip: a small triangle on top of a vertical line at pixel x. */
-export function grip(p, x, color) {
+/** A ruler's grip: a small triangle on top of a vertical line at pixel x (axis 'y': at the right end of a horizontal line at pixel y). */
+export function grip(p, x, color, axis = 'x') {
   const g = 6, { ctx, inner } = p;
   ctx.fillStyle = color;
-  ctx.beginPath(); ctx.moveTo(x - g, inner.t); ctx.lineTo(x + g, inner.t); ctx.lineTo(x, inner.t + g * 1.4); ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  if (axis === 'y') { ctx.moveTo(inner.r, x - g); ctx.lineTo(inner.r, x + g); ctx.lineTo(inner.r - g * 1.4, x); }
+  else { ctx.moveTo(x - g, inner.t); ctx.lineTo(x + g, inner.t); ctx.lineTo(x, inner.t + g * 1.4); }
+  ctx.closePath(); ctx.fill();
 }
 
 /** Pointer position in a canvas's own CSS px, whatever the presentation zoom. */
@@ -624,22 +627,25 @@ export function onJump(cv, dist, act) {
 }
 
 /**
- * Make a canvas drag a value by a vertical ruler: grabbed within 10 px of one
- * of the x positions rulerXs() returns, it calls onDrag(x in canvas px) while
- * the pointer moves. hover(e) may claim the pointer first (a point of
- * interest) by returning true.
+ * Make a canvas drag a value by a ruler: grabbed within 10 px of one of the
+ * positions rulerXs() returns, it calls onDrag(position in canvas px) while
+ * the pointer moves. A vertical ruler by default (positions are x); with
+ * axis: 'y' a horizontal one (positions are y). hover(e) may claim the
+ * pointer first (a point of interest) by returning true.
  */
-export function dragRuler(cv, { rulerXs, plotOf, onDrag, hover = () => false, down = () => false, leave = () => {} }) {
+export function dragRuler(cv, { rulerXs, plotOf, onDrag, hover = () => false, down = () => false, leave = () => {}, axis = 'x' }) {
   let dragging = false;
+  const along = e => { const q = localIn(cv, e); return axis === 'y' ? q.y : q.x; };
   const near = e => {
     const p = plotOf(); if (!p) return false;
-    const { x, y } = localIn(cv, e);
-    return y >= p.inner.t - 4 && y <= p.inner.b && rulerXs().some(rx => Math.abs(x - rx) <= 10);
+    const { x, y } = localIn(cv, e), at = axis === 'y' ? y : x;
+    const inside = axis === 'y' ? x >= p.inner.l - 8 && x <= p.inner.r + 4 : y >= p.inner.t - 4 && y <= p.inner.b;
+    return inside && rulerXs().some(r => Math.abs(at - r) <= 10);
   };
   cv.addEventListener('pointermove', e => {
-    if (dragging) { onDrag(localIn(cv, e).x); return; }
+    if (dragging) { onDrag(along(e)); return; }
     if (hover(e)) { cv.style.cursor = 'pointer'; return; }
-    cv.style.cursor = near(e) ? 'ew-resize' : 'default';
+    cv.style.cursor = near(e) ? (axis === 'y' ? 'ns-resize' : 'ew-resize') : 'default';
   });
   cv.addEventListener('pointerdown', e => {
     if (down(e)) return;
@@ -648,11 +654,11 @@ export function dragRuler(cv, { rulerXs, plotOf, onDrag, hover = () => false, do
   });
   // a double-click anywhere in the plot moves the closest ruler there
   onJump(cv, e => {
-    const p = plotOf(), xs = rulerXs(); if (!p || !xs.length) return null;
+    const p = plotOf(), rs = rulerXs(); if (!p || !rs.length) return null;
     const { x, y } = localIn(cv, e);
     if (x < p.inner.l || x > p.inner.r || y < p.inner.t || y > p.inner.b) return null;
-    return Math.min(...xs.map(rx => Math.abs(x - rx)));
-  }, e => { if (down(e)) return; onDrag(localIn(cv, e).x); });
+    return Math.min(...rs.map(r => Math.abs((axis === 'y' ? y : x) - r)));
+  }, e => { if (down(e)) return; onDrag(along(e)); });
   cv.addEventListener('pointerup', e => { dragging = false; try { cv.releasePointerCapture(e.pointerId); } catch { /* released */ } });
   cv.addEventListener('pointerleave', () => { if (!dragging) leave(); });
 }

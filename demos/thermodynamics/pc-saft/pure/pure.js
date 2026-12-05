@@ -9,11 +9,12 @@ import { initShell } from '../../../../assets/shell.js';
 import { C } from '../../../../assets/tokens.js';
 import { callout } from '../../../../assets/formulas.js';
 import { legend } from '../../../../assets/plot.js';
-import { valueControls, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp } from '../../../../assets/workbench.js';
+import { valueControls, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp, dragRuler } from '../../../../assets/workbench.js';
 import { termsOf, molL, bar } from '../fluid.js';
 import { SOURCES, SUBSTANCES } from '../parameters.js';
 import { drawMolecule, drawVapour, drawEnvelope, drawIsotherm, TERM_COLOR, TOTAL, NOW } from '../draw.js';
 import { CASES, solve, changed } from './model.js';
+import { READING } from '../equations.js';
 
 initShell({ page: 'demo', views: true });
 layout();
@@ -38,6 +39,7 @@ const EQUATIONS = [
     text: 'Temperature enters the dispersion and the diameter only as <i>kT</i>/<i>ε</i>, and density only as <i>ρσ</i>³ [@gs2001, Eqs. 3 and A.10]. So <i>ε</i> stretches the envelope in temperature and <i>σ</i> in density; <i>m</i> changes its shape. Hydrogen bonds and the quadrupole break this scaling.',
     symbols: [['∝', 'scales with, for a fluid of hard chains with dispersion only']],
   }),
+  READING('3 4'),
 ];
 
 const GENERAL = `<h2>What This Page Shows</h2>
@@ -68,19 +70,19 @@ function drawPanels() {
   ]);
   const lines = [S.env && ['model', TOTAL, ''], ghost && S.ghost && ['published fit', C['ink-300'], 'dashed'], ['<i>T</i>', NOW, 'dashed']];
 
-  drawVapour($('cVap'), S.env, ghost ? S.ghost : null, st.T, S.sat, sc);
-  $('subVap').innerHTML = 'Vapour pressure up to the critical point, on a log scale.';
+  P2 = drawVapour($('cVap'), S.env, ghost ? S.ghost : null, st.T, S.sat, sc);
+  $('subVap').innerHTML = 'Vapour pressure up to the critical point, on a log scale: liquid above the curve, vapour below. Drag the green line to change <i>T</i>.';
   legend($('legVap'), lines);
 
   const all = [S.env, ghost && S.ghost].filter(Boolean);
-  const Tr = [Math.min(st.T, ...all.map(e => e.pts[0].T)) * 0.92, Math.max(st.T, ...all.map(e => e.crit.T)) * 1.08];
-  drawEnvelope($('cEnv'), S.env, ghost ? S.ghost : null, st.T, S.sat, Tr, sc);
-  $('subEnv').innerHTML = 'Vapour and liquid density at coexistence.';
+  const Tr = [Math.min(st.T, ...all.map(e => e.pts[0].T)) * 0.92, Math.max(st.T, ...all.map(e => e.crit.T)) * 1.16];
+  P3 = drawEnvelope($('cEnv'), S.env, ghost ? S.ghost : null, st.T, S.sat, Tr, sc);
+  $('subEnv').innerHTML = 'The phase envelope: the densities of vapour and liquid that coexist at each temperature, up to the critical point (dot). Drag the green line to change <i>T</i>.';
   legend($('legEnv'), lines);
 
   const top = 2.5 * bar(S.env.crit.p), ps = S.iso.p.map(bar), lo = S.sat ? Math.max(Math.min(...ps), -1.5 * top) : 0;
-  drawIsotherm($('cIso'), S.iso, ghost ? S.ghostIso : null, [Math.min(lo, 0), top], sc);
-  $('subIso').innerHTML = `Pressure over density at ${st.T.toFixed(0)} K${S.sat ? '; dashed inside the envelope' : ''}.`;
+  drawIsotherm($('cIso'), S.iso, ghost ? S.ghostIso : null, [Math.min(lo, 0), top], sc, !S.env ? 'gas at every density' : st.T > S.env.crit.T ? 'above the critical point: one phase' : '');
+  $('subIso').innerHTML = `The isotherm: pressure over density at ${st.T.toFixed(0)} K. Below <i>T</i><sub>c</sub> it has a loop; the real fluid instead splits into vapour and liquid at the vapour pressure (green), and the loop inside is dashed.`;
   legend($('legIso'), [['model', TOTAL, ''], ghost && ['published fit', C['ink-300'], 'dashed'], S.sat && ['coexistence', NOW, '']]);
 }
 
@@ -146,6 +148,13 @@ function renderRail() {
   ].join('');
 }
 function onRail(r, b) { if (r === 'sub') { state.s.sub = b.dataset.v; update(); } }
+
+/* panels 2 and 3: drag the green line of T */
+let P2 = null, P3 = null;
+const setT = T => { const b = BIND.T; state.s.T = clamp(Math.round(T), b.min, b.max); update(); };
+const toVal = (pos, a, b, range) => range[0] + clamp((pos - a) / (b - a), 0, 1) * (range[1] - range[0]);
+dragRuler($('cVap'), { plotOf: () => P2, rulerXs: () => (P2 ? [P2.X(state.s.T)] : []), onDrag: x => setT(toVal(x, P2.inner.l, P2.inner.r, P2.xRange)) });
+dragRuler($('cEnv'), { axis: 'y', plotOf: () => P3, rulerXs: () => (P3 ? [P3.Y(state.s.T)] : []), onDrag: y => setT(toVal(y, P3.inner.b, P3.inner.t, P3.yRange)) });
 
 const page = casePage({
   state, cases: CASES, apply: compute, draw, renderRail, onRail,
