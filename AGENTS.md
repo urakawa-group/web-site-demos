@@ -125,7 +125,7 @@ should understand the idea by changing something and watching the response.
   panel and goes up to it; the panel title gets a round "=", which goes down to
   its first equation. Every equation that is drawn in a panel says so.
 - **Every plot has a proper legend and a one-sentence subtitle.** What a
-  line, area or mark means goes in the legend under the plot (`.legend` with
+  line, area or mark means goes in the legend above the plot (`.legend` with
   `dashed`, `rb`, `bar`, `outline`, `tick`, `dot`, `ring`), never spelled out
   in the subtitle. One look per kind of line on a page: stimulus grey dashed,
   signal solid in its colour, reference and chosen φ green dashed (grabbable,

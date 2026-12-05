@@ -192,7 +192,7 @@ export function fillBetween(p, xs, lo, hi, color) {
 /* ---------------------------------------------------------------------------
    Legends and heat maps
    --------------------------------------------------------------------------- */
-/** The legend under a plot: items are [label, colour, class] ('' solid, 'dashed', 'bar', 'dot', …); a falsy item is left out. */
+/** The legend above a plot: items are [label, colour, class] ('' solid, 'dashed', 'bar', 'dot', …); a falsy item is left out. */
 export const legendHtml = items => items.filter(Boolean).map(([label, color, cls]) => `<span class="${cls}" style="--c:${color}">${label}</span>`).join('');
 export const legend = (el, items) => { el.innerHTML = legendHtml(items); };
 
