@@ -48,7 +48,7 @@ const EQUATIONS = [
 
 const GENERAL = `<h2>What This Page Shows</h2>
   <p>One model, eight sets of published parameters. Panel 1 is the molecule, panel 2 the vapour pressure, panel 3 where vapour and liquid coexist, panel 4 one isotherm. Carbon dioxide appears twice: fitted with its quadrupole and without.</p>
-  <p>The parameters are read from the papers' tables: argon and carbon dioxide without a quadrupole [@gs2001, Table 2, p. 1248], nitrogen and carbon dioxide with one [@gross2005, Table A1, p. 2567], water and methanol [@gs2002, Table 1, p. 5511], acetone and dimethyl ether with their dipoles [@gv2006, Table 2, p. 1200].</p>
+  <p>The parameters are read from the papers' tables: argon and carbon dioxide without a quadrupole [@gs2001, Table 2, p. 1248], nitrogen and carbon dioxide with one [@gross2005, Table A1, p. 2567], water and methanol [@gs2002, Table 1, p. 5511], acetone and dimethyl ether with their dipoles [@gv2006, Table 2, p. 1200], dimethyl ether without its dipole [@gs2001, Table 2, p. 1249]. The other sets, Esper et al. 2023 for nitrogen and carbon dioxide, Tsochantaris et al. 2020 for water with four sites and Marshall 2020 for methanol, are read from the compilation of Roosta and Rezaei [@roosta, Table 2, p. 4].</p>
   <h2>Using the Plots</h2>
   <p>Pick a substance by its case, and one of its published parameter sets on the left; the other sets stay as dotted lines. The factors on <i>m</i>, <i>σ</i> and <i>ε</i> change the published parameters; the published fit then stays as a dashed line. A case only sets values; hover it for what it shows. Every value here is the model's, not a measurement.</p>`;
 

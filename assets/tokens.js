@@ -90,6 +90,16 @@ export const COLOR_GROUPS = [
     },
   },
   {
+    key: 'notice',
+    title: 'Notice',
+    note: 'Red, for the one thing on a page the reader must not miss, such as a calculation that takes time. Only in the page chrome, never in a plot, so it is not read as data.',
+    tokens: {
+      'notice':      { value: SCHEME.red.line, usage: 'Edge of a notice banner' },
+      'notice-tint': { value: '#fbeceb', usage: 'Background of a notice banner (red line at about 10 % on white)' },
+      'notice-ink':  { value: SCHEME.red.darkest, usage: 'Text of a notice banner and its progress' },
+    },
+  },
+  {
     key: 'ref',
     title: 'Reference Parchment',
     note: 'Reserved for citations: the reference list and the superscript numbers. Warm sand, so a citation reads as one at a glance.',

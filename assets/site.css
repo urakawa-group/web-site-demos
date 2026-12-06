@@ -184,6 +184,18 @@ body.wb-locked { overflow: hidden; }
 .wb-head { flex: none; margin-bottom: var(--space-3); }
 .wb-head h1 { margin-bottom: 2px; }
 .wb-head .lead { margin-bottom: 0; }
+/* a page that computes slowly says so under its lead, and how far it is */
+/* beside the title and lead, not under them, so nothing below moves down; one short line, the rest on its "i" */
+.wb-head:has(.wb-banner) { display: grid; grid-template-columns: minmax(0, 760px) minmax(200px, 360px); column-gap: var(--space-5); justify-content: space-between; }
+.wb-head:has(.wb-banner) > :not(.wb-banner) { grid-column: 1; }
+.wb-head > .wb-banner { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin-top: 0; flex-wrap: wrap; }
+.wb-banner .term-i { color: var(--notice); border-color: var(--notice); }
+.wb-banner > span:first-of-type { flex: 1 1 0; }
+.wb-head > .wb-banner .wb-busy { flex-basis: 100%; margin-left: 22px; }
+.wb-banner .wb-busy:empty { display: none; }
+.wb-banner { display: flex; gap: var(--space-2); align-items: baseline; max-width: 760px; margin-top: var(--space-2); padding: var(--space-2) var(--space-3); font-size: var(--t-panel-sub-size); line-height: var(--t-panel-sub-lh); color: var(--notice-ink); background: var(--notice-tint); border-left: 3px solid var(--notice); border-radius: var(--radius-sm); }
+.wb-banner b { color: var(--notice); }
+.wb-banner .wb-busy { margin-left: auto; white-space: nowrap; font-weight: 600; color: var(--notice-ink); font-variant-numeric: tabular-nums; }
 .wb-center { flex: 1 1 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: var(--space-3); min-height: 0; }
 .wb-center .panel { display: flex; flex-direction: column; min-height: 0; }
 .wb-center .panel canvas { flex: 1 1 0; min-height: 0; height: auto; }

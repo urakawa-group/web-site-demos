@@ -173,6 +173,13 @@ export function initWorkbench({ redraw, renderRail }) {
     legendH = now; fitWorkbench(); redraw();
   });
   legends.forEach(l => watch.observe(l));
+  // a header banner keeps its one line; what lies behind it shows on its "i"
+  document.querySelectorAll('.wb-banner .term-i').forEach(ib => {
+    const more = ib.parentElement.querySelector('.wb-more');
+    const show = e => tooltip.show(more.innerHTML, e.clientX, e.clientY);
+    ib.addEventListener('mouseenter', show); ib.addEventListener('mousemove', show);
+    ib.addEventListener('mouseleave', () => tooltip.hide());
+  });
   return panels;
 }
 

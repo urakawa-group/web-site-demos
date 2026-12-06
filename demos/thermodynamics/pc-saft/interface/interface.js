@@ -137,7 +137,12 @@ function drawTable() {
   $('sideNote').innerHTML = 'All values are the model\'s; hover a row for what it is and the equation behind it. Click the unit of <i>T</i> for another.';
 }
 
-function draw() { if (!S) return; drawPanels(); drawTable(); sums(); controls.refresh(); }
+/** How far the worker is: the temperature on the left and the points of panels 3 and 4. */
+function drawBusy() {
+  const done = S.curve.filter(c => results.has(c.key)).length + (results.has(S.key) ? 1 : 0), all = S.curve.length + 1;
+  $('busy').textContent = done < all ? `computing ${done + 1} of ${all} …` : 'all done';
+}
+function draw() { if (!S) return; drawPanels(); drawTable(); drawBusy(); sums(); controls.refresh(); }
 function update() { compute(); draw(); page.markChanged(); }
 
 /* ---------------------------------------------------------------------------

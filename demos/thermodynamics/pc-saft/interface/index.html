@@ -45,6 +45,7 @@
     <p class="crumbs"><a href="../index.html">PC-SAFT</a> · Interfaces</p>
     <h1>PC-SAFT: Interfaces</h1>
     <p class="lead">Where vapour meets liquid, the density climbs over a few molecules. A density functional built on PC-SAFT gives that profile and the surface tension, from the published parameters alone.</p>
+    <div class="wb-banner" role="status"><button type="button" class="term-i" aria-label="what takes the time" aria-describedby="whyI">i</button><span><b>Not instant: about a second per temperature.</b></span><span class="wb-busy" id="busy"></span><span class="wb-more" id="whyI" hidden><span class="tip-title">What takes the time</span><p>The density profile is solved on a grid of 600 to 2400 points, 0.1 Å apart, by 100 to 170 rounds of iteration. Each round averages the density over spheres around every point, for the hard spheres, the chain and the dispersion, and evaluates the bulk PC-SAFT at each of them. That runs in the background; panels show "computing …" until theirs is done, and panels 3 and 4 fill in point by point.</p></span></div>
   </div>
 
   <div class="side-open">
