@@ -429,11 +429,11 @@ const win = a => a.present.map(p => [p.indexOf(true), p.lastIndexOf(true)]);
   const r0 = v => Math.round(v), crit = D => [D.env.crit.T, bar(D.env.crit.p)];
   const cp = (id, T, p) => { const [t, q] = crit(pu(id)); check(id, `critical point ${T} K, ${p} bar`, `${t.toFixed(2)}, ${q.toFixed(2)}`, r0(t) === T && r0(q) === p); };
   cp('argon', 151, 49); cp('nitrogen', 127, 35); cp('co2', 305, 75);
-  { const tc = set => r0(pu('co2-sets', { set }).env.crit.T), D = pu('co2-sets'), Q = pu('co2-sets', { set: 'gross2005' });
-    check('co2-sets', 'Tc 310 and 309 K without Q, 305 and 303 K with', ['gs2001', 'esper', 'gross2005', 'gross2005q'].map(tc).join(', '), tc('gs2001') === 310 && tc('esper') === 309 && tc('gross2005') === 305 && tc('gross2005q') === 303);
-    check('co2-sets', 'm 2.07 against 1.51, σ 2.79 against 3.19 Å', `${D.sub.m}, ${Q.sub.m}, ${D.sub.sigma}, ${Q.sub.sigma}`, D.sub.m.toFixed(2) === '2.07' && Q.sub.m.toFixed(2) === '1.51' && D.sub.sigma.toFixed(2) === '2.79' && Q.sub.sigma.toFixed(2) === '3.19');
-    const ph = ['gs2001', 'esper', 'gross2005', 'gross2005q'].map(set => pu('co2-sets', { set }).state.phase);
-    check('co2-sets', 'liquid at 280 K and 50 bar for every set', ph.join(', '), ph.every(x => x === 'liquid')); }
+  { const tc = set => r0(pu('co2', { set }).env.crit.T), D = pu('co2', { set: 'gs2001' }), Q = pu('co2');
+    check('co2', 'Tc 310 and 309 K without Q, 305 and 303 K with', ['gs2001', 'esper', 'gross2005', 'gross2005q'].map(tc).join(', '), tc('gs2001') === 310 && tc('esper') === 309 && tc('gross2005') === 305 && tc('gross2005q') === 303);
+    check('co2', 'm 2.07 against 1.51, σ 2.79 against 3.19 Å', `${D.sub.m}, ${Q.sub.m}, ${D.sub.sigma}, ${Q.sub.sigma}`, D.sub.m.toFixed(2) === '2.07' && Q.sub.m.toFixed(2) === '1.51' && D.sub.sigma.toFixed(2) === '2.79' && Q.sub.sigma.toFixed(2) === '3.19');
+    const ph = ['gs2001', 'esper', 'gross2005', 'gross2005q'].map(set => pu('co2', { set }).state.phase);
+    check('co2', 'liquid at 280 K and 50 bar for every set', ph.join(', '), ph.every(x => x === 'liquid')); }
   { const W = pu('water', { set: 'tsochantaris' }); check('water', '4C boils at 373 K, critical 702 K', `${W.env.boil}, ${W.env.crit.T}`, r0(W.env.boil) === 373 && r0(W.env.crit.T) === 702); }
   { const M = pu('methanol', { set: 'marshall' }); check('methanol', "Marshall's set boils at 311 K", M.env.boil, r0(M.env.boil) === 311); }
   { const a = pu('dme', { set: 'gs2001' }).env.crit.T, b = pu('dme').env.crit.T; check('dme', 'without μ critical at 408 K, with it 407 K', `${a}, ${b}`, r0(a) === 408 && r0(b) === 407); }

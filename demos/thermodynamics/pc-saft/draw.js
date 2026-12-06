@@ -9,6 +9,7 @@ import { plot, ticks, rgba, richText } from '../../../assets/plot.js';
 import { grip } from '../../../assets/workbench.js';
 import { TERMS, molL, bar } from './fluid.js';
 import { diameter } from './pcsaft.js';
+import { num, SUP } from './values.js';
 
 /** One colour per term of the model, the same in every panel, legend, switch and equation, on both pages. */
 export const TERM_COLOR = { hs: C['data-static'], chain: C['data-b'], disp: C['data-e'], assoc: C['data-a'], quad: C['data-c'], dip: C['data-d'] };
@@ -18,6 +19,7 @@ export const STATE = C['ink-900'];        // the state at the chosen temperature
 const SEG_FILL = rgba(C['ink-300'], 0.45), BACK_SEG = rgba(C['ink-300'], 0.28), SEG_EDGE = C['ink-700'];
 const TWO_PHASE = rgba(C['ink-300'], 0.13), GUIDE = [2, 3];
 const fmt = (v, d = 2) => (+v).toFixed(d);
+
 const share = (v, top) => Math.max(0, Math.min(1, v / top));   // how strong a parameter is, 0 to 1, for shades and sizes
 
 /** Temperature in kelvin, as the engine has it; a page may show it in another unit ({ u, to, from }). */
@@ -141,7 +143,8 @@ export function drawMolecule(cv, sub, terms, sc) {
 /**
  * Panel "Pair Potential": u(r)/k of two segments (Gross and Sadowski 2001, eq 1): a hard core to σ − s1 = 0.88σ, a
  * soft step of 3ε to σ, the well of depth ε beyond, which is where attraction begins. The hard-sphere term replaces
- * core and step by one sphere of diameter d(T) (eq 3). The width λσ of the well is not a parameter of PC-SAFT, so
+ * core and step by one sphere of diameter d(T) (eq 3): above the step its wall is drawn solid at d and the core of
+ * eq 1 dashed; below it, d is the green line. The width λσ of the well is not a parameter of PC-SAFT, so
  * the well is drawn fading out. Dotted guides carry 0.88σ and σ down to the r axis, 3ε and −ε across to the u axis.
  */
 export function drawPotential(cv, sub, T, terms, sc) {
@@ -149,8 +152,8 @@ export function drawPotential(cv, sub, T, terms, sc) {
   const x = [0.5 * s, 2 * s], y = [-2.1 * e, 4 * e];
   const p = plot(cv, { x, y, xlabel: '*r* / Å', ylabel: '*u*(*r*)/*k* / K', xticks: ticks(x[0], x[1], 5, v => v.toFixed(1)), yticks: ticks(y[0], y[1], 5, v => v.toFixed(0)), scale: sc });
   const wall = 0.88 * s, { ctx, X, inner } = p, ink = C['ink-700'], no = [undefined, false];
-  // the background as in panel 1: grey up to d(T), the hard sphere the model uses; sky blue where the well attracts
-  p.shadeX(x[0], d, BACK_SEG);
+  // the background as in panel 1: grey where the segment is, up to σ; sky blue where the well attracts
+  p.shadeX(x[0], s, BACK_SEG);
   if (terms.disp) {
     const g = ctx.createLinearGradient(X(s), 0, X(1.6 * s), 0);
     g.addColorStop(0, rgba(TERM_COLOR.disp, 0.22)); g.addColorStop(0.55, rgba(TERM_COLOR.disp, 0.22)); g.addColorStop(1, rgba(TERM_COLOR.disp, 0));
@@ -162,7 +165,11 @@ export function drawPotential(cv, sub, T, terms, sc) {
   const bottom = terms.disp ? -e : 0;
   guide(p, s, bottom, s, y[0]);
   if (terms.disp) guide(p, x[0], -e, s, -e);
-  p.line([wall, wall, s, s], [y[1], 3 * e, 3 * e, bottom], TOTAL, CHART.lineData);
+  // eq 1 itself: the core at 0.88σ dashed above the step, because the model replaces it by the hard sphere of
+  // diameter d(T): its wall, solid, is where the curve goes up to infinity
+  p.line([wall, wall], [y[1], 3 * e], TOTAL, CHART.lineThin, CHART.dash);
+  p.line([d, d], [y[1], 3 * e], TOTAL, CHART.lineData);
+  p.line([wall, s, s], [3 * e, 3 * e, bottom], TOTAL, CHART.lineData);
   if (terms.disp) {
     p.line([s, 1.25 * s], [-e, -e], TERM_COLOR.disp, CHART.lineData);
     p.line([1.25 * s, 1.6 * s], [-e, -e], TERM_COLOR.disp, CHART.lineData, CHART.dash);
@@ -172,7 +179,9 @@ export function drawPotential(cv, sub, T, terms, sc) {
   } else p.line([s, x[1]], [0, 0], TOTAL, CHART.lineData);
   p.text('3*ε*', x[0] + 0.02 * s, 3.12 * e, ink, 'left', ...no);
   p.text('segment', (x[0] + wall) / 2, 1.5 * e, ink, 'center', ...no);
-  p.vline(d, NOW, 1.5, [4, 3]);
+  // below the step, d(T) as the green line down to the axis
+  { const { ctx: c2, X: Xx, Y: Yy } = p; c2.save(); c2.strokeStyle = NOW; c2.lineWidth = 1.5; c2.setLineDash([4, 3]);
+    c2.beginPath(); c2.moveTo(Xx(d), Yy(3 * e)); c2.lineTo(Xx(d), inner.b); c2.stroke(); c2.restore(); }
   p.text(`*d*(*T*) = ${fmt(d, 3)} Å`, 1.06 * s, 2 * e, NOW, 'left', ...no);
   const yb = y[0] + 0.04 * (y[1] - y[0]);
   p.text('0.88*σ*', wall - 0.02 * s, yb, ink, 'right', ...no);
@@ -265,9 +274,12 @@ function fillDome(p, xs, ys) {
 /** Dotted lines from the coexisting phases down to the density axis, each named at its foot; one row up where the two would meet. */
 function dropLines(p, rv, rl, yv, y0, yr, values = true, col = NOW) {
   guide(p, rv, yv, rv, y0, col); guide(p, rl, yv, rl, y0, col);
-  const at = y0 + 0.05 * (yr[1] - yr[0]), close = p.X(rl) - p.X(rv) < 130;
-  p.text(`*ρ*^V^${values ? ` = ${rv < 1 ? rv.toPrecision(2) : rv.toFixed(1)}` : ''}`, rv, close && values ? at + 0.08 * (yr[1] - yr[0]) : at, col, 'left', undefined, false);
-  p.text(`*ρ*^L^${values ? ` = ${rl.toFixed(1)}` : ''}`, rl, at, col, 'right', undefined, false);
+  const tv = `*ρ*^V^${values ? ` = ${num(rv)}` : ''}`, tl = `*ρ*^L^${values ? ` = ${num(rl)}` : ''}`;
+  const w = t => richText(p.ctx, t, 0, 0, p.font('annotation'), 'left', false);
+  // the vapour label goes one row up where the two would meet
+  const at = y0 + 0.05 * (yr[1] - yr[0]), close = p.X(rl) - p.X(rv) < w(tv) + w(tl) + 12;
+  p.text(tv, rv, close ? at + 0.08 * (yr[1] - yr[0]) : at, col, 'left', undefined, false);
+  p.text(tl, rl, at, col, 'right', undefined, false);
 }
 
 /**
@@ -373,7 +385,7 @@ export function drawIsotherm(cv, { iso, ghost, env, state, pBar, pr, label = '' 
     dropLines(p, a, b, ps, y[0], y, false);
     // p^sat above the tie line at its liquid end, what the tie line is below it, liquid right of its branch;
     // the vapour is named by its density at the foot
-    p.text(`*p*^sat^ = ${ps < 10 ? ps.toPrecision(3) : ps.toFixed(1)} bar`, b - 0.01 * (x[1] - x[0]), ps + 0.04 * span, NOW, 'right', undefined, false);
+    p.text(`*p*^sat^ = ${num(ps)} bar`, b - 0.01 * (x[1] - x[0]), ps + 0.04 * span, NOW, 'right', undefined, false);
     p.text('vapour + liquid', (a + b) / 2, Math.max(ps - 0.13 * span, y[0] + 0.24 * span), col, 'center', undefined, false);
     p.text('liquid', b + 0.5 * (x[1] - b), ps + 0.5 * (y[1] - ps), col);
   } else if (label) p.text(label, 0.5 * x[1], y[0] + 0.8 * span, col);
@@ -389,9 +401,8 @@ export function drawVapour(cv, { env, ghost, others = [], T, sat, state, pBar, t
   const t0 = Math.min(...all.map(e => e.pts[0].T)), tc = Math.max(...all.map(e => e.crit.T)), t1 = tc + 0.5 * (tc - t0);
   const lo = Math.floor(Math.min(...all.map(e => lg(e.pts[0].p)), -1, Math.log10(pBar))), hi = Math.ceil(Math.max(...all.map(e => lg(e.crit.p)), Math.log10(pBar)) + 0.2);
   const x = [Math.min(t0, T) * 0.97, Math.max(t1, T * 1.03)], y = [lo, hi];
-  const sup = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
   const stepT = hi - lo > 6 ? 2 : 1, yticks = [];
-  for (let k = lo; k <= hi; k += stepT) yticks.push([k, k === 0 ? '1' : k === 1 ? '10' : '10' + String(k).split('').map(c => sup[c]).join('')]);
+  for (let k = lo; k <= hi; k += stepT) yticks.push([k, k === 0 ? '1' : k === 1 ? '10' : '10' + String(k).split('').map(c => SUP[c]).join('')]);
   const p = plot(cv, { x, y, xlabel: `*T* / ${tu.u}`, ylabel: '*p* / bar', xticks: tTicks(x, tu), yticks, scale: sc });
   p.hline(Math.log10(1.01325));
   const curve = (e, col, w, dash, mark) => { p.line(e.pts.map(q => q.T), e.pts.map(q => lg(q.p)), col, w, dash); if (mark) p.dot(e.crit.T, lg(e.crit.p), col, dash.length ? 4 : CHART.marker); };

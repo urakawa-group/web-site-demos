@@ -142,8 +142,8 @@ function drawPanels() {
     legend($('legPot'), [['at <i>T</i>', TOTAL, ''], ['at <i>T</i>/2 and 2<i>T</i>', C['ink-300'], 'dashed'], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
   } else {
     drawPotential($('cPot'), S.sub, st.T, S.terms, sc);
-    $('subPot').innerHTML = `Two segments at distance <i>r</i>, at ${tStr(st.T)}. Grey up to <i>d</i>(<i>T</i>), the hard sphere the model uses; blue where the well attracts, from <i>σ</i> on. Between <i>d</i> and <i>σ</i> the pair still repels: the step of 3<i>ε</i>.`;
-    legend($('legPot'), [['<i>u</i>(<i>r</i>)', TOTAL, ''], S.terms.disp && ['well', TERM_COLOR.disp, ''], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
+    $('subPot').innerHTML = `Two segments at distance <i>r</i>, at ${tStr(st.T)}. Grey where the segment is, blue where the well attracts, from <i>σ</i> on. The model replaces the hard core at 0.88<i>σ</i> (dashed) and the step of 3<i>ε</i> by a hard sphere of diameter <i>d</i>(<i>T</i>): its wall is the solid line above the step, and the green line below it.`;
+    legend($('legPot'), [['<i>u</i>(<i>r</i>), the wall at <i>d</i>', TOTAL, ''], ['core of Eq. 1', TOTAL, 'dashed'], S.terms.disp && ['well', TERM_COLOR.disp, ''], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
   }
 
   const marks = S.sat ? [S.sat.etaV, S.sat.etaL] : [];
@@ -160,7 +160,8 @@ function drawPanels() {
     legend($('legPhase'), [['model', TOTAL, ''], S.ghostIso && [before, C['ink-300'], 'dashed'], S.sat && ['coexistence', NOW, ''], S.state && ['state', STATE, 'ring']]);
   } else {
     const Ts = [S.env, S.ghost].filter(Boolean).map(e => e.crit.T), top = Math.max(st.T, ...Ts, 100) * 1.18;
-    const Tr = [Math.min(st.T, ...[S.env, S.ghost].filter(Boolean).map(e => e.pts[0].T)) * 0.9, top];
+    // from where the lowest curve starts, so every curve runs into the frame
+    const Tr = [Math.min(st.T * 0.95, ...[S.env, S.ghost].filter(Boolean).map(e => e.pts[0].T)), top];
     P4 = drawEnvelope($('cPhase'), { env: S.env, ghost: S.ghost, T: st.T, sat: S.sat, state: S.state, Tr, tu }, sc);
     $('subPhase').innerHTML = S.env ? `The phase envelope: the densities of vapour and liquid that coexist at each temperature, up to the critical point; shaded, the two-phase region. The ring is the fluid at ${pStr(st.p)}. Drag the green line to change <i>T</i>, or click the critical point to go there.` : 'No liquid: nothing holds the molecules together. Drag the green line to change <i>T</i>.';
     legend($('legPhase'), [S.env && ['model', TOTAL, ''], S.ghost && [before, C['ink-300'], 'dashed'], ['<i>T</i>', NOW, 'dashed'], S.state && ['state', STATE, 'ring']]);

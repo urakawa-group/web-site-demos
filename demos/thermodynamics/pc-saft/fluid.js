@@ -43,7 +43,7 @@ export const bar = p => p / 1e5;
 export const subOf = st => ({ m: st.m, sigma: st.sigma, eps: st.eps, kappa: st.kappa ?? 0, epsAB: st.epsAB ?? 0, Q: st.Q ?? 0, mu: st.mu ?? 0, scheme: st.scheme ?? '2B' });
 
 /**
- * Vapour and liquid from 0.45 Tc up to the critical point, closer together near the top where the envelope bends:
+ * Vapour and liquid from 0.35 Tc up to the critical point, closer together near the top where the envelope bends:
  * { crit, pts: [{ T, p, rhoV, rhoL }] } in K, Pa and Å⁻³, or null where the model has no liquid.
  */
 export function envelope(sub, terms, n = 26) {
@@ -51,7 +51,7 @@ export function envelope(sub, terms, n = 26) {
   if (!crit) return null;
   const pts = [];
   for (let i = 0; i < n; i++) {
-    const T = crit.T * (1 - 0.55 * (1 - i / n) ** 2), s = saturation(sub, T, terms);
+    const T = crit.T * (1 - 0.65 * (1 - i / n) ** 2), s = saturation(sub, T, terms);
     if (s) pts.push({ T, p: s.p, rhoV: s.rhoV, rhoL: s.rhoL });
   }
   pts.push({ T: crit.T, p: crit.p, rhoV: crit.rho, rhoL: crit.rho });
@@ -84,10 +84,10 @@ export function contributions(sub, T, terms, etaMax = 0.5, n = 120) {
   return { eta, a, Z };
 }
 
-/** The temperature at which the vapour pressure is p (Pa), between 0.45 Tc and Tc; null outside. */
+/** The temperature at which the vapour pressure is p (Pa), between 0.35 Tc and Tc; null outside. */
 export function boilingAt(sub, terms, crit, p = 101325) {
   if (!crit || p >= crit.p) return null;
-  let lo = 0.45 * crit.T, hi = crit.T;
+  let lo = 0.35 * crit.T, hi = crit.T;
   const at = T => saturation(sub, T, terms)?.p ?? crit.p;
   if (at(lo) > p) return null;
   for (let k = 0; k < 50; k++) { const T = (lo + hi) / 2; if (at(T) < p) lo = T; else hi = T; }

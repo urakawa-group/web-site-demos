@@ -196,6 +196,10 @@ body.wb-locked { overflow: hidden; }
 .wb-center .panel .title-row { flex: none; display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 2px var(--space-2); min-width: 0; }
 .wb-center .panel .title-row h3 { flex: none; min-width: 0; }
 .title-row .view-seg { flex: none; margin-right: var(--space-3); }
+/* two small switches side by side in a panel title (PC-SAFT panel 3), so they keep to one line */
+.title-row .seg-pair { flex: none; display: inline-flex; gap: 4px; margin-right: var(--space-3); }
+.title-row .seg-pair .view-seg { margin-right: 0; }
+.seg.tight button { padding: 4px 8px; min-width: 2em; }
 .title-row > :is(.view-seg, .phi-field) { margin-left: auto; }
 /* the way to the equation of a panel: a small round mark beside the title, like the one for its subtitle */
 .eq-go { flex: none; box-sizing: content-box; display: inline-flex; align-items: center; justify-content: center; width: 0.94em; height: 0.86em; padding: 0 0 0.08em; margin-left: -0.15em; position: relative; top: -0.06em; font: inherit; font-size: calc(var(--t-panel-title-size) * 0.8); font-weight: 600; line-height: 1; color: var(--ink-300); background: none; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }

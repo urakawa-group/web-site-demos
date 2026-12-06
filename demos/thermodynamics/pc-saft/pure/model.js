@@ -26,12 +26,8 @@ export const CASES = [
     text: `<p>Two atoms, <i>m</i> = 1.15, and a quadrupole moment of 1.43 DÅ. The model's critical point is 127 K and 35 bar, and it boils at 77 K under one atmosphere.</p><p>The quadrupole is weak here: compare the size of the molecule with carbon dioxide.</p>`,
   },
   {
-    id: 'co2', title: 'Carbon Dioxide with Its Quadrupole', s: cs({ sub: 'co2', T: 250, p: 50 }),
-    text: `<p>A quadrupole of 4.4 DÅ, three times that of nitrogen. With it, the fit needs only <i>m</i> = 1.51 segments. Critical point 305 K, 75 bar.</p><p>The model knows no solid: its vapour pressure runs on below the triple point, where real CO₂ sublimes.</p>`,
-  },
-  {
-    id: 'co2-sets', title: 'Carbon Dioxide: Four Parameter Sets', s: cs({ sub: 'co2', set: 'gs2001', T: 280, p: 50 }),
-    text: `<p>Four published sets, the other three dotted. Without the quadrupole a fit needs a longer chain of smaller segments: <i>m</i> = 2.07 instead of 1.51, <i>σ</i> 2.79 instead of 3.19 Å. Their critical points land at 310 and 309 K, those with it at 305 and 303 K.</p><p>At 280 K and 50 bar every set gives a liquid.</p>`,
+    id: 'co2', title: 'Carbon Dioxide: Four Parameter Sets', s: cs({ sub: 'co2', T: 280, p: 50 }),
+    text: `<p>With its quadrupole of 4.4 DÅ the fit needs <i>m</i> = 1.51 segments, critical at 305 K and 75 bar. Pick the other sets on the left, drawn dotted here: without the quadrupole a fit needs a longer chain of smaller segments, <i>m</i> = 2.07 and <i>σ</i> = 2.79 instead of 3.19 Å, and lands at 310 or 309 K; with <i>Q</i> fitted, 303 K.</p><p>At 280 K and 50 bar every set gives a liquid. The model knows no solid: its vapour pressure runs on below the triple point.</p>`,
   },
   {
     id: 'water', title: 'Water: Hydrogen Bonds', s: cs({ sub: 'water', T: 373 }),

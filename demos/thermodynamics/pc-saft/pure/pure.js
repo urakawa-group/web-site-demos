@@ -80,7 +80,7 @@ function drawPanels() {
   legend($('legVap'), lines);
 
   const all = [S.env, ghost && S.ghost, ...others].filter(Boolean);
-  const Tr = [Math.min(st.T, ...all.map(e => e.pts[0].T)) * 0.92, Math.max(st.T, ...all.map(e => e.crit.T)) * 1.16];
+  const Tr = [Math.min(st.T * 0.95, ...all.map(e => e.pts[0].T)), Math.max(st.T, ...all.map(e => e.crit.T)) * 1.16];
   P3 = drawEnvelope($('cEnv'), { env: S.env, ghost: ghost ? S.ghost : null, others, T: st.T, sat: S.sat, state: S.state, Tr, tu }, sc);
   $('subEnv').innerHTML = 'The phase envelope: the densities of vapour and liquid that coexist at each temperature, up to the critical point; shaded, the two-phase region. Drag the green line to change <i>T</i>, or click the critical point to go there.';
   legend($('legEnv'), lines);
