@@ -7,7 +7,7 @@
  */
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
-import { callout, frac, sum } from '../../../../assets/formulas.js';
+import { callout, frac, sum, eqNumber } from '../../../../assets/formulas.js';
 import { legend } from '../../../../assets/plot.js';
 import { valueControls, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp, tooltip, dragRuler, localIn, log } from '../../../../assets/workbench.js';
 import { TERMS, TERM_NAME, NEEDS, switchTerm, modelName, molL, bar } from '../fluid.js';
@@ -28,7 +28,7 @@ const EQUATIONS = [
     title: 'The Residual Helmholtz Energy', panel: 3,
     math: `<i>ã</i><sup>res</sup> = ${T_('hs', '<i>m ã</i><sup>hs</sup>')} + ${T_('chain', '<i>ã</i><sup>chain</sup>')} + ${T_('disp', '<i>ã</i><sup>disp</sup>')} + ${T_('assoc', '<i>ã</i><sup>assoc</sup>')} + ${T_('quad', '<i>ã</i><sup>QQ</sup>')} + ${T_('dip', '<i>ã</i><sup>DD</sup>')}`,
     text: 'Everything the ideal gas does not describe, in units of <i>kT</i> per molecule, as a sum of terms that each stand for one kind of interaction. PC-SAFT has the hard chain and dispersion [@gs2001, Eq. A.3, p. 1256]; hydrogen bonds [@gs2002], the quadrupole [@gross2005, Eq. A4, p. 2567] and the dipole [@gv2006, Eq. 4, p. 1195] are added to it. Each term has its colour, here and in every panel.',
-    symbols: [['<i>ã</i>', 'Helmholtz energy over <i>NkT</i>'], [`${T_('hs', '<i>m ã</i><sup>hs</sup>')} + ${T_('chain', '<i>ã</i><sup>chain</sup>')}`, 'the hard chain <i>ã</i><sup>hc</sup> of Eq. A.4']],
+    symbols: [['<i>ã</i>', 'Helmholtz energy over <i>NkT</i>'], [`${T_('hs', '<i>m ã</i><sup>hs</sup>')} + ${T_('chain', '<i>ã</i><sup>chain</sup>')}`, 'the hard chain <i>ã</i><sup>hc</sup> [@gs2001, Eq. A.4, p. 1256]']],
   }),
   callout({
     title: 'The Segment and Its Diameter', panel: 2,
@@ -39,20 +39,20 @@ const EQUATIONS = [
   callout({
     title: 'The Packing Fraction', panel: 3,
     math: `<i>η</i> = ${frac('π', '6')} <i>ρ m d</i>³`,
-    text: 'The share of space the segments fill: the number density of molecules times the volume of their <i>m</i> hard spheres [@gs2001, Eq. 9, p. 1245], a reduced segment density. It runs from 0 for an ideal gas to 0.74 for the closest packing of spheres [@gs2001, p. 1246]. Panel 3 uses it as its axis, so molecules of any size can be compared.',
+    text: 'The share of space the segments fill: the number density of molecules times the volume of their <i>m</i> hard spheres [@gs2001, Eq. 9, p. 1245], a reduced segment density; with the hard-sphere term alone the page takes <i>m</i> = 1, one sphere per molecule. It runs from 0 for an ideal gas to 0.74 for the closest packing of spheres [@gs2001, p. 1246]. Panel 3 uses it as its axis, so molecules of any size can be compared.',
     symbols: [['<i>ρ</i>', 'number density of molecules'], ['<i>d</i>', 'the hard-sphere diameter at <i>T</i>']],
   }),
   callout({
     title: 'Hard Chains', panel: 3,
     math: `<i>ã</i><sup>hc</sup> = ${T_('hs', '<i>m ã</i><sup>hs</sup>')} ${T_('chain', '− (<i>m</i> − 1) ln <i>g</i><sup>hs</sup>(<i>d</i>)')}`,
     text: '<i>m</i> hard spheres per molecule, minus what the bonds between them take away: one bond fewer than segments, each weighted by the contact value of the hard-sphere pair correlation [@gs2001, Eq. A.4, p. 1256]. <i>m</i> is a fitted number, not a count of atoms, and need not be whole.',
-    symbols: [['<i>ã</i><sup>hs</sup>', 'hard-sphere Helmholtz energy per segment (Eq. A.6)'], ['<i>g</i><sup>hs</sup>(<i>d</i>)', 'pair correlation of the hard spheres at contact (Eq. A.7)']],
+    symbols: [['<i>ã</i><sup>hs</sup>', 'hard-sphere Helmholtz energy per segment [@gs2001, Eq. A.6, p. 1256]'], ['<i>g</i><sup>hs</sup>(<i>d</i>)', 'pair correlation of the hard spheres at contact [@gs2001, Eq. A.7, p. 1256]']],
   }),
   callout({
     title: 'Dispersion', panel: 3,
     math: `${T_('disp', '<i>ã</i><sup>disp</sup>')} = −2π<i>ρ</i> <i>I</i><sub>1</sub> <i>m</i>²${frac('<i>ε</i>', '<i>kT</i>')}<i>σ</i>³ − π<i>ρ</i> <i>m</i> <i>C</i><sub>1</sub> <i>I</i><sub>2</sub> <i>m</i>²${frac('<i>ε</i>²', '(<i>kT</i>)²')}<i>σ</i>³`,
     text: 'Second-order perturbation theory around the hard chain. The two integrals <i>I</i><sub>1</sub>, <i>I</i><sub>2</sub> are power series in the packing fraction with universal constants, adjusted to real substances [@gs2001, Eq. A.10, p. 1256; Table 1, p. 1247]. It is the only attraction in PC-SAFT itself, and the term that makes a liquid.',
-    symbols: [['<i>ρ</i>', 'number density of molecules'], ['<i>I</i><sub>1</sub>, <i>I</i><sub>2</sub>', 'the integrals, Eqs. A.16 and A.17'], ['<i>C</i><sub>1</sub>', 'compressibility of the hard chain, Eq. A.11']],
+    symbols: [['<i>ρ</i>', 'number density of molecules'], ['<i>I</i><sub>1</sub>, <i>I</i><sub>2</sub>', 'the integrals [@gs2001, Eqs. A.16 and A.17, p. 1257]'], ['<i>C</i><sub>1</sub>', 'compressibility of the hard chain [@gs2001, Eq. A.11, p. 1257]']],
   }),
   callout({
     title: 'Association', panel: 3,
@@ -90,7 +90,7 @@ const GENERAL = `<h2>What This Page Shows</h2>
 
 /** What each term does, for its "i": the parameters it uses and what it needs. */
 const TERM_INFO = {
-  hs: ['Hard Spheres', 'Repulsion. Each segment is a hard sphere of diameter <i>d</i>(<i>T</i>), and spheres cannot overlap: the pressure climbs steeply as they fill space. On its own the <i>m</i> segments are free spheres.', 'uses <i>m</i>, <i>σ</i>, and <i>ε</i>/<i>k</i> through <i>d</i>(<i>T</i>)'],
+  hs: ['Hard Spheres', 'Repulsion. Each segment is a hard sphere of diameter <i>d</i>(<i>T</i>), and spheres cannot overlap: the pressure climbs steeply as they fill space. On its own a molecule is one sphere; the number of segments <i>m</i> comes with the chain.', 'uses <i>σ</i>, and <i>ε</i>/<i>k</i> through <i>d</i>(<i>T</i>)'],
   chain: ['Chain', 'The <i>m</i> segments bonded into one molecule. A chain has fewer free particles than loose spheres, so the pressure is lower.', 'uses <i>m</i> and <i>d</i>(<i>T</i>)'],
   disp: ['Dispersion', 'Attraction between segments, a well of depth <i>ε</i>, as a perturbation around the hard chain. The term that makes a liquid.', 'uses <i>m</i>, <i>σ</i>, <i>ε</i>/<i>k</i>'],
   assoc: ['Association', 'Hydrogen bonds between a donor and an acceptor site on each molecule (2B). A bond forms only where two sites meet, so its share depends on density and temperature.', 'uses <i>κ</i><sup>AB</sup>, <i>ε</i><sup>AB</sup>/<i>k</i>'],
@@ -127,7 +127,7 @@ const termLegend = (terms, what) => [
 function drawPanels() {
   const st = state.s, sc = SC(), T = S.terms, tu = controls.unit('T');
   drawMolecule($('cMol'), S.sub, S.terms, sc, st.T);
-  $('subMol').innerHTML = `${modelName(T)}: ${!T.hs ? 'the sphere only marks a molecule; it has no size and feels no forces' : !T.chain ? '<i>m</i> spheres, not bonded' : 'one chain of <i>m</i> segments'}.`;
+  $('subMol').innerHTML = `${modelName(T)}: ${!T.hs ? 'the sphere only marks a molecule; it has no size and feels no forces' : !T.chain ? 'one hard sphere per molecule, sized by <i>σ</i> and <i>d</i>(<i>T</i>); <i>m</i> enters with the chain' : 'one chain of <i>m</i> segments'}.`;
   legend($('legMol'), [
     T.hs && ['segment', C['ink-500'], 'dot'], T.hs && ['<i>d</i>(<i>T</i>)', NOW, 'dashed'],
     S.terms.disp && ['dispersion', TERM_COLOR.disp, 'dashed'],
@@ -143,7 +143,7 @@ function drawPanels() {
   } else {
     drawPotential($('cPot'), S.sub, st.T, S.terms, sc);
     $('subPot').innerHTML = `Two segments at distance <i>r</i>, at ${tStr(st.T)}. Grey up to <i>d</i>(<i>T</i>), pale grey on to <i>σ</i>, blue where the well attracts. The model replaces the core at 0.88<i>σ</i> and the step of 3<i>ε</i> by a hard sphere of diameter <i>d</i>(<i>T</i>), the green line.`;
-    legend($('legPot'), [['<i>u</i>(<i>r</i>), Eq. 1', TOTAL, ''], S.terms.disp && ['well', TERM_COLOR.disp, ''], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
+    legend($('legPot'), [[`<i>u</i>(<i>r</i>), Eq. ${eqNumber(EQUATIONS, 'The Segment and Its Diameter')}`, TOTAL, ''], S.terms.disp && ['well', TERM_COLOR.disp, ''], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
   }
 
   const marks = S.sat ? [S.sat.etaV, S.sat.etaL] : [];
@@ -195,7 +195,7 @@ const BIND = {
   epsAB: { label: T_('assoc', '<i>ε</i><sup>AB</sup>/<i>k</i>'), unit: 'K', ...lin(0, 4000, 10, 0), def: 2500 },
   Q: { label: T_('quad', '|<i>Q</i>|'), unit: 'DÅ', ...lin(0, 8, 0.01, 2), def: 0 },
   mu: { label: T_('dip', '<i>μ</i>'), unit: 'D', ...lin(0, 4, 0.01, 2), def: 0 },
-  T: { label: '<i>T</i>', unit: 'K', units: T_UNITS, ...lin(50, 900, 1, 0), def: 300 },
+  T: { label: '<i>T</i>', unit: 'K', units: T_UNITS, unitStart: 1, ...lin(50, 900, 1, 0), def: 300 },
   p: { label: '<i>p</i>', unit: 'bar', units: P_UNITS, ...log(0.01, 1000, 3), lo: 0.01, hi: 1000, def: 1 },
 };
 const controls = valueControls({

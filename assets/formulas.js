@@ -18,6 +18,9 @@ export const callout = ({ title, math, text, symbols, panel }) => `<div class="e
   <p class="eq-text">${text}</p>
   <dl class="eq-symbols">${symbols.map(([sym, what]) => `<dt>${sym}</dt><dd>${what}</dd>`).join('')}</dl>
 </div>`;
+/** The number a box gets on its page, (1), (2), …: its place in the page's list of boxes, found by its title. For
+ * running text that points to another box as "Eq. n"; an equation from a paper is cited, not numbered. */
+export const eqNumber = (boxes, title) => boxes.findIndex(b => b.includes(`<div class="eq-head">${title}</div>`)) + 1;
 export const integral = (lo, hi) => `<span class="int">∫<span class="lims"><span>${hi}</span><span>${lo}</span></span></span>`;
 /** A ready-made box (EQ_BILINEAR) tied to a panel of this page. */
 export const onPanel = (box, panel) => box.replace('<div class="eq-callout"', `<div class="eq-callout" data-panel="${[].concat(panel).join(' ')}"`);

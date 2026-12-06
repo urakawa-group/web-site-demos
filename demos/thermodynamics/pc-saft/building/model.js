@@ -5,7 +5,7 @@
  *
  * Settings:
  *   hs, chain, disp, assoc, quad, dip   which terms are on (fluid.js: what each needs)
- *   m, sigma, eps, kappa, epsAB, Q, mu   the molecule (pcsaft.js)
+ *   m, sigma, eps, kappa, epsAB, Q, mu   the molecule (pcsaft.js); without the chain term m is 1, one sphere
  *   T, p     the state, K and bar: panels 2, 3, the isotherm, the values on the right
  *   view2    'u' | 'd': the pair potential, or how d(T) comes from it
  *   view3    'a' | 'Z', and add3 'each' | 'sum': every term by itself, or added up one after the other
@@ -27,11 +27,11 @@ export const CASES = [
   },
   {
     id: 'spheres', title: 'Hard Spheres', s: cs({ ...termsOf(1), T: 400, view3: 'Z', view4: 'isotherm' }),
-    text: `<p>The 1.53 segments of methanol as hard spheres of diameter <i>d</i>(<i>T</i>), not yet bonded. Repulsion only: at a packing fraction of 0.3, <i>Z</i> is already 5.5, and it diverges as the spheres fill space.</p><p>Repulsion alone gives no liquid. Raise <i>T</i>: <i>d</i> shrinks a little (panel 2), so the same density packs less.</p>`,
+    text: `<p>Methanol as one hard sphere: only <i>σ</i> and its temperature-dependent diameter <i>d</i>(<i>T</i>) count, the number of segments enters with the chain. Repulsion only: at a packing fraction of 0.3, <i>Z</i> is already 4.0, and it diverges as the spheres fill space.</p><p>Repulsion alone gives no liquid. Raise <i>T</i>: <i>d</i> shrinks a little (panel 2), so the same density packs less.</p>`,
   },
   {
     id: 'chains', title: 'Spheres into Chains', s: cs({ ...termsOf(2), T: 400, view3: 'Z', view4: 'isotherm' }),
-    text: `<p>The segments bonded into one chain. Fewer independent particles hit a wall, so the pressure drops: at a packing fraction of 0.3, <i>Z</i> falls from 5.5 to 5.0. The chain term is negative and grows with <i>m</i>; try <i>m</i> = 4.</p><p>Still no liquid: nothing pulls the chains together.</p>`,
+    text: `<p>The sphere becomes a chain of <i>m</i> = 1.53 segments. At a packing fraction of 0.3, <i>Z</i> rises from 4.0 to 5.0: each molecule now brings 1.53 spheres, which unbonded would give 5.5, and the bonds take part of that back. The chain term is negative and grows with <i>m</i>; try <i>m</i> = 4.</p><p>Still no liquid: nothing pulls the chains together.</p>`,
   },
   {
     id: 'dispersion', title: 'Dispersion: A Liquid Appears', s: cs({ ...termsOf(3), T: 250, view4: 'envelope' }),
@@ -53,18 +53,20 @@ export const CASES = [
 
 /** Envelopes depend on the molecule and the terms only, not on T: pass a Map to keep them between calls. */
 export function solve(st, cache = new Map()) {
-  const sub = subOf(st), terms = termsFrom(st), newest = newestOf(terms);
+  const terms = termsFrom(st), newest = newestOf(terms);
+  // without the chain term a molecule is one hard sphere: m enters with the chain
+  const molecule = subOf(st), subFor = ts => (ts.chain ? molecule : { ...molecule, m: 1 }), sub = subFor(terms);
   // the reference: the same model without its newest term; the two polar terms count as one step, so with both
   // on the reference has neither
   const polar = (newest === 'quad' || newest === 'dip') && terms.quad && terms.dip;
   const prev = newest ? { ...terms, [newest]: false, ...(polar ? { quad: false, dip: false } : {}) } : null;
   const env = ts => {
-    const key = JSON.stringify([sub, ts]);
-    if (!cache.has(key)) cache.set(key, envelope(sub, ts));
+    const key = JSON.stringify([subFor(ts), ts]);
+    if (!cache.has(key)) cache.set(key, envelope(subFor(ts), ts));
     return cache.get(key);
   };
   const E = env(terms), G = prev ? env(prev) : null;
-  const iso = isotherm(sub, st.T, terms), ghostIso = prev ? isotherm(sub, st.T, prev) : null;
+  const iso = isotherm(sub, st.T, terms), ghostIso = prev ? isotherm(subFor(prev), st.T, prev) : null;
   return {
     sub, terms, newest, without: polar ? ['quad', 'dip'] : newest ? [newest] : [], env: E, ghost: G, iso, ghostIso, sat: iso.sat,
     con: contributions(sub, st.T, terms, 0.74),

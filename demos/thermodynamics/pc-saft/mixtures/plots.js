@@ -63,7 +63,7 @@ export function pRange(branches, pBar) {
  * Panel 2: the p-x-y diagram at T. The bubble curve (the liquid, x₁) solid, the dew curve (the vapour, y₁) dashed,
  * the region between shaded. The tie line at p in green, the feed z at p as the ring. p is a ruler to drag.
  */
-export function drawPxy(cv, { branches, tie, pBar, z, names, ends }, sc) {
+export function drawPxy(cv, { branches, tie, pBar, z, names }, sc) {
   const x = [0, 1], y = pRange(branches, pBar);
   const p = plot(cv, { x, y, xlabel: '*x*_1_, *y*_1_ / –', ylabel: '*p* / bar', xticks: ticks(0, 1, 5, v => lab(v)), yticks: autoTicks(y[0], y[1]), scale: sc });
   for (const b of branches) shade(p, b);
@@ -72,11 +72,12 @@ export function drawPxy(cv, { branches, tie, pBar, z, names, ends }, sc) {
     p.line(b.map(q => q.y), b.map(q => q.p / 1e5), TOTAL, CHART.lineData, CHART.dash);
   }
   const no = [undefined, false], dy = 0.05 * (y[1] - y[0]);
-  // the end of a branch that is no pure component: the steps stop near the mixture critical point
-  const top = ends.top;
-  if (top && top.x > 0 && top.x < 1 && top.p / 1e5 < y[1]) {
+  // the mixture critical point where a branch was closed there, otherwise the last step before it
+  for (const b of branches) {
+    const c = b.find(q => q.crit), top = c ?? (b[0].x > 0 ? b[0] : b[b.length - 1].x < 1 ? b[b.length - 1] : null);
+    if (!top || top.p / 1e5 >= y[1]) continue;
     p.dot(top.x, top.p / 1e5, TOTAL, 4);
-    p.text('near the critical point', Math.min(Math.max(top.x, 0.25), 0.75), top.p / 1e5 - 2.5 * dy, C['ink-500'], 'center', ...no);
+    p.text(c ? 'critical point' : 'steps end here', Math.min(Math.max(top.x, 0.2), 0.8), top.p / 1e5 + (top.p / 1e5 + 2.4 * dy < y[1] ? 1.2 : -2) * dy, C['ink-500'], 'center', ...no);   // above the dot, or below where the frame is close
   }
   if (!branches.length) p.text('one phase at every composition', 0.5, (y[0] + y[1]) / 2, C['ink-500'], 'center', ...no);
   p.text(`pure ${names[1]}`, 0.02, y[1] - 1.4 * dy, C['ink-500'], 'left', ...no);

@@ -81,7 +81,8 @@ export function drawMolecule(cv, sub, terms, sc, T) {
   }
   // the parameters as text, top left, each in the colour of its term
   // σ and d(T) share a line: σ, then d in green after it
-  const lines = [[`*m* = ${fmt(sub.m, 3)} segments`, TERM_COLOR.chain], [`*σ* = ${fmt(sub.sigma)} Å${T ? ',' : ''}`, C['ink-700'], T && [` *d*(*T*) = ${fmt(diameter(sub, T), 3)} Å`, NOW]]];
+  // m only with the chain term: before it the molecule is one sphere, sized by σ and d(T)
+  const lines = [terms.chain && [`*m* = ${fmt(sub.m, 3)} segments`, TERM_COLOR.chain], [`*σ* = ${fmt(sub.sigma)} Å${T ? ',' : ''}`, C['ink-700'], T && [` *d*(*T*) = ${fmt(diameter(sub, T), 3)} Å`, NOW]]].filter(Boolean);
   if (terms.disp) lines.push([`*ε*/*k* = ${fmt(sub.eps, 1)} K`, TERM_COLOR.disp]);
   if (terms.assoc && sub.kappa > 0) lines.push([`*κ*^AB^ = ${fmt(sub.kappa, 4)}, *ε*^AB^/*k* = ${fmt(sub.epsAB, 0)} K, ${sub.scheme ?? '2B'}`, TERM_COLOR.assoc]);
   if (terms.quad && sub.Q > 0) lines.push([`|*Q*| = ${fmt(sub.Q, 2)} DÅ`, TERM_COLOR.quad]);
@@ -92,14 +93,15 @@ export function drawMolecule(cv, sub, terms, sc, T) {
   });
   const textEnd = H * (0.1 + lines.length * 0.085);
 
-  const whole = Math.floor(sub.m + 1e-9), part = sub.m - whole, n = whole + (part > 0.02 ? 1 : 0) || 1;
+  // without the chain term the molecule is one hard sphere (the model then has m = 1)
+  const whole = Math.floor(sub.m + 1e-9), part = terms.chain ? sub.m - whole : 0, n = terms.chain ? whole + (part > 0.02 ? 1 : 0) || 1 : 1;
   const pxA = Math.min(W / 13, H / 11, 0.8 * W / ((n + 0.9) * sub.sigma)), r = sub.sigma * pxA / 2;
   const step = 2 * r, len = (n - 1) * step, halo = 1.42 * r;
   // centred under the text where it fits there, otherwise to the right of it
   const below = (textEnd + H) / 2 - halo > textEnd + 4;
   const cx = below ? W / 2 : Math.max(W * 0.5, W - len / 2 - halo - 10), cy = below ? (textEnd + H) / 2 : H * 0.6;
   const centres = Array.from({ length: n }, (_, i) => [cx - len / 2 + i * step, cy]);
-  const cut = part > 0.02 || sub.m < 1, frac = sub.m < 1 ? sub.m : part;
+  const cut = terms.chain && (part > 0.02 || sub.m < 1), frac = sub.m < 1 ? sub.m : part;
   const circle = ([x, y], rad) => { ctx.beginPath(); ctx.arc(x, y, rad, 0, 2 * Math.PI); };
   const union = rad => { ctx.beginPath(); for (const [x, y] of centres) { ctx.moveTo(x + rad, y); ctx.arc(x, y, rad, 0, 2 * Math.PI); } };
   ctx.lineWidth = 1.5 * sc;
@@ -311,7 +313,7 @@ export function drawEnvelope(cv, { env, ghost, others = [], T, sat, state, Tr, t
   const y = Tr, x = [0, rmax];
   const p = plot(cv, { x, y, xlabel: 'density / mol L⁻¹', ylabel: `*T* / ${tu.u}`, xticks: ticks(x[0], x[1], 5, v => v.toFixed(0)), yticks: tTicks(y, tu), scale: sc });
   if (env) fillDome(p, ...domeOf(env));
-  const mid = twoPhaseLabel(p, env, y, T);   // under the lines, which run over it
+  const mid = twoPhaseLabel(p, env, y);   // under the lines, which run over it
   const curve = (e, col, w, dash, mark) => { p.line(...domeOf(e), col, w, dash); if (mark) p.dot(molL(e.crit.rho), e.crit.T, col, dash.length ? 4 : CHART.marker); };
   for (const o of others) curve(o, C['ink-300'], CHART.lineThin, [1.5, 3], false);
   if (ghost) curve(ghost, C['ink-300'], CHART.lineData, CHART.dash, true);
@@ -346,13 +348,16 @@ function critLabel(p, cx, cy, yr, side = false) {
  * supercritical above the critical point. A label is set only where it fits between the curve and the frame, and
  * away from the line of T and from the density labels at the foot.
  */
-/** "vapour + liquid" inside the dome, without a box: drawn before the lines so they run over it. Its height, or null. */
-function twoPhaseLabel(p, env, y, T) {
+/**
+ * "vapour + liquid" inside the dome, without a box: drawn before the lines so they run over it. Its place follows
+ * the dome only (at the critical density, part way up from the lowest temperature of the envelope), so it stays put
+ * while T moves. Its height, or null.
+ */
+function twoPhaseLabel(p, env, y) {
   if (!env) return null;
-  const { Y, inner } = p, c = env.crit, clear = t => Math.abs(Y(t) - Y(T)) > 18;
-  const mid = [0.68, 0.45, 0.85].map(f => y[0] + f * (c.T - y[0])).find(t => clear(t) && Y(t) < inner.b - 30);
-  if (mid != null) p.text('vapour + liquid', molL(c.rho), mid, C['ink-500'], 'center', undefined, false);
-  return mid ?? null;
+  const c = env.crit, lo = Math.max(env.pts[0].T, y[0]), mid = lo + 0.55 * (c.T - lo);
+  p.text('vapour + liquid', molL(c.rho), mid, C['ink-500'], 'center', undefined, false);
+  return mid;
 }
 function phaseLabels(p, env, x, y, T, mid) {
   const { ctx, X, Y, inner } = p, col = C['ink-500'], wid = s => richText(ctx, s, 0, 0, p.font('annotation'), 'left', false) + 8;
@@ -374,6 +379,17 @@ export function isoRange(iso, env, pBar) {
   const ps = iso.p.map(bar), pos = ps.filter((v, i) => iso.rho[i] > 0 && v > 0);
   const top = Math.max(env ? 1.5 * bar(env.crit.p) : 0.3 * Math.max(...pos), 1.3 * pBar);
   return [iso.sat ? Math.min(0, Math.max(Math.min(...ps), -0.6 * top)) : 0, top];
+}
+
+/** Whether two labels on a plot, each [text, x, y, align] in data units, would cover each other (with a small gap). */
+function overlaps(p, a, b) {
+  const box = ([t, x, y, al]) => {
+    const w = richText(p.ctx, t, 0, 0, p.font('annotation'), 'left', false), px = p.X(x), py = p.Y(y);
+    const l = al === 'center' ? px - w / 2 : al === 'right' ? px - w : px;
+    return { l: l - 4, r: l + w + 4, t: py - 14 * p.scale, b: py + 5 * p.scale };
+  };
+  const u = box(a), v = box(b);
+  return u.l < v.r && v.l < u.r && u.t < v.b && v.t < u.b;
 }
 
 /**
@@ -403,8 +419,10 @@ export function drawIsotherm(cv, { iso, ghost, env, state, pBar, pr, label = '' 
     p.dot(a, bar(s.p), NOW); p.dot(b, bar(s.p), NOW);
   };
   const col = C['ink-500'], s = iso.sat, span = y[1] - y[0];
-  // the two-phase label first, without a box, so the isotherm and the tie line run over it
-  if (s) p.text('vapour + liquid', (molL(s.rhoV) + molL(s.rhoL)) / 2, Math.max(bar(s.p) - 0.13 * span, y[0] + 0.24 * span), col, 'center', undefined, false);
+  // the two-phase label first, without a box, so the isotherm and the tie line run over it; its place follows the
+  // dome only (at the critical density, at 0.3 of the critical pressure), not the isotherm
+  const two = env && 0.3 * bar(env.crit.p) > y[0] ? { x: molL(env.crit.rho), y: 0.3 * bar(env.crit.p), s: 'vapour + liquid' } : null;
+  if (two) p.text(two.s, two.x, two.y, col, 'center', undefined, false);
   if (ghost) draw(ghost, C['ink-300'], CHART.lineThin, true);
   draw(iso, TOTAL, CHART.lineData, false);
   if (s) {
@@ -412,7 +430,11 @@ export function drawIsotherm(cv, { iso, ghost, env, state, pBar, pr, label = '' 
     dropLines(p, a, b, ps, y[0], y, false);
     // p^sat above the tie line at its liquid end, what the tie line is below it, liquid right of its branch;
     // the vapour is named by its density at the foot
-    p.text(`*p*^sat^ = ${num(ps)} bar`, b - 0.01 * (x[1] - x[0]), ps + 0.04 * span, NOW, 'right', undefined, false);
+    // where that would sit on the two-phase label, below the tie line instead, or else above it at its vapour end
+    const sat = `*p*^sat^ = ${num(ps)} bar`, dy = 16 * p.scale * span / (p.inner.b - p.inner.t), dx = 0.01 * (x[1] - x[0]);
+    const spots = [[b - dx, ps + 0.04 * span, 'right'], [b - dx, ps - dy, 'right'], [a + dx, ps + 0.04 * span, 'left'], [a + dx, ps - dy, 'left']];
+    const spot = spots.find(([sx, sy, al]) => !two || !overlaps(p, [sat, sx, sy, al], [two.s, two.x, two.y, 'center'])) ?? spots[0];
+    p.text(sat, spot[0], spot[1], NOW, spot[2], undefined, false);
     p.text('liquid', b + 0.5 * (x[1] - b), ps + 0.5 * (y[1] - ps), col);
   } else if (label) p.text(label, 0.5 * x[1], y[0] + 0.8 * span, col);
   if (state) stateMark(p, molL(state.rho), pBar);

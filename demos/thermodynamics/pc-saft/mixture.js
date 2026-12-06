@@ -199,7 +199,8 @@ const phiAt = (comps, x, T, rho, p, kij, terms) => lnPhiMix(comps, x, T, rho, ki
  * The bubble point at T of a liquid x: { p (Pa), y, rhoL, rhoV }, started from a guess { p, y, rhoL?, rhoV? }.
  * A few successive substitutions on K = φL/φV, then Newton on (ln p, ln K) with a numerical Jacobian, updated by Broyden:
  *   F_i = ln K_i + ln φV_i(y) − ln φL_i(x) = 0,   F_n = Σ x_i K_i − 1 = 0,   y = K x / Σ K x.
- * null where it does not converge or falls onto the trivial solution y = x (near a mixture critical point).
+ * null where it does not converge, falls onto the trivial solution y = x, or lands past the mixture critical point
+ * (the liquid lighter than the vapour).
  */
 export function bubblePoint(comps, x, T, kij, guess, terms = ALL) {
   const n = x.length;
@@ -224,7 +225,9 @@ export function bubblePoint(comps, x, T, kij, guess, terms = ALL) {
   for (let it = 0; it < 40; it++) {
     f = F(v); if (!f) return null; rL = f.L; rV = f.V;
     if (Math.max(...f.r.map(Math.abs)) < 1e-9) {
-      if (Math.abs(rL / rV - 1) < 1e-3) return null;   // the trivial solution: one phase, not two
+      // the trivial solution (one phase, not two), or past the mixture critical point, where the phase of
+      // composition x is the lighter one: that is a dew point, not a bubble point
+      if (rL / rV - 1 < 1e-3) return null;
       return { p: f.p, y: f.y, rhoL: rL, rhoV: rV };
     }
     if (J && it % 8) {
@@ -250,8 +253,9 @@ export function bubblePoint(comps, x, T, kij, guess, terms = ALL) {
 /**
  * The p-x-y diagram of a binary at T: bubble points stepped along x₁ from each pure end that is below its own
  * critical temperature, each solved from the one before. A branch ends where the steps no longer converge, which
- * is the mixture critical point (or a pure end the other branch reaches). Returns branches of
- * { x, y, p, rhoL, rhoV } with x and y the mole fractions of component 1, sorted by x.
+ * is the mixture critical point (or a pure end the other branch reaches); a branch that ends close to it (ρL/ρV below
+ * 1.1) is closed there by a point with x = y, marked crit. Returns branches of { x, y, p, rhoL, rhoV, crit? } with x
+ * and y the mole fractions of component 1, sorted by x.
  */
 export function pxy(comps, T, kij, terms = ALL, n = 40) {
   const branches = [];
@@ -273,6 +277,9 @@ export function pxy(comps, T, kij, terms = ALL, n = 40) {
          x = xn; last = r; pts.push({ x, y: r.y[0], p: r.p, rhoL: r.rhoL, rhoV: r.rhoV }); step = Math.min(step * 1.5, 1 / n); }
       else step /= 2;
     }
+    // where the steps stop just short of the critical point, close the loop there: x and y meet
+    const tip = pts.at(-1);
+    if (pts.length > 1 && tip.rhoL / tip.rhoV < 1.1) { const xc = (tip.x + tip.y) / 2; pts.push({ x: xc, y: xc, p: tip.p, rhoL: tip.rhoL, rhoV: tip.rhoV, crit: true }); }
     branches.push(pts.sort((u, v) => u.x - v.x));
   }
   return branches;

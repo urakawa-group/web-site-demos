@@ -412,8 +412,9 @@ const win = a => a.present.map(p => [p.indexOf(true), p.lastIndexOf(true)]);
   const Zat = (id, eta) => { const st = pcs(id), D = pc(id); return compressibility(D.sub, st.T, densityAt(D.sub, st.T, eta), D.terms); };
   const near = (x, v, digits) => Math.abs(x - v) <= 0.5 * 10 ** -digits;
   { const z = Zat('ideal', 0.3); check('ideal', 'Z = 1, no envelope', z, near(z, 1, 9) && !pc('ideal').env); }
-  { const z = Zat('spheres', 0.3); check('spheres', 'Z 5.5 at η 0.3, no envelope', z, near(z, 5.5, 1) && !pc('spheres').env); }
-  { const z = Zat('chains', 0.3); check('chains', 'Z 5.0 at η 0.3, no envelope', z, near(z, 5.0, 1) && !pc('chains').env); }
+  { const z = Zat('spheres', 0.3), D = pc('spheres'); check('spheres', 'one sphere (m 1), Z 4.0 at η 0.3, no envelope', `${D.sub.m}, ${z}`, D.sub.m === 1 && near(z, 4.0, 1) && !D.env); }
+  { const z = Zat('chains', 0.3), D = pc('chains'), st = pcs('chains'), free = compressibility(D.sub, st.T, densityAt(D.sub, st.T, 0.3), { hs: true });
+    check('chains', 'm 1.53; Z 5.0 at η 0.3, 5.5 unbonded, no envelope', `${D.sub.m}, ${z}, ${free}`, D.sub.m.toFixed(2) === '1.53' && near(z, 5.0, 1) && near(free, 5.5, 1) && !D.env); }
   { const t = pc('dispersion').env?.crit?.T; check('dispersion', 'Tc 297 K', t, near(t, 297, 0)); }
   { const D = pc('association'), st = pcs('association'), X = rho => helmholtz(D.sub, st.T, rho, D.terms).X;
     check('association', 'Tc 297 K before, 532 K now', `${D.ghost.crit.T}, ${D.env.crit.T}`, near(D.ghost.crit.T, 297, 0) && near(D.env.crit.T, 532, 0));
@@ -449,25 +450,22 @@ const win = a => a.present.map(p => [p.indexOf(true), p.lastIndexOf(true)]);
 
 { const cache = new Map(), mx = (id, change = {}) => mixSolve({ ...structuredClone(MIX_CASES.find(c => c.id === id).s), ...change }, cache);
   const pct = v => Math.round(100 * v), b1 = v => (v / 1e5).toFixed(1), at = (S, x) => S.branches.flat().find(q => Math.abs(q.x - x) < 1e-9);
+  const C = T => (T - 273.15).toFixed(0);
   { const S = mx('co2-meoh'), E = mixEnds(S.branches), tc = pcCritical(S.comps[0]).T;
-    check('co2-meoh', 'CO₂ above its critical temperature at 313 K; diagram starts at methanol, 0.34 bar', `${tc}, ${E.pure}`, tc < 313 && E.pure[0] == null && (E.pure[1] / 1e5).toFixed(2) === '0.34');
-    check('co2-meoh', 'curves close near 150 bar', b1(E.top.p), E.top.p > 145e5 && E.top.p < 160e5 && E.top.x > 0 && E.top.x < 1);
+    check('co2-meoh', '40 °C; CO₂ above its critical temperature; diagram starts at methanol, 0.34 bar', `${C(S.T ?? 313.15)}, ${tc}, ${E.pure}`, C(MIX_CASES[0].s.T) === '40' && tc < MIX_CASES[0].s.T && E.pure[0] == null && (E.pure[1] / 1e5).toFixed(2) === '0.34');
+    check('co2-meoh', 'curves meet near 150 bar', b1(E.top.p), E.top.p > 145e5 && E.top.p < 160e5 && S.branches.flat().some(q => q.crit));
     check('co2-meoh', 'at 60 bar liquid 25 % CO₂, vapour 99 %', `${S.tie.x}, ${S.tie.y}`, pct(S.tie.x) === 25 && pct(S.tie.y) === 99);
-    const T2 = mx('co2-meoh', { z: 0.8 }).tie;
-    check('co2-meoh', 'another feed: the same tie line', `${T2.x}, ${T2.y}`, Math.abs(T2.x - S.tie.x) < 1e-9 && Math.abs(T2.y - S.tie.y) < 1e-9); }
-  { const K = mx('kij'), Z = mx('kij', { kij: 0 }), a = at(K, 0.1), b = at(Z, 0.1), hi = K.branches.flat().filter(q => q.p > 300e5);
-    check('kij', 'a liquid with 10 % CO₂ boils at 47 bar instead of 30 bar', `${b1(a.p)}, ${b1(b.p)}`, Math.round(a.p / 1e5) === 47 && Math.round(b.p / 1e5) === 30);
-    check('kij', 'past 300 bar near 24 % CO₂, between two dense phases', hi.map(q => `${q.x.toFixed(3)}: ${(q.rhoL / q.rhoV).toFixed(2)}`).join('; '), hi.length > 0 && hi.every(q => pct(q.x) === 24 && q.rhoL / q.rhoV < 1.3)); }
+    const K = mx('co2-meoh', { kij: 0.05 }), a = at(K, 0.1), b = at(S, 0.1), hi = K.branches.flat().filter(q => q.p > 300e5);
+    check('co2-meoh', 'k12 0.05: 10 % CO₂ boils at 47 bar instead of 30 bar', `${b1(a.p)}, ${b1(b.p)}`, Math.round(a.p / 1e5) === 47 && Math.round(b.p / 1e5) === 30);
+    check('co2-meoh', 'k12 0.05: past 300 bar near 24 % CO₂', hi.map(q => q.x.toFixed(3)).join(', '), hi.length > 0 && hi.every(q => pct(q.x) === 24)); }
   { const S = mx('meoh-water'), E = mixEnds(S.branches), pts = S.branches.flat().filter(q => q.x > 0 && q.x < 1);
-    check('meoh-water', 'water 0.20 bar, methanol 0.81 bar', E.pure.map(v => v / 1e5).join(', '), (E.pure[1] / 1e5).toFixed(2) === '0.20' && (E.pure[0] / 1e5).toFixed(2) === '0.81');
+    check('meoh-water', '60 °C; water 0.20 bar, methanol 0.82 bar', E.pure.map(v => v / 1e5).join(', '), C(MIX_CASES[1].s.T) === '60' && (E.pure[1] / 1e5).toFixed(2) === '0.20' && (E.pure[0] / 1e5).toFixed(2) === '0.82');
     check('meoh-water', 'no azeotrope: y above x everywhere', Math.min(...pts.map(q => q.y - q.x)), pts.every(q => q.y > q.x));
-    check('meoh-water', 'at 0.6 bar liquid 27 % methanol, vapour 71 %', `${S.tie.x}, ${S.tie.y}`, pct(S.tie.x) === 27 && pct(S.tie.y) === 71); }
-  { const S = mx('co2-n2'), E = mixEnds(S.branches), tc = pcCritical(S.comps[1]).T;
-    check('co2-n2', 'N₂ above its critical temperature; starts at CO₂, 18 bar; closes near 255 bar', `${tc}, ${E.pure}, ${b1(E.top.p)}`, tc < 250 && E.pure[1] == null && Math.round(E.pure[0] / 1e5) === 18 && Math.abs(E.top.p / 1e5 - 255) < 3);
-    check('co2-n2', 'at 50 bar liquid 96 % CO₂, vapour 47 %', `${S.tie.x}, ${S.tie.y}`, pct(S.tie.x) === 96 && pct(S.tie.y) === 47); }
-  { const S = mx('one-phase'), tc = S.comps.map(c => pcCritical(c).T), ph = S.phases[0].phi;
-    check('one-phase', 'both above their critical temperatures at 320 K, no split', `${tc}, ${S.branches.length}`, tc.every(t => t < 320) && S.branches.length === 0 && S.tie == null);
-    check('one-phase', 'φ CO₂ 0.50, N₂ 1.14 at 200 bar', ph.join(', '), ph[0].toFixed(2) === '0.50' && ph[1].toFixed(2) === '1.14'); } }
+    check('meoh-water', 'at 0.6 bar liquid 26 % methanol, vapour 71 %', `${S.tie.x}, ${S.tie.y}`, pct(S.tie.x) === 26 && pct(S.tie.y) === 71); }
+  { const S = mx('co2-n2'), E = mixEnds(S.branches), tc = S.comps.map(c => pcCritical(c).T), T = MIX_CASES[2].s.T;
+    check('co2-n2', 'N₂ above its critical temperature; starts at CO₂, 20 bar; meet near 240 bar', `${tc}, ${E.pure}, ${b1(E.top.p)}`, tc[1] < T && E.pure[1] == null && Math.round(E.pure[0] / 1e5) === 20 && Math.abs(E.top.p / 1e5 - 240) < 3 && S.branches.flat().some(q => q.crit));
+    check('co2-n2', 'at 50 bar liquid 96 % CO₂, vapour 51 %', `${S.tie.x}, ${S.tie.y}`, pct(S.tie.x) === 96 && pct(S.tie.y) === 51);
+    check('co2-n2', 'CO₂ critical near 32 °C; above it no split', `${tc[0] - 273.15}`, C(tc[0]) === '32' && mx('co2-n2', { T: tc[0] + 1.5 }).branches.length === 0); } }
 
 assert.equal(failed, 0, `${failed} statement(s) of the case texts no longer hold`);
 console.log('claims: all case texts hold');

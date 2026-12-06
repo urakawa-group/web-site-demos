@@ -518,10 +518,11 @@ export const log = (lo, hi, digits = 2) => {
   return { min: 0, max: 40, step: 1, toR: v => Math.round(40 * (Math.log10(clamp(v, lo, hi)) - a) / span), fromR: r => 10 ** (a + span * r / 40), fmt: v => (+v).toPrecision(digits) };
 };
 export function valueControls({ bindOf, update, draw, after = () => {}, onUnit = () => {} }) {
-  // a binding may list units: [{ u, to, from }], the first the one the value is held in; a click on the unit picks
+  // a binding may list units: [{ u, to, from }], the first the one the value is held in, and unitStart: the one
+  // shown until the reader picks another (0 by default); a click on the unit picks
   const chosen = new Map();
   const same = { to: v => v, from: v => v };
-  const unit = key => { const b = bindOf(key); return b.units ? b.units[chosen.get(key) ?? 0] : { u: b.unit, ...same }; };
+  const unit = key => { const b = bindOf(key); return b.units ? b.units[chosen.get(key) ?? b.unitStart ?? 0] : { u: b.unit, ...same }; };
   const refresh = () => {
     document.querySelectorAll('.vctl').forEach(el => {
       const b = bindOf(el.dataset.k), v = b.get(), off = b.off?.() ?? false, u = unit(el.dataset.k);
@@ -560,7 +561,7 @@ export function valueControls({ bindOf, update, draw, after = () => {}, onUnit =
     close();
     menu = document.createElement('div');
     menu.className = 'unit-menu'; menu.dataset.k = k;
-    menu.innerHTML = b.units.map((u, i) => `<button type="button" data-i="${i}" class="${i === (chosen.get(k) ?? 0) ? 'on' : ''}">${u.u}</button>`).join('');
+    menu.innerHTML = b.units.map((u, i) => `<button type="button" data-i="${i}" class="${i === (chosen.get(k) ?? b.unitStart ?? 0) ? 'on' : ''}">${u.u}</button>`).join('');
     pick.after(menu);
   });
   const apply = (key, v) => {

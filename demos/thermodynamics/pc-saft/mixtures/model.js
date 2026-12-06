@@ -33,24 +33,16 @@ const cs = o => ({ ...base, ...firstSets(o.pair ?? base.pair), ...o });
 
 export const CASES = [
   {
-    id: 'co2-meoh', title: 'Carbon Dioxide and Methanol', s: cs({}),
-    text: `<p>At 313 K carbon dioxide is above its critical temperature, so the diagram starts only at pure methanol, at 0.34 bar. Dissolved CO₂ raises the bubble pressure steeply; the curves close near 150 bar, the mixture critical point.</p><p>At 60 bar the liquid holds 25 % CO₂ and the vapour 99 %. Move the feed <i>z</i>: the tie line stays, only the vapour fraction changes.</p>`,
+    id: 'co2-meoh', title: 'Carbon Dioxide and Methanol', s: cs({ T: 313.15, p: 60, z: 0.5 }),
+    text: `<p>At 40 °C carbon dioxide is above its critical temperature, so the diagram starts only at pure methanol, at 0.34 bar. Dissolved CO₂ raises the bubble pressure steeply; the curves meet near 150 bar, the mixture critical point. At 60 bar the liquid holds 25 % CO₂ and the vapour 99 %.</p><p>Set <i>k</i><sub>12</sub> to 0.05: a liquid with 10 % CO₂ then boils at 47 bar instead of 30 bar, and near 24 % CO₂ the bubble curve climbs past 300 bar.</p>`,
   },
   {
-    id: 'kij', title: 'What k₁₂ Does', s: cs({ kij: 0.05 }),
-    text: `<p>The same pair with <i>k</i><sub>12</sub> = 0.05: the cross attraction is 5 % weaker than the geometric mean. CO₂ is pushed out of the liquid, and a liquid with 10 % CO₂ boils at 47 bar instead of 30 bar.</p><p>Near 24 % CO₂ the bubble curve climbs past 300 bar, between two dense phases: the liquid no longer mixes with compressed CO₂. The pure substances stay as they are; <i>k</i><sub>12</sub> is the one number a mixture adds.</p>`,
+    id: 'meoh-water', title: 'Methanol and Water', s: cs({ pair: 'meoh-water', T: 333.15, p: 0.6, z: 0.5 }),
+    text: `<p>Both molecules carry a donor and an acceptor, so methanol also bonds to water. The cross bond takes the mean of the two bond energies; nothing is fitted to the mixture.</p><p>Both pure ends are liquids at 60 °C, so the diagram runs from water at 0.20 bar to methanol at 0.82 bar, with no azeotrope. At 0.6 bar the liquid holds 26 % methanol, the vapour 71 %.</p>`,
   },
   {
-    id: 'meoh-water', title: 'Methanol and Water: Cross-Association', s: cs({ pair: 'meoh-water', T: 333, p: 0.6 }),
-    text: `<p>Both molecules carry a donor and an acceptor, so methanol also bonds to water. The cross bond takes the mean of the two bond energies; nothing is fitted to the mixture.</p><p>Both pure ends are liquids at 333 K, so the diagram runs from water at 0.20 bar to methanol at 0.81 bar, with no azeotrope. At 0.6 bar the liquid holds 27 % methanol, the vapour 71 %.</p>`,
-  },
-  {
-    id: 'co2-n2', title: 'Carbon Dioxide and Nitrogen: Two Quadrupoles', s: cs({ pair: 'co2-n2', T: 250, p: 50, z: 0.8 }),
-    text: `<p>Now nitrogen is above its critical temperature. The diagram starts at pure CO₂, at 18 bar, and the curves close near 255 bar.</p><p>Both molecules have a quadrupole; the cross term takes the two moments and the mean diameter. At 50 bar the liquid is 96 % CO₂, the vapour only 47 %: nitrogen stays in the gas.</p>`,
-  },
-  {
-    id: 'one-phase', title: 'Above Both Critical Points', s: cs({ pair: 'co2-n2', T: 320, p: 200, z: 0.5 }),
-    text: `<p>At 320 K both components are above their critical temperatures, and no pressure splits the mixture: panels 2 and 4 stay empty.</p><p>The fugacity coefficients still matter. At 200 bar <i>φ</i> of CO₂ is 0.50 and that of nitrogen 1.14: CO₂ is held by the attraction, nitrogen pushed by the repulsion. Panel 3 shows both from 0.1 to 300 bar.</p>`,
+    id: 'co2-n2', title: 'Carbon Dioxide and Nitrogen', s: cs({ pair: 'co2-n2', T: 253.15, p: 50, z: 0.8 }),
+    text: `<p>Nitrogen is above its critical temperature. The diagram starts at pure CO₂, at 20 bar, and the curves meet near 240 bar. Both molecules have a quadrupole; their cross term needs no parameter of its own. At 50 bar the liquid is 96 % CO₂, the vapour only 51 %.</p><p>Raise <i>T</i> above 32 °C, the critical temperature of CO₂: no pressure splits the mixture any more, and panel 3 shows the fugacity coefficients of the one phase.</p>`,
   },
 ];
 
