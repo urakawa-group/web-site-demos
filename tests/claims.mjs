@@ -21,6 +21,8 @@ import { CASES as PCA_CASES, solve as pcaSolve } from '../demos/spectroscopy/ran
 import { CASES as EFA_CASES, solve as efaSolve } from '../demos/spectroscopy/rank/efa/model.js';
 import { CASES as PC_CASES, solve as pcSolve } from '../demos/thermodynamics/pc-saft/building/model.js';
 import { CASES as PURE_CASES, solve as pureSolve } from '../demos/thermodynamics/pc-saft/pure/model.js';
+import { CASES as MIX_CASES, solve as mixSolve, ends as mixEnds } from '../demos/thermodynamics/pc-saft/mixtures/model.js';
+import { critical as pcCritical } from '../demos/thermodynamics/pc-saft/pcsaft.js';
 import { substance } from '../demos/thermodynamics/pc-saft/parameters.js';
 import { molL, bar, termsOf, compressibility, helmholtz, densityAt } from '../demos/thermodynamics/pc-saft/fluid.js';
 
@@ -444,6 +446,28 @@ const win = a => a.present.map(p => [p.indexOf(true), p.lastIndexOf(true)]);
     check('water', 'εAB seven times ε', D.sub.epsAB / D.sub.eps, r0(D.sub.epsAB / D.sub.eps) === 7); }
   { const D = pu('methanol'), w = pu('water').sub; check('methanol', 'boils at 338 K, critical 532 K', `${D.env.boil}, ${D.env.crit.T}`, r0(D.env.boil) === 338 && r0(D.env.crit.T) === 532);
     check('methanol', 'ε about half of water, εAB a little stronger', D.sub.eps / w.eps, D.sub.eps / w.eps > 0.45 && D.sub.eps / w.eps < 0.55 && D.sub.epsAB > w.epsAB && D.sub.epsAB < 1.25 * w.epsAB); } }
+
+{ const cache = new Map(), mx = (id, change = {}) => mixSolve({ ...structuredClone(MIX_CASES.find(c => c.id === id).s), ...change }, cache);
+  const pct = v => Math.round(100 * v), b1 = v => (v / 1e5).toFixed(1), at = (S, x) => S.branches.flat().find(q => Math.abs(q.x - x) < 1e-9);
+  { const S = mx('co2-meoh'), E = mixEnds(S.branches), tc = pcCritical(S.comps[0]).T;
+    check('co2-meoh', 'CO₂ above its critical temperature at 313 K; diagram starts at methanol, 0.34 bar', `${tc}, ${E.pure}`, tc < 313 && E.pure[0] == null && (E.pure[1] / 1e5).toFixed(2) === '0.34');
+    check('co2-meoh', 'curves close near 150 bar', b1(E.top.p), E.top.p > 145e5 && E.top.p < 160e5 && E.top.x > 0 && E.top.x < 1);
+    check('co2-meoh', 'at 60 bar liquid 25 % CO₂, vapour 99 %', `${S.tie.x}, ${S.tie.y}`, pct(S.tie.x) === 25 && pct(S.tie.y) === 99);
+    const T2 = mx('co2-meoh', { z: 0.8 }).tie;
+    check('co2-meoh', 'another feed: the same tie line', `${T2.x}, ${T2.y}`, Math.abs(T2.x - S.tie.x) < 1e-9 && Math.abs(T2.y - S.tie.y) < 1e-9); }
+  { const K = mx('kij'), Z = mx('kij', { kij: 0 }), a = at(K, 0.1), b = at(Z, 0.1), hi = K.branches.flat().filter(q => q.p > 300e5);
+    check('kij', 'a liquid with 10 % CO₂ boils at 47 bar instead of 30 bar', `${b1(a.p)}, ${b1(b.p)}`, Math.round(a.p / 1e5) === 47 && Math.round(b.p / 1e5) === 30);
+    check('kij', 'past 300 bar near 24 % CO₂, between two dense phases', hi.map(q => `${q.x.toFixed(3)}: ${(q.rhoL / q.rhoV).toFixed(2)}`).join('; '), hi.length > 0 && hi.every(q => pct(q.x) === 24 && q.rhoL / q.rhoV < 1.3)); }
+  { const S = mx('meoh-water'), E = mixEnds(S.branches), pts = S.branches.flat().filter(q => q.x > 0 && q.x < 1);
+    check('meoh-water', 'water 0.20 bar, methanol 0.81 bar', E.pure.map(v => v / 1e5).join(', '), (E.pure[1] / 1e5).toFixed(2) === '0.20' && (E.pure[0] / 1e5).toFixed(2) === '0.81');
+    check('meoh-water', 'no azeotrope: y above x everywhere', Math.min(...pts.map(q => q.y - q.x)), pts.every(q => q.y > q.x));
+    check('meoh-water', 'at 0.6 bar liquid 27 % methanol, vapour 71 %', `${S.tie.x}, ${S.tie.y}`, pct(S.tie.x) === 27 && pct(S.tie.y) === 71); }
+  { const S = mx('co2-n2'), E = mixEnds(S.branches), tc = pcCritical(S.comps[1]).T;
+    check('co2-n2', 'N₂ above its critical temperature; starts at CO₂, 18 bar; closes near 255 bar', `${tc}, ${E.pure}, ${b1(E.top.p)}`, tc < 250 && E.pure[1] == null && Math.round(E.pure[0] / 1e5) === 18 && Math.abs(E.top.p / 1e5 - 255) < 3);
+    check('co2-n2', 'at 50 bar liquid 96 % CO₂, vapour 47 %', `${S.tie.x}, ${S.tie.y}`, pct(S.tie.x) === 96 && pct(S.tie.y) === 47); }
+  { const S = mx('one-phase'), tc = S.comps.map(c => pcCritical(c).T), ph = S.phases[0].phi;
+    check('one-phase', 'both above their critical temperatures at 320 K, no split', `${tc}, ${S.branches.length}`, tc.every(t => t < 320) && S.branches.length === 0 && S.tie == null);
+    check('one-phase', 'φ CO₂ 0.50, N₂ 1.14 at 200 bar', ph.join(', '), ph[0].toFixed(2) === '0.50' && ph[1].toFixed(2) === '1.14'); } }
 
 assert.equal(failed, 0, `${failed} statement(s) of the case texts no longer hold`);
 console.log('claims: all case texts hold');

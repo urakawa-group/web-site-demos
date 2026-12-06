@@ -3,7 +3,7 @@
  * model, the phase envelope, an isotherm, the contributions over density.
  * No document in here, so tests/claims.mjs can check what the case texts say.
  */
-import { helmholtz, compressibility, pressure, saturation, critical, densityAt, densityTP, residual, lnPhi, N_A } from './pcsaft.js';
+import { helmholtz, compressibility, pressure, saturation, critical, densityAt, densityTP, residual, lnPhi, secondVirial, responses, N_A } from './pcsaft.js';
 
 /**
  * The terms of the model, in the order they build on each other. Each is on or off; a term needs the ones in
@@ -98,7 +98,8 @@ const R_GAS = 8.314462618;   // J/(mol K)
 
 /**
  * The fluid at T (K) and p (bar), as a page shows it: the stable density, the phase it is in, Z, the fugacity
- * coefficient and the fugacity, and the residual enthalpy (J/mol) and entropy at (p, T) (J/(mol K)). crit names
+ * coefficient and the fugacity, the residual enthalpy (J/mol) and entropy at (p, T) (J/(mol K)), the isothermal
+ * compressibility κT (1/Pa) and the thermal expansion αp (1/K). crit names
  * the phase; null where the model has no root.
  */
 export function stateAt(sub, T, pBar, terms, crit) {
@@ -106,7 +107,12 @@ export function stateAt(sub, T, pBar, terms, crit) {
   if (!d) return null;
   const r = residual(sub, T, d.rho, terms), lnphi = lnPhi(sub, T, d.rho, terms);
   const phase = !crit ? 'gas' : T >= crit.T ? (pBar * 1e5 >= crit.p ? 'supercritical' : 'gas') : d.rho > crit.rho ? 'liquid' : 'vapour';
-  return { rho: d.rho, eta: d.eta, phase, Z: r.Z, phi: Math.exp(lnphi), f: pBar * Math.exp(lnphi), h: r.h * R_GAS * T, s: r.s * R_GAS };
+  const resp = responses(sub, T, d.rho, terms);
+  return { rho: d.rho, eta: d.eta, phase, Z: r.Z, phi: Math.exp(lnphi), f: pBar * Math.exp(lnphi), h: r.h * R_GAS * T, s: r.s * R_GAS, kappaT: resp.kappaT, alphaP: resp.alphaP };
+}
+/** The second virial coefficient at T, in cm³/mol. */
+export function virial(sub, T, terms) {
+  return secondVirial(sub, T, terms) * N_A * 1e-24;
 }
 /** The enthalpy of vaporisation at T, J/mol: the ideal-gas parts cancel, so it is the difference of the residual ones. */
 export function vaporisation(sub, T, sat, terms) {

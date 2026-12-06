@@ -16,7 +16,8 @@ import { rotate, relativeError as relErrTwo } from '../demos/spectroscopy/mcr-al
 import { run, lsC, lsS, relativeError, unimodalFit, chain, congruence, match } from '../demos/spectroscopy/mcr-als/als.js';
 import { bandTest } from '../demos/spectroscopy/mcr-als/bands.js';
 import { readFileSync } from 'node:fs';
-import { saturation, critical, pressure, densityTP, residual, lnPhi, N_A } from '../demos/thermodynamics/pc-saft/pcsaft.js';
+import { saturation, critical, pressure, densityTP, residual, lnPhi, secondVirial, responses, N_A } from '../demos/thermodynamics/pc-saft/pcsaft.js';
+import { pressureMix, lnPhiMix, densityMix, bubblePoint, pxy, tieLine, leverRule } from '../demos/thermodynamics/pc-saft/mixture.js';
 
 const close = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} against ${b}`);
 const test = (name, fn) => { fn(); console.log(`ok   ${name}`); };
@@ -156,6 +157,46 @@ test('PC-SAFT: density from T and p picks the stable root; residual enthalpy and
     const res = residual(sub, r.T, near);
     close(res.h * R * r.T / r.h, 1, 1e-4, `${what} h`);
     close((res.s - Math.log(res.Z)) * R / r.s, 1, 1e-4, `${what} s`);
+  }
+});
+
+test('PC-SAFT: compressibility, thermal expansion and second virial coefficient match FeOs', () => {
+  const { responses: R } = JSON.parse(readFileSync(new URL('./pcsaft-feos.json', import.meta.url), 'utf8'));
+  const [m, sigma, eps, kappa, epsAB, Q] = R.par, sub = { m, sigma, eps, kappa, epsAB, Q };
+  for (const [T, p, rho, kT, aP, B] of R.rows) {
+    const r = responses(sub, T, rho * N_A * 1e-30);
+    close(r.kappaT / kT, 1, 1e-4, `κT ${T} K`); close(r.alphaP / aP, 1, 1e-4, `αp ${T} K`);
+    close(secondVirial(sub, T) * N_A * 1e-30 / B, 1, 1e-4, `B ${T} K`);
+  }
+});
+
+
+test('PC-SAFT mixtures: pressure, fugacity coefficients and bubble points match FeOs', () => {
+  // CO₂ + methanol (quadrupole with association, k_ij 0 and 0.05), methanol + water (cross-association), CO₂ + N₂ (two quadrupoles)
+  const { binaries } = JSON.parse(readFileSync(new URL('./pcsaft-feos.json', import.meta.url), 'utf8'));
+  const sub = p => ({ m: p[0], sigma: p[1], eps: p[2], kappa: p[3], epsAB: p[4], Q: p[5], mu: p[6] }), n = r => r * N_A * 1e-30;
+  for (const r of binaries.rows) {
+    const c = [sub(r.pa), sub(r.pb)], k = [[0, r.kij], [r.kij, 0]], name = `${r.a} + ${r.b} at ${r.T} K, k_ij ${r.kij}`;
+    for (const s of r.states) {
+      close(pressureMix(c, s.x, r.T, n(s.rho), k) / s.p, 1, 2e-5, `${name}: p`);
+      lnPhiMix(c, s.x, r.T, n(s.rho), k).forEach((v, i) => close(v, s.lnphi[i], 2e-5, `${name}: ln φ${i + 1}`));
+    }
+    for (const b of r.bubble) {
+      const g = bubblePoint(c, [b.x, 1 - b.x], r.T, k, { p: b.p * 1.2, y: [b.y, 1 - b.y] });
+      assert.ok(g, `${name}: bubble point at x ${b.x}`);
+      close(g.p / b.p, 1, 3e-5, `${name}: bubble p at x ${b.x}`);
+      close(g.y[0], b.y, 1e-5, `${name}: y at x ${b.x}`);
+      close(g.rhoL / n(b.rhoL), 1, 1e-5, `${name}: ρL at x ${b.x}`);
+    }
+  }
+  for (const t of binaries.ties) {
+    const c = [sub(t.pa), sub(t.pb)], k = [[0, 0], [0, 0]], name = `${t.a} + ${t.b} at ${t.T} K, ${t.p / 1e5} bar`;
+    const tie = tieLine(c, t.T, t.p, k, pxy(c, t.T, k));
+    assert.ok(tie, `${name}: tie line`);
+    close(tie.x, t.x, 1e-5, `${name}: x`); close(tie.y, t.y, 1e-5, `${name}: y`); close(leverRule(t.z[0], tie), t.beta, 1e-5, `${name}: β`);
+    const rho = densityMix(c, t.hp.x, t.T, t.hp.p, k), lp = lnPhiMix(c, t.hp.x, t.T, rho, k);
+    close(rho / n(t.hp.rho), 1, 1e-5, `${name}: ρ at 200 bar`);
+    lp.forEach((v, i) => close(v, t.hp.lnphi[i], 2e-5, `${name}: ln φ${i + 1} at 200 bar`));
   }
 });
 

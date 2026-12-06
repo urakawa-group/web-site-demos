@@ -27,21 +27,22 @@ export const pStr = (pBar, pu) => `${sig(pu.to(pBar))} ${pu.u}`;
 /**
  * The rows of the values table. E: the envelope (or null), boil: T at 1.013 bar, sat: the coexistence at T,
  * state: stateAt(...) at T and p, dhvap in J/mol, T in K, p in bar, tu and pu the units shown, siteRow: an extra
- * row for the coexistence (hydrogen bonds), title: the heading.
+ * row for the coexistence (hydrogen bonds), title: the heading, B: the second virial coefficient at T in cm³/mol.
  */
-export function valueRows({ title, E, boil, sat, state, dhvap, T, p, tu, pu, siteRow = '' }) {
+export function valueRows({ title, E, boil, sat, state, dhvap, T, p, tu, pu, siteRow = '', B = null }) {
   const tv = v => (v == null ? v : tu.to(v)), pv = v => (v == null ? v : pu.to(v));
   let r = `<tr><th colspan="2">${title}</th></tr>`;
   r += `<tr><td><i>T</i><sub>c</sub> / ${tu.u}</td><td>${sig(tv(E?.crit.T))}</td></tr>`;
   r += `<tr><td><i>p</i><sub>c</sub> / ${pu.u}</td><td>${sig(E && pv(bar(E.crit.p)))}</td></tr>`;
   r += `<tr><td><i>ρ</i><sub>c</sub> / mol L⁻¹</td><td>${sig(E && molL(E.crit.rho))}</td></tr>`;
   r += `<tr><td><i>T</i> at 1.013 bar / ${tu.u}</td><td>${sig(tv(boil))}</td></tr>`;
-  r += `<tr><th colspan="2">coexistence at ${tStr(T, tu)}</th></tr>`;
+  r += `<tr><th colspan="2">at ${tStr(T, tu)}: coexistence</th></tr>`;
   r += `<tr><td><i>p</i><sup>sat</sup> / ${pu.u}</td><td>${sat ? sig(pv(bar(sat.p))) : '–'}</td></tr>`;
   r += `<tr><td><i>ρ</i><sup>V</sup> / mol L⁻¹</td><td>${sat ? sig(molL(sat.rhoV)) : '–'}</td></tr>`;
   r += `<tr><td><i>ρ</i><sup>L</sup> / mol L⁻¹</td><td>${sig(sat && molL(sat.rhoL))}</td></tr>`;
   r += `<tr><td>Δ<i>h</i><sub>vap</sub> / kJ mol⁻¹</td><td>${sig(dhvap == null ? null : dhvap / 1000)}</td></tr>`;
   r += siteRow;
+  r += `<tr><td><i>B</i>(<i>T</i>) / cm³ mol⁻¹</td><td>${sig(B)}</td></tr>`;
   r += `<tr><th colspan="2">fluid at ${tStr(T, tu)}, ${pStr(p, pu)}</th></tr>`;
   r += `<tr><td>phase</td><td>${state?.phase ?? '–'}</td></tr>`;
   r += `<tr><td><i>ρ</i> / mol L⁻¹</td><td>${state ? sig(molL(state.rho)) : '–'}</td></tr>`;
@@ -50,5 +51,7 @@ export function valueRows({ title, E, boil, sat, state, dhvap, T, p, tu, pu, sit
   r += `<tr><td><i>f</i> / ${pu.u}</td><td>${state ? sig(pv(state.f)) : '–'}</td></tr>`;
   r += `<tr><td><i>h</i><sup>res</sup> / kJ mol⁻¹</td><td>${sig(state && state.h / 1000)}</td></tr>`;
   r += `<tr><td><i>s</i><sup>res</sup> / J mol⁻¹ K⁻¹</td><td>${sig(state?.s)}</td></tr>`;
+  r += `<tr><td><i>κ</i><sub><i>T</i></sub> / MPa⁻¹</td><td>${sig(state && state.kappaT * 1e6)}</td></tr>`;
+  r += `<tr><td><i>α</i><sub><i>p</i></sub> / K⁻¹</td><td>${sig(state?.alphaP)}</td></tr>`;
   return r;
 }

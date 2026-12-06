@@ -63,6 +63,8 @@ const DC0 = [-0.0646774, 0.1975882, -0.8087562, 0.6902849, 0];
 const DC1 = [-0.9520876, 2.9924258, -2.3802636, -0.2701261, 0];
 const DC2 = [-0.6260979, 1.2924686, 1.6542783, -3.4396744, 0];
 
+/** The universal constants, for the mixture module: one set of numbers, not a copy to keep in step. */
+export const CONSTANTS = { A0, A1, A2, B0, B1, B2, QA0, QA1, QA2, QB0, QB1, QB2, QC0, QC1, QC2, DA0, DA1, DA2, DB0, DB1, DB2, DC0, DC1, DC2 };
 export const K_B = 1.380649e-23;   // J/K
 export const N_A = 6.02214076e23;  // 1/mol
 const ALL = { hs: true, chain: true, disp: true, assoc: true, quad: true, dip: true };
@@ -158,6 +160,25 @@ export function residual(sub, T, rho, terms = ALL) {
   const h = 1e-4 * T, a = helmholtz(sub, T, rho, terms).res, Z = compressibility(sub, T, rho, terms);
   const dadT = (helmholtz(sub, T + h, rho, terms).res - helmholtz(sub, T - h, rho, terms).res) / (2 * h);
   return { h: -T * dadT + Z - 1, s: -T * dadT - a + Math.log(Z), Z };
+}
+
+/**
+ * Second virial coefficient B(T) in Å³ per molecule: Z = 1 + Bρ + …, so B is the slope of ã at zero density,
+ * extrapolated from two small densities (ã/ρ = B + Cρ/2 + …).
+ */
+export function secondVirial(sub, T, terms = ALL) {
+  const h = 1e-7, f = r => helmholtz(sub, T, r, terms).res / r;
+  return 2 * f(h) - f(2 * h);
+}
+/**
+ * Isothermal compressibility κT = 1/(ρ ∂p/∂ρ)T in 1/Pa and thermal expansion αp = (∂p/∂T)ρ / (ρ ∂p/∂ρ)T in 1/K:
+ * the two follow from the pressure alone. Slopes taken numerically.
+ */
+export function responses(sub, T, rho, terms = ALL) {
+  const hr = 1e-5 * rho, hT = 1e-4 * T;
+  const dpdr = (pressure(sub, T, rho + hr, terms) - pressure(sub, T, rho - hr, terms)) / (2 * hr);
+  const dpdT = (pressure(sub, T + hT, rho, terms) - pressure(sub, T - hT, rho, terms)) / (2 * hT);
+  return { kappaT: 1 / (rho * dpdr), alphaP: dpdT / (rho * dpdr) };
 }
 
 const ETA_MAX = 0.7;   // beyond the closest packing of spheres (0.7405) the model means nothing

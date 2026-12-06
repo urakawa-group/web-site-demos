@@ -17,7 +17,8 @@ export const TOTAL = C['ink-900'];
 export const NOW = C['data-highlight'];   // the state at the chosen temperature
 export const STATE = C['ink-900'];        // the state at the chosen temperature and pressure: a ring
 const SEG_FILL = rgba(C['ink-300'], 0.45), BACK_SEG = rgba(C['ink-300'], 0.28), SEG_EDGE = C['ink-700'];
-const TWO_PHASE = rgba(C['ink-300'], 0.13), GUIDE = [2, 3];
+export const TWO_PHASE = rgba(C['ink-300'], 0.13);
+const GUIDE = [2, 3];
 const fmt = (v, d = 2) => (+v).toFixed(d);
 
 const share = (v, top) => Math.max(0, Math.min(1, v / top));   // how strong a parameter is, 0 to 1, for shades and sizes
@@ -51,7 +52,7 @@ function upright(p, s, x, dx, col) {
   ctx.fillStyle = col; richText(ctx, s, 0, 0, font, 'center'); ctx.restore();
 }
 /** The state at T and p: a ring, with its name. */
-function stateMark(p, x, y) {
+export function stateMark(p, x, y) {
   const { ctx, X, Y, inner } = p, px = X(x), py = Y(y);
   if (!(px >= inner.l && px <= inner.r && py >= inner.t && py <= inner.b)) return;
   ctx.save(); ctx.strokeStyle = STATE; ctx.fillStyle = C.surface; ctx.lineWidth = 2;

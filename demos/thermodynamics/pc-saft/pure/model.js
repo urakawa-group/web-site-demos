@@ -8,7 +8,7 @@
  *   fm, fs, fe   factors on m, σ and ε/k; 1 is the published value
  *   T, p         the state, in K and bar: the isotherm, the lines in panels 2 and 3, the values on the right
  */
-import { envelope, isotherm, boilingAt, termsOf, TERMS, stateAt, vaporisation } from '../fluid.js';
+import { envelope, isotherm, boilingAt, termsOf, TERMS, stateAt, vaporisation, virial } from '../fluid.js';
 import { substance, SUBSTANCES } from '../parameters.js';
 
 export const base = { sub: 'argon', set: 'gs2001', fm: 1, fs: 1, fe: 1, T: 120, p: 1 };
@@ -70,6 +70,6 @@ export function solve(st, cache = new Map()) {
   return {
     sub, par: substance(st.sub, st.set), env: E, ghost: pub && env(subOf(pub)), others,
     iso, ghostIso: pub && isotherm(subOf(pub), st.T, ALL), sat: iso.sat,
-    state: stateAt(sub, st.T, st.p, ALL, E?.crit), dhvap: vaporisation(sub, st.T, iso.sat, ALL),
+    state: stateAt(sub, st.T, st.p, ALL, E?.crit), dhvap: vaporisation(sub, st.T, iso.sat, ALL), B: virial(sub, st.T, ALL),
   };
 }

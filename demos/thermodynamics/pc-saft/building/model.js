@@ -11,7 +11,7 @@
  *   view3    'a' | 'Z', and add3 'each' | 'sum': every term by itself, or added up one after the other
  *   view4    'envelope' | 'isotherm'
  */
-import { termsOf, termsFrom, newestOf, subOf, envelope, isotherm, contributions, boilingAt, stateAt, vaporisation } from '../fluid.js';
+import { termsOf, termsFrom, newestOf, subOf, envelope, isotherm, contributions, boilingAt, stateAt, vaporisation, virial } from '../fluid.js';
 import { substance } from '../parameters.js';
 
 const pick = (id, ...keys) => Object.fromEntries(keys.map(k => [k, substance(id)[k] ?? 0]));
@@ -69,6 +69,6 @@ export function solve(st, cache = new Map()) {
     sub, terms, newest, without: polar ? ['quad', 'dip'] : newest ? [newest] : [], env: E, ghost: G, iso, ghostIso, sat: iso.sat,
     con: contributions(sub, st.T, terms, 0.74),
     boil: E ? boilingAt(sub, terms, E.crit) : null,
-    state: stateAt(sub, st.T, st.p, terms, E?.crit), dhvap: vaporisation(sub, st.T, iso.sat, terms),
+    state: stateAt(sub, st.T, st.p, terms, E?.crit), dhvap: vaporisation(sub, st.T, iso.sat, terms), B: virial(sub, st.T, terms),
   };
 }

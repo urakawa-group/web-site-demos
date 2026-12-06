@@ -99,7 +99,7 @@ function drawTable() {
   if (u.Q > 0) rows += `<tr><td><i>Q</i> / DÅ</td><td>${f(u.Q, 4)}</td></tr>`;
   if (u.mu > 0) rows += `<tr><td><i>μ</i> / D</td><td>${f(u.mu, 2)}</td></tr>`;
   rows += `<tr><td><i>M</i> / g mol⁻¹</td><td>${f(S.par.M, 3)}</td></tr>`;
-  rows += valueRows({ title: 'model', E: S.env, boil: S.env?.boil, sat: S.sat, state: S.state, dhvap: S.dhvap, T: st.T, p: st.p, tu: controls.unit('T'), pu: controls.unit('p') });
+  rows += valueRows({ title: 'model', E: S.env, boil: S.env?.boil, sat: S.sat, state: S.state, dhvap: S.dhvap, B: S.B, T: st.T, p: st.p, tu: controls.unit('T'), pu: controls.unit('p') });
   $('readout').innerHTML = rows;
   $('sideNote').innerHTML = 'All values are the model\'s. The model knows no solid: below the triple point its liquid is still a liquid. Click the unit of <i>T</i> or <i>p</i> for another.';
 }
