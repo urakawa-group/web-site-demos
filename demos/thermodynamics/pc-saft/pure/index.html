@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <!--
   PC-SAFT · Pure Substances: one model with the published parameters of
-  argon, nitrogen, carbon dioxide (with and without its quadrupole), water
-  and methanol. Four panels: the molecule, the vapour pressure on a log
+  argon, nitrogen, carbon dioxide (with and without its quadrupole), water,
+  methanol, acetone and dimethyl ether. Four panels: the molecule, the vapour pressure on a log
   scale, the phase envelope and an isotherm. Factors on m, sigma and epsilon
   change the published values, which then stay as a dashed line.
 
   Sources: Gross and Sadowski, Ind. Eng. Chem. Res. 2001 (Table 2); Gross and
   Sadowski, Ind. Eng. Chem. Res. 2002 (Table 1); Gross, AIChE J. 2005
-  (Table A1). The engine is checked against FeOs in tests/engines.mjs.
+  (Table A1); Gross and Vrabec, AIChE J. 2006 (Table 2). The engine is checked against FeOs in tests/engines.mjs.
 
   URL parameters: ?case=<id> picks the case, ?present=1 (or 1.25 to 2) opens
   the presentation view.
@@ -39,7 +39,7 @@
   <div class="wb-head">
     <p class="crumbs"><a href="../index.html">PC-SAFT</a> · Pure Substances</p>
     <h1>PC-SAFT: Pure Substances</h1>
-    <p class="lead">One model, six molecules, each with its published parameters. See how a few numbers per substance set its vapour pressure, its liquid and its critical point.</p>
+    <p class="lead">One model, seven molecules, each with its published parameters. See how a few numbers per substance set its vapour pressure, its liquid and its critical point.</p>
   </div>
 
   <div class="side-open">
@@ -47,7 +47,7 @@
       <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The substance and its published parameters. Click to fold"><span class="sg-name">substance</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
         <div class="ctl"><span>substance</span>
-          <span class="seg ladder" id="subSeg"><button type="button" data-v="argon" title="hard spheres and dispersion only">Ar · argon</button><button type="button" data-v="nitrogen" title="with a small quadrupole">N₂ · nitrogen</button><button type="button" data-v="co2" title="with its quadrupole">CO₂ · carbon dioxide</button><button type="button" data-v="co2-noq" title="fitted without a quadrupole">CO₂ · without quadrupole</button><button type="button" data-v="water" title="two hydrogen-bond sites (2B)">H₂O · water</button><button type="button" data-v="methanol" title="two hydrogen-bond sites (2B)">CH₃OH · methanol</button></span></div>
+          <span class="seg ladder" id="subSeg"><button type="button" data-v="argon" title="hard spheres and dispersion only">Ar · argon</button><button type="button" data-v="nitrogen" title="with a small quadrupole">N₂ · nitrogen</button><button type="button" data-v="co2" title="with its quadrupole">CO₂ · carbon dioxide</button><button type="button" data-v="co2-noq" title="fitted without a quadrupole">CO₂ · without quadrupole</button><button type="button" data-v="water" title="two hydrogen-bond sites (2B)">H₂O · water</button><button type="button" data-v="methanol" title="two hydrogen-bond sites (2B)">CH₃OH · methanol</button><button type="button" data-v="acetone" title="a strong dipole">(CH₃)₂CO · acetone</button><button type="button" data-v="dme" title="a weak dipole">(CH₃)₂O · dimethyl ether</button></span></div>
       </div>
     </section>
 

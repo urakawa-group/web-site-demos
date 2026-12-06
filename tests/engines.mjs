@@ -126,11 +126,11 @@ test('data from an address: numbers, switches and plain names get in, nothing el
 });
 
 test('PC-SAFT: critical point, saturation and pressure match FeOs', () => {
-  // reference values in tests/pcsaft-feos.json; the quadrupole uses the paper's k = 1.380658e-23, FeOs a newer one
+  // reference values in tests/pcsaft-feos.json; the quadrupole and the dipole use the papers' k (1.380658e-23, 1.3807e-23), FeOs a newer one
   const { fluids } = JSON.parse(readFileSync(new URL('./pcsaft-feos.json', import.meta.url), 'utf8'));
   const toA3 = molm3 => molm3 * N_A * 1e-30;
   for (const [name, r] of Object.entries(fluids)) {
-    const [m, sigma, eps, kappa, epsAB, Q] = r.par, sub = { m, sigma, eps, kappa, epsAB, Q }, tol = Q ? 1e-4 : 1e-5;
+    const [m, sigma, eps, kappa, epsAB, Q, mu] = r.par, sub = { m, sigma, eps, kappa, epsAB, Q, mu }, tol = Q || mu ? 1e-4 : 1e-5;
     const c = critical(sub);
     close(c.T / r.Tc, 1, tol, `${name} Tc`); close(c.p / r.pc, 1, tol, `${name} pc`); close(c.rho / toA3(r.rhoc), 1, 1e-3, `${name} ρc`);
     for (const [T, p, rv, rl] of r.sat) {

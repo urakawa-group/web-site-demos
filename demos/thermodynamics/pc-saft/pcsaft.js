@@ -19,7 +19,9 @@
  *                                   default; a term changes nothing for a substance without its parameter)
  * A substance with a quadrupole also has Q, its quadrupole moment in DÅ
  * (PCP-SAFT: Gross, AIChE J. 2005, 51, 2556); { quad: true } switches the
- * term on, and it is in the default. Dipoles are not in here yet.
+ * term on, and it is in the default. A substance with a dipole has mu, its
+ * dipole moment in D (Gross and Vrabec, AIChE J. 2006, 52, 1194); { dip: true }
+ * switches that term on.
  *
  *   helmholtz(sub, T, rho, terms)   { hs, chain, disp, assoc, quad, res, X }: ã per molecule, in units of kT; hs is m ã_hs,
  *                                   chain the bonding term, so hs + chain is the hard chain of A.4
@@ -49,10 +51,20 @@ const QB2 = [6.8682675, -5.1732238, -17.240207, 0, 0];
 const QC0 = [-0.5000437, 6.5318692, -16.014780, 14.425970, 0];
 const QC1 = [2.0002094, -6.7838658, 20.383246, -10.895984, 0];
 const QC2 = [3.1358271, 7.2475888, 3.0759478, 0, 0];
+// the dipole term: Gross and Vrabec, AIChE J. 2006, 52, 1194, Table 1 (index n = 0 … 4)
+const DA0 = [0.3043504, -0.1358588, 1.4493329, 0.3556977, -2.0653308];
+const DA1 = [0.9534641, -1.8396383, 2.0131180, -7.3724958, 8.2374135];
+const DA2 = [-1.1610080, 4.5258607, 0.9751222, -12.281038, 5.9397575];
+const DB0 = [0.2187939, -1.1896431, 1.1626889, 0, 0];
+const DB1 = [-0.5873164, 1.2489132, -0.5085280, 0, 0];
+const DB2 = [3.4869576, -14.915974, 15.372022, 0, 0];
+const DC0 = [-0.0646774, 0.1975882, -0.8087562, 0.6902849, 0];
+const DC1 = [-0.9520876, 2.9924258, -2.3802636, -0.2701261, 0];
+const DC2 = [-0.6260979, 1.2924686, 1.6542783, -3.4396744, 0];
 
 export const K_B = 1.380649e-23;   // J/K
 export const N_A = 6.02214076e23;  // 1/mol
-const ALL = { hs: true, chain: true, disp: true, assoc: true, quad: true };
+const ALL = { hs: true, chain: true, disp: true, assoc: true, quad: true, dip: true };
 
 /** The segment diameter at a temperature: the soft repulsion makes it a little smaller than σ (A.9). */
 export const diameter = (sub, T) => sub.sigma * (1 - 0.12 * Math.exp(-3 * sub.eps / T));
@@ -103,7 +115,22 @@ export function helmholtz(sub, T, rho, terms = ALL) {
     const A3 = 4 * Math.PI ** 2 / 3 * 27 / 64 * rho * rho * e ** 3 * sigma ** 6 * Q2 ** 3 * J3;
     quad = A2 / (1 - A3 / A2);
   }
-  return { hs, chain, disp, assoc, quad, X, res: hs + chain + disp + assoc + quad };
+  // the dipole, pure substance (Gross and Vrabec 2006: eqs 7 to 16, one dipole per molecule, m capped at 2 as in
+  // eqs 15 and 16, the reduced moment of the footnote to Table 2)
+  let dip = 0;
+  if (terms.dip && sub.mu > 0 && rho > 0) {
+    const mu2 = sub.mu ** 2 * 1e4 / 1.3807 / (m * eps * sigma ** 3), e = eps / T, mc = Math.min(m, 2);
+    const f1 = (mc - 1) / mc, f2 = f1 * (mc - 2) / mc;
+    let J2 = 0, J3 = 0;
+    for (let n = 4; n >= 0; n--) {
+      J2 = J2 * eta + (DA0[n] + f1 * DA1[n] + f2 * DA2[n]) + (DB0[n] + f1 * DB1[n] + f2 * DB2[n]) * e;
+      J3 = J3 * eta + DC0[n] + f1 * DC1[n] + f2 * DC2[n];
+    }
+    const A2 = -Math.PI * rho * e * e * sigma ** 3 * mu2 * mu2 * J2;
+    const A3 = -4 * Math.PI ** 2 / 3 * rho * rho * e ** 3 * sigma ** 6 * mu2 ** 3 * J3;
+    dip = A2 / (1 - A3 / A2);
+  }
+  return { hs, chain, disp, assoc, quad, dip, X, res: hs + chain + disp + assoc + quad + dip };
 }
 
 /** Z = 1 + ρ ∂ã/∂ρ (A.22). The slope is taken numerically: one formula to trust, not a second set to keep in step. */

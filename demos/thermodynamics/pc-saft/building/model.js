@@ -4,8 +4,8 @@
  * tests/claims.mjs can run every case and check what its text says.
  *
  * Settings:
- *   hs, chain, disp, assoc, quad   which terms are on (fluid.js: what each needs)
- *   m, sigma, eps, kappa, epsAB, Q   the molecule (pcsaft.js)
+ *   hs, chain, disp, assoc, quad, dip   which terms are on (fluid.js: what each needs)
+ *   m, sigma, eps, kappa, epsAB, Q, mu   the molecule (pcsaft.js)
  *   T        the temperature of panels 2, 3 and the isotherm, K
  *   view3    'a' | 'Z';  view4 'envelope' | 'isotherm'
  */
@@ -13,8 +13,8 @@ import { termsOf, termsFrom, newestOf, subOf, envelope, isotherm, contributions,
 import { substance } from '../parameters.js';
 
 const pick = (id, ...keys) => Object.fromEntries(keys.map(k => [k, substance(id)[k] ?? 0]));
-export const MOLECULE = ['m', 'sigma', 'eps', 'kappa', 'epsAB', 'Q'];
-const methanol = pick('methanol', ...MOLECULE), co2 = pick('co2', ...MOLECULE);
+export const MOLECULE = ['m', 'sigma', 'eps', 'kappa', 'epsAB', 'Q', 'mu'];
+const methanol = pick('methanol', ...MOLECULE), co2 = pick('co2', ...MOLECULE), acetone = pick('acetone', ...MOLECULE);
 export const base = { ...termsOf(4), ...methanol, T: 300, view3: 'a', view4: 'envelope' };
 const cs = o => ({ ...base, ...o });
 
@@ -42,6 +42,10 @@ export const CASES = [
   {
     id: 'quadrupole', title: 'A Quadrupole', s: cs({ ...termsOf(3), quad: true, ...co2, T: 250, view4: 'envelope' }),
     text: `<p>Carbon dioxide, with parameters fitted together with its quadrupole moment. Switched off (dashed), the same <i>m</i>, <i>σ</i> and <i>ε</i> give a critical point at 256 K; with it, 305 K.</p><p>Without the term, a fit can still reach the data with other parameters: the Pure Substances page has CO₂ both ways.</p>`,
+  },
+  {
+    id: 'dipole', title: 'A Dipole', s: cs({ ...termsOf(3), dip: true, ...acetone, T: 400, view4: 'envelope' }),
+    text: `<p>Acetone, with a dipole moment of 2.88 D. Without the dipole term (dashed), the same <i>m</i>, <i>σ</i> and <i>ε</i> give a critical point at 487 K; with it, 522 K. The model then boils at 329 K under one atmosphere.</p><p>Dimethyl ether, at 1.3 D, gains only 5 K: the leading term grows with <i>μ</i> to the fourth power [@gv2006, Eq. 8, p. 1196].</p>`,
   },
 ];
 

@@ -21,6 +21,7 @@ import { CASES as PCA_CASES, solve as pcaSolve } from '../demos/spectroscopy/ran
 import { CASES as EFA_CASES, solve as efaSolve } from '../demos/spectroscopy/rank/efa/model.js';
 import { CASES as PC_CASES, solve as pcSolve } from '../demos/thermodynamics/pc-saft/building/model.js';
 import { CASES as PURE_CASES, solve as pureSolve } from '../demos/thermodynamics/pc-saft/pure/model.js';
+import { substance } from '../demos/thermodynamics/pc-saft/parameters.js';
 import { molL, bar, termsOf, compressibility, helmholtz, densityAt } from '../demos/thermodynamics/pc-saft/fluid.js';
 
 const verbose = process.argv.includes('-v');
@@ -417,6 +418,10 @@ const win = a => a.present.map(p => [p.indexOf(true), p.lastIndexOf(true)]);
     check('association', 'boils at 338 K', D.boil.toFixed(3), Math.round(D.boil) === 338);
     const xl = 100 * X(D.sat.rhoL), xv = 100 * X(D.sat.rhoV);
     check('association', 'free sites 3 % liquid, 92 % vapour', `${xl}, ${xv}`, near(xl, 3, 0) && near(xv, 92, 0)); }
+  { const D = pc('dipole'), r0 = Math.round, st = pcs('dipole');
+    check('dipole', 'Tc 487 K without, 522 K with, boils at 329 K', `${D.ghost.crit.T}, ${D.env.crit.T}, ${D.boil}`, r0(D.ghost.crit.T) === 487 && r0(D.env.crit.T) === 522 && r0(D.boil) === 329);
+    const dme = pcSolve({ ...st, ...substance('dme'), kappa: 0, epsAB: 0, Q: 0 }, cache), gain = dme.env.crit.T - dme.ghost.crit.T;
+    check('dipole', 'dimethyl ether gains 5 K', gain, r0(gain) === 5); }
   { const D = pc('quadrupole'); check('quadrupole', 'Tc 256 K without, 305 K with', `${D.ghost.crit.T}, ${D.env.crit.T}`, near(D.ghost.crit.T, 256, 0) && near(D.env.crit.T, 305, 0)); } }
 
 // PC-SAFT · Pure Substances
@@ -424,6 +429,8 @@ const win = a => a.present.map(p => [p.indexOf(true), p.lastIndexOf(true)]);
   const r0 = v => Math.round(v), crit = D => [D.env.crit.T, bar(D.env.crit.p)];
   const cp = (id, T, p) => { const [t, q] = crit(pu(id)); check(id, `critical point ${T} K, ${p} bar`, `${t.toFixed(2)}, ${q.toFixed(2)}`, r0(t) === T && r0(q) === p); };
   cp('argon', 151, 49); cp('nitrogen', 127, 35); cp('co2', 305, 75); cp('co2-noq', 310, 81);
+  { const D = pu('acetone'), [t, q] = crit(D); check('acetone', 'm 2.74, boils at 329 K, critical 522 K and 57 bar', `${D.sub.m}, ${D.env.boil}, ${t}, ${q}`, D.sub.m.toFixed(2) === '2.74' && r0(D.env.boil) === 329 && r0(t) === 522 && r0(q) === 57); }
+  { const D = pu('dme'), [t, q] = crit(D); check('dme', 'boils at 248 K, critical 407 K and 59 bar, μ less than half of acetone', `${D.env.boil}, ${t}, ${q}`, r0(D.env.boil) === 248 && r0(t) === 407 && r0(q) === 59 && D.sub.mu < 0.5 * pu('acetone').sub.mu); }
   { const b = pu('nitrogen').env.boil; check('nitrogen', 'boils at 77 K', b, r0(b) === 77); }
   { const D = pu('water'); check('water', 'boils at 373 K, critical 697 K', `${D.env.boil}, ${D.env.crit.T}`, r0(D.env.boil) === 373 && r0(D.env.crit.T) === 697);
     check('water', 'εAB seven times ε', D.sub.epsAB / D.sub.eps, r0(D.sub.epsAB / D.sub.eps) === 7);

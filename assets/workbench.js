@@ -491,15 +491,20 @@ export const log = (lo, hi, digits = 2) => {
   const a = Math.log10(lo), span = Math.log10(hi) - a;
   return { min: 0, max: 40, step: 1, toR: v => Math.round(40 * (Math.log10(clamp(v, lo, hi)) - a) / span), fromR: r => 10 ** (a + span * r / 40), fmt: v => (+v).toPrecision(digits) };
 };
-export function valueControls({ bindOf, update, draw, after = () => {} }) {
+export function valueControls({ bindOf, update, draw, after = () => {}, onUnit = () => {} }) {
+  // a binding may list units: [{ u, to, from }], the first the one the value is held in; a click on the unit picks
+  const chosen = new Map();
+  const same = { to: v => v, from: v => v };
+  const unit = key => { const b = bindOf(key); return b.units ? b.units[chosen.get(key) ?? 0] : { u: b.unit, ...same }; };
   const refresh = () => {
     document.querySelectorAll('.vctl').forEach(el => {
-      const b = bindOf(el.dataset.k), v = b.get(), off = b.off?.() ?? false;
+      const b = bindOf(el.dataset.k), v = b.get(), off = b.off?.() ?? false, u = unit(el.dataset.k);
       const range = el.querySelector('input[type=range]'), val = el.querySelector('.val'), rst = el.querySelector('.rst');
       if (!range) return;
       range.value = b.toR(v);
       range.disabled = off; val.disabled = off;
-      if (document.activeElement !== val) val.value = off ? '–' : b.fmt(v);
+      if (document.activeElement !== val) val.value = off ? '–' : b.fmt(u.to(v));
+      const vu = el.querySelector('.vunit'); if (vu && b.units) vu.textContent = u.u;
       rst.hidden = off || b.fmt(v) === b.fmt(b.caseV());
     });
     after();
@@ -507,13 +512,31 @@ export function valueControls({ bindOf, update, draw, after = () => {} }) {
   const fill = root => {
     root.querySelectorAll('.vctl').forEach(el => {
       const b = bindOf(el.dataset.k);
+      const unitEl = b.units ? `<button type="button" class="vunit pick" title="click: show in another unit">${unit(el.dataset.k).u}</button>` : b.unit ? `<span class="vunit">${b.unit}</span>` : '';
       el.innerHTML = `<span class="vlab">${b.label}
-          <input class="val" type="text" inputmode="decimal" aria-label="${el.dataset.k} value">${b.unit ? `<span class="vunit">${b.unit}</span>` : ''}
+          <input class="val" type="text" inputmode="decimal" aria-label="${el.dataset.k} value">${unitEl}
           <button type="button" class="rst" title="back to the case's value · double-click the slider for the default">↺</button></span>
         <input type="range" min="${b.min}" max="${b.max}" step="${b.step}" title="double-click: default">`;
     });
     refresh();
   };
+  // the list of units under a unit that was clicked
+  let menu = null;
+  const close = () => { menu?.remove(); menu = null; };
+  document.addEventListener('click', e => {
+    const pick = e.target.closest?.('.vunit.pick'), item = e.target.closest?.('.unit-menu button');
+    if (item) {
+      const k = menu.dataset.k; chosen.set(k, +item.dataset.i); close(); refresh(); onUnit(k, unit(k)); return;
+    }
+    if (!pick) { close(); return; }
+    const k = pick.closest('.vctl').dataset.k, b = bindOf(k);
+    if (menu?.dataset.k === k) { close(); return; }
+    close();
+    menu = document.createElement('div');
+    menu.className = 'unit-menu'; menu.dataset.k = k;
+    menu.innerHTML = b.units.map((u, i) => `<button type="button" data-i="${i}" class="${i === (chosen.get(k) ?? 0) ? 'on' : ''}">${u.u}</button>`).join('');
+    pick.after(menu);
+  });
   const apply = (key, v) => {
     const b = bindOf(key);
     b.set(v);
@@ -527,7 +550,7 @@ export function valueControls({ bindOf, update, draw, after = () => {} }) {
     const el = e.target.closest?.('.vctl');
     if (!el || !e.target.classList.contains('val')) return;
     const v = parseFloat(e.target.value.replace(',', '.'));
-    if (Number.isFinite(v)) apply(el.dataset.k, v);
+    if (Number.isFinite(v)) apply(el.dataset.k, unit(el.dataset.k).from(v));
     e.target.blur(); refresh();
   });
   document.addEventListener('keydown', e => {
@@ -541,7 +564,7 @@ export function valueControls({ bindOf, update, draw, after = () => {} }) {
     const el = e.target.closest?.('.vctl');
     if (el && e.target.type === 'range') apply(el.dataset.k, bindOf(el.dataset.k).def);
   });
-  return { fill, refresh, apply };
+  return { fill, refresh, apply, unit };
 }
 
 /* ---------------------------------------------------------------------------

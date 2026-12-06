@@ -366,6 +366,15 @@ table.readout.side td:first-child { font-weight: var(--t-control-value-weight); 
 .ctl.num input:disabled, .sp-body input:disabled + span, .sp-body select:disabled, .seg button:disabled { opacity: 0.45; }
 .ctl.num input#period { width: 90px; }
 
+/* a unit that can be clicked for another (valueControls, binding.units) */
+.vlab { position: relative; }
+.vunit.pick { font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px dotted var(--ink-300); padding: 0; cursor: pointer; }
+.vunit.pick:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.unit-menu { position: absolute; right: 0; top: 100%; z-index: 20; display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow-menu); }
+.unit-menu button { font: inherit; font-size: var(--t-control-size); text-align: left; padding: 3px 12px; background: none; border: 0; cursor: pointer; color: var(--t-control-color); }
+.unit-menu button:hover { background: var(--surface-hover); }
+.unit-menu button.on { color: var(--accent); font-weight: var(--t-control-value-weight); }
+
 /* an on/off switch */
 .switch { position: relative; display: inline-block; width: 30px; height: 17px; flex: none; cursor: pointer; }
 .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
@@ -375,15 +384,14 @@ table.readout.side td:first-child { font-weight: var(--t-control-value-weight); 
 .switch input:checked + span::after { left: 15px; }
 .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* a list of terms, each on or off, with a colour and an "i" for what it does (PC-SAFT) */
+/* a list of terms, each on or off, its name in the colour of the term, an "i" for what it does (PC-SAFT) */
 .term-list { display: grid; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .term-row { display: flex; align-items: center; gap: var(--space-2); padding: 5px 8px; border-top: 1px solid var(--line-soft); cursor: pointer; }
 .term-row:first-child { border-top: 0; }
 .term-row.on { background: var(--accent-tint); }
 .term-row .term-name { flex: 1; min-width: 0; color: var(--t-control-color); }
 .term-row.on .term-name { color: var(--t-control-value-color); font-weight: var(--t-control-value-weight); }
-.term-row .term-sw { width: 14px; height: 3px; border-radius: 2px; background: var(--c); flex: none; }
-.term-row:not(.on) .term-sw { opacity: 0.35; }
+.term-row:not(.on) .term-name { opacity: 0.5; }
 .term-head { display: flex; align-items: center; gap: var(--space-2); }
 .term-i { flex: none; width: 16px; height: 16px; padding: 0; font: inherit; font-size: 10px; font-weight: 600; line-height: 14px; text-align: center; color: var(--ink-300); background: none; border: 1px solid var(--line); border-radius: 50%; cursor: help; }
 .term-i:hover, .term-i:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
@@ -459,6 +467,9 @@ canvas.interactive { touch-action: none; }
 .legend span.bar::before { width: 10px; height: 10px; border: 0; background: var(--c); vertical-align: -1px; }
 .legend span.outline::before { width: 10px; height: 10px; border: 1px dashed var(--c); background: none; vertical-align: -1px; }
 .legend span.tick::before { width: 14px; border-top-width: 3px; }
+.legend span.label { color: var(--c); }
+.legend span.label::before { display: none; }
+.legend span.ring::before { width: 7px; height: 7px; border: 2px solid var(--c); border-radius: 50%; background: none; vertical-align: 0; }
 .legend span.dot::before { width: 9px; height: 9px; border: 0; border-radius: 50%; background: var(--c); vertical-align: 0; }
 .legend span.ring::before { width: 7px; height: 7px; border: 2px solid var(--c); border-radius: 50%; background: var(--surface); vertical-align: 0; }
 .legend span.area::before { width: 14px; height: 10px; border: 0; background: linear-gradient(90deg, var(--map-pos) 50%, var(--map-neg) 50%); opacity: 0.35; vertical-align: -1px; }

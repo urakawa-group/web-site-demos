@@ -2,7 +2,8 @@
 <!--
   PC-SAFT · Building the Model: the equation of state put together one term at
   a time on one molecule. Ideal gas, hard spheres, the chain, dispersion, then
-  hydrogen bonds (methanol) and a quadrupole (carbon dioxide). Four panels: the
+  hydrogen bonds (methanol), a quadrupole (carbon dioxide) and a
+  dipole (acetone). Four panels: the
   molecule as the model sees it, the pair potential of a segment with its
   temperature-dependent diameter, every term of the Helmholtz energy (or of Z)
   over density, and the phase envelope or an isotherm with the step before
@@ -11,6 +12,7 @@
   Sources: Gross and Sadowski, Ind. Eng. Chem. Res. 2001 (Eqs. 1, 3 and
   Appendix A, Table 1); Gross and Sadowski, Ind. Eng. Chem. Res. 2002
   (association, Table 1); Gross, AIChE J. 2005 (quadrupole, Tables 2 and A1);
+  Gross and Vrabec, AIChE J. 2006 (dipole, Table 1);
   Chapman et al., Fluid Phase Equilib. 1989 (Eqs. 2, 3, 6). The engine is
   checked against FeOs in tests/engines.mjs.
 
@@ -56,7 +58,7 @@
     </section>
 
     <section class="sgroup" data-g="molecule">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The pure-component parameters: segments, their size, their attraction, the hydrogen bond and the quadrupole. A parameter is grey while its term is off. Click to fold"><span class="sg-name">molecule</span><span class="sg-sum"></span></button></div>
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The pure-component parameters: segments, their size, their attraction, the hydrogen bond, the quadrupole and the dipole, each in the colour of its term. A parameter is grey while its term is off. Click to fold"><span class="sg-name">molecule</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
         <div class="ctl vctl" data-k="m"></div>
         <div class="ctl vctl" data-k="sigma"></div>
@@ -64,6 +66,7 @@
         <div class="ctl vctl" data-k="kappa"></div>
         <div class="ctl vctl" data-k="epsAB"></div>
         <div class="ctl vctl" data-k="Q"></div>
+        <div class="ctl vctl" data-k="mu"></div>
       </div>
     </section>
 

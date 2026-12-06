@@ -8,13 +8,13 @@ import { helmholtz, compressibility, pressure, saturation, critical, densityAt, 
 /**
  * The terms of the model, in the order they build on each other. Each is on or off; a term needs the ones in
  * NEEDS (the chain bonds hard spheres, dispersion is a perturbation around the hard chain, association and the
- * quadrupole are added to PC-SAFT with dispersion), so switching one on switches those on, and switching one
+ * quadrupole and the dipole are added to PC-SAFT with dispersion), so switching one on switches those on, and switching one
  * off switches off what needs it.
  */
-export const TERMS = ['hs', 'chain', 'disp', 'assoc', 'quad'];
-export const TERM_NAME = { hs: 'hard sphere', chain: 'chain', disp: 'dispersion', assoc: 'association', quad: 'quadrupole' };
-export const NEEDS = { hs: [], chain: ['hs'], disp: ['hs', 'chain'], assoc: ['hs', 'chain', 'disp'], quad: ['hs', 'chain', 'disp'] };
-/** The first n terms on: used where all of the model is wanted (termsOf(5)). */
+export const TERMS = ['hs', 'chain', 'disp', 'assoc', 'quad', 'dip'];
+export const TERM_NAME = { hs: 'hard sphere', chain: 'chain', disp: 'dispersion', assoc: 'association', quad: 'quadrupole', dip: 'dipole' };
+export const NEEDS = { hs: [], chain: ['hs'], disp: ['hs', 'chain'], assoc: ['hs', 'chain', 'disp'], quad: ['hs', 'chain', 'disp'], dip: ['hs', 'chain', 'disp'] };
+/** The first n terms on (termsOf(TERMS.length): all of the model). */
 export const termsOf = n => Object.fromEntries(TERMS.map((t, i) => [t, i < n]));
 /** The terms of a page's settings, which hold one switch per term. */
 export const termsFrom = st => Object.fromEntries(TERMS.map(t => [t, !!st[t]]));
@@ -31,7 +31,7 @@ export function modelName(terms) {
   if (!terms.hs) return 'ideal gas';
   if (!terms.chain) return 'hard spheres';
   if (!terms.disp) return 'hard chains';
-  return ['PC-SAFT', terms.assoc && 'association', terms.quad && 'quadrupole'].filter(Boolean).join(' + ');
+  return ['PC-SAFT', terms.assoc && 'association', terms.quad && 'quadrupole', terms.dip && 'dipole'].filter(Boolean).join(' + ');
 }
 
 /** Plot units: density in mol/L from Å⁻³, pressure in bar from Pa. */
@@ -40,7 +40,7 @@ export const fromMolL = c => c * 1000 * N_A / 1e30;
 export const bar = p => p / 1e5;
 
 /** The parameters the engine needs, from a page's settings. */
-export const subOf = st => ({ m: st.m, sigma: st.sigma, eps: st.eps, kappa: st.kappa ?? 0, epsAB: st.epsAB ?? 0, Q: st.Q ?? 0 });
+export const subOf = st => ({ m: st.m, sigma: st.sigma, eps: st.eps, kappa: st.kappa ?? 0, epsAB: st.epsAB ?? 0, Q: st.Q ?? 0, mu: st.mu ?? 0 });
 
 /**
  * Vapour and liquid from 0.45 Tc up to the critical point, closer together near the top where the envelope bends:
@@ -75,12 +75,11 @@ export function isotherm(sub, T, terms, etaMax = 0.55, n = 220) {
 export function contributions(sub, T, terms, etaMax = 0.5, n = 120) {
   const eta = [], a = {}, Z = {};
   for (const t of TERMS) { a[t] = []; Z[t] = []; }
-  const key = { hs: 'hs', chain: 'chain', disp: 'disp', assoc: 'assoc', quad: 'quad' };
-  for (let i = 1; i <= n; i++) {
+    for (let i = 1; i <= n; i++) {
     const e = etaMax * i / n, r = densityAt(sub, T, e), h = 1e-4 * r;
     const lo = helmholtz(sub, T, r - h, terms), hi = helmholtz(sub, T, r + h, terms), at = helmholtz(sub, T, r, terms);
     eta.push(e);
-    for (const t of TERMS) { a[t].push(terms[t] ? at[key[t]] : 0); Z[t].push(terms[t] ? r * (hi[key[t]] - lo[key[t]]) / (2 * h) : 0); }
+    for (const t of TERMS) { a[t].push(terms[t] ? at[t] : 0); Z[t].push(terms[t] ? r * (hi[t] - lo[t]) / (2 * h) : 0); }
   }
   return { eta, a, Z };
 }

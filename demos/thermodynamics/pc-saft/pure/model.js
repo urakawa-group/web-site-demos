@@ -8,11 +8,11 @@
  *   fm, fs, fe   factors on m, σ and ε/k; 1 is the published value
  *   T            the temperature of the isotherm and of the line in panels 2 and 3, K
  */
-import { envelope, isotherm, boilingAt, termsOf } from '../fluid.js';
+import { envelope, isotherm, boilingAt, termsOf, TERMS } from '../fluid.js';
 import { substance } from '../parameters.js';
 
 export const base = { sub: 'argon', fm: 1, fs: 1, fe: 1, T: 120 };
-const ALL = termsOf(5);
+const ALL = termsOf(TERMS.length);
 const cs = o => ({ ...base, ...o });
 
 export const CASES = [
@@ -41,6 +41,14 @@ export const CASES = [
     text: `<p>One and a half segments with the same two sites. Dispersion is about half that of water, the hydrogen bond a little stronger. The model boils at 338 K and is critical at 532 K.</p><p>The Building the Model page takes this molecule apart term by term.</p>`,
   },
   {
+    id: 'acetone', title: 'Acetone: A Strong Dipole', s: cs({ sub: 'acetone', T: 329 }),
+    text: `<p>2.74 segments and a dipole moment of 2.88 D. The model boils at 329 K and is critical at 522 K and 57 bar.</p><p>The dipole is measured, not fitted; <i>m</i>, <i>σ</i> and <i>ε</i> were fitted with it in place. Building the Model shows the same molecule with the dipole switched off.</p>`,
+  },
+  {
+    id: 'dme', title: 'Dimethyl Ether: A Weak Dipole', s: cs({ sub: 'dme', T: 250 }),
+    text: `<p>A dipole of 1.3 D, less than half that of acetone. The model boils at 248 K and is critical at 407 K and 59 bar.</p><p>At this moment the dipole changes little: compare the shades of the arrow in panel 1 with acetone.</p>`,
+  },
+  {
     id: 'scaling', title: 'Ten Percent More ε', s: cs({ sub: 'argon', fe: 1.1, T: 120 }),
     text: `<p>Argon with <i>ε</i> raised by 10 %, the published fit dashed. The critical temperature rises by exactly 10 %, the critical density stays: <i>ε</i> sets the temperature scale. A larger <i>σ</i> lowers every density by <i>σ</i>³, and <i>m</i> changes the shape.</p><p>That is why the three are fitted together, to vapour pressure and liquid density.</p>`,
   },
@@ -49,7 +57,7 @@ export const CASES = [
 /** The molecule of a setting: the published parameters times the factors. */
 export function subOf(st) {
   const p = substance(st.sub);
-  return { m: p.m * st.fm, sigma: p.sigma * st.fs, eps: p.eps * st.fe, kappa: p.kappa ?? 0, epsAB: p.epsAB ?? 0, Q: p.Q ?? 0 };
+  return { m: p.m * st.fm, sigma: p.sigma * st.fs, eps: p.eps * st.fe, kappa: p.kappa ?? 0, epsAB: p.epsAB ?? 0, Q: p.Q ?? 0, mu: p.mu ?? 0 };
 }
 const published = st => ({ ...st, fm: 1, fs: 1, fe: 1 });
 export const changed = st => st.fm !== 1 || st.fs !== 1 || st.fe !== 1;
