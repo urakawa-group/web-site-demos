@@ -56,7 +56,7 @@ function shade(p, b) {
 /** The pressure range of panel 2: the curves and p, with room above. */
 export function pRange(branches, pBar) {
   const top = Math.max(pBar, ...branches.flat().map(q => q.p / 1e5), 1e-3);
-  return [0, Math.min(top * 1.12, 400)];
+  return [0, Math.min(top * 1.12, 1100)];
 }
 
 /**
@@ -99,12 +99,12 @@ export function drawPxy(cv, { branches, tie, pBar, z, names }, sc) {
 export function drawPhi(cv, { curve, pBar, bubble, dew, names, phases }, sc) {
   const all = curve.flatMap(q => q.phi).filter(v => v > 0), lg = Math.log10;
   const lo = Math.floor(lg(Math.min(0.5, ...all))), hi = Math.ceil(lg(Math.max(2, ...all)));
-  const x = [-1, lg(300)], y = [lo, hi];
+  const x = [-1, 3], y = [lo, hi];
   const pow = k => (k === 0 ? '1' : k === 1 ? '10' : k === 2 ? '100' : k === -1 ? '0.1' : k === -2 ? '0.01' : '10' + String(k).split('').map(c => SUP[c]).join(''));
-  const yticks = [], xticks = [[-1, '0.1'], [0, '1'], [1, '10'], [2, '100'], [lg(300), '300']];
+  const yticks = [], xticks = [[-1, '0.1'], [0, '1'], [1, '10'], [2, '100'], [3, '1000']];
   for (let k = lo; k <= hi; k++) yticks.push([k, pow(k)]);
   const p = plot(cv, { x, y, xlabel: '*p* / bar', ylabel: '*φ*_i_ / –', xticks, yticks, scale: sc });
-  const split = dew.length || bubble.length ? [dew.length ? Math.min(...dew) / 1e5 : 0.1, bubble.length ? Math.max(...bubble) / 1e5 : 300] : null;
+  const split = dew.length || bubble.length ? [dew.length ? Math.min(...dew) / 1e5 : 0.1, bubble.length ? Math.max(...bubble) / 1e5 : 1000] : null;
   if (split) p.shadeX(lg(split[0]), lg(split[1]), TWO_PHASE);
   p.hline(0, C['ink-300']);
   p.text('ideal gas', 0.5, 0.04 * (hi - lo), C['ink-500'], 'center', undefined, false);

@@ -210,6 +210,21 @@ export function drawPotential(cv, sub, T, terms, sc) {
 }
 
 /**
+ * Panel "Pair Potential" for the ideal gas: the same axes, greyed, and u(r) = 0 at every distance. No segment, no
+ * step, no well and no d(T): the molecules are points that never meet.
+ */
+export function drawNoPotential(cv, sub, sc) {
+  const s = sub.sigma, e = sub.eps, x = [0.5 * s, 2 * s], y = [-2.1 * e, 4 * e];
+  const p = plot(cv, { x, y, xlabel: '*r* / Å', ylabel: '*u*(*r*)/*k* / K', xticks: ticks(x[0], x[1], 5, v => v.toFixed(1)), yticks: ticks(y[0], y[1], 5, v => v.toFixed(0)), scale: sc });
+  p.shadeX(x[0], x[1], rgba(C['ink-300'], 0.1));
+  p.line(x, [0, 0], TOTAL, CHART.lineData);
+  p.text('no interaction: *u*(*r*) = 0 at every distance', (x[0] + x[1]) / 2, 1.6 * e, C['ink-500'], 'center', undefined, false);
+  p.text('ideal gas', (x[0] + x[1]) / 2, 2.4 * e, C['ink-700'], 'center', p.font('annotation', 700), false);
+  p.axes();
+  return p;
+}
+
+/**
  * Panel "Pair Potential", second view: how d(T) comes from u(r) (Gross and Sadowski 2001, eq 2): d is the integral
  * of 1 − exp(−u/kT) from 0 to σ. That is 1 in the hard core, 1 − exp(−3ε/kT) on the step and 0 in the well, so the
  * shaded area is d itself, the width of a box of height 1. Hotter, the step lets more through and d shrinks; the
@@ -377,6 +392,7 @@ function critLabel(p, cx, cy, yr, side = false) {
 function twoPhaseLabel(p, env, y) {
   if (!env) return null;
   const c = env.crit, lo = Math.max(env.pts[0].T, y[0]), mid = lo + 0.55 * (c.T - lo);
+  if (p.Y(lo) - p.Y(c.T) < 40) return null;   // a dome squashed by a wide axis has no room for it
   p.text('vapour + liquid', molL(c.rho), mid, C['ink-500'], 'center', undefined, false);
   return mid;
 }
@@ -442,7 +458,7 @@ export function drawIsotherm(cv, { iso, ghost, env, state, pBar, pr, label = '' 
   const col = C['ink-500'], s = iso.sat, span = y[1] - y[0];
   // the two-phase label first, without a box, so the isotherm and the tie line run over it; its place follows the
   // dome only (at the critical density, at 0.3 of the critical pressure), not the isotherm
-  const two = env && 0.3 * bar(env.crit.p) > y[0] ? { x: molL(env.crit.rho), y: 0.3 * bar(env.crit.p), s: 'vapour + liquid' } : null;
+  const two = env && 0.3 * bar(env.crit.p) > y[0] && p.Y(0) - p.Y(bar(env.crit.p)) > 60 ? { x: molL(env.crit.rho), y: 0.3 * bar(env.crit.p), s: 'vapour + liquid' } : null;
   if (two) p.text(two.s, two.x, two.y, col, 'center', undefined, false);
   if (ghost) draw(ghost, C['ink-300'], CHART.lineThin, true);
   draw(iso, TOTAL, CHART.lineData, false);

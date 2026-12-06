@@ -515,7 +515,7 @@ export function speciesCards({ host, items, describe, act, drawn = () => {}, sta
 export const lin = (min, max, step, d) => ({ min, max, step, toR: v => v, fromR: r => r, fmt: v => (+v).toFixed(d) });
 export const log = (lo, hi, digits = 2) => {
   const a = Math.log10(lo), span = Math.log10(hi) - a;
-  return { min: 0, max: 40, step: 1, toR: v => Math.round(40 * (Math.log10(clamp(v, lo, hi)) - a) / span), fromR: r => 10 ** (a + span * r / 40), fmt: v => (+v).toPrecision(digits) };
+  return { min: 0, max: 40, step: 1, toR: v => Math.round(40 * (Math.log10(clamp(v, lo, hi)) - a) / span), fromR: r => 10 ** (a + span * r / 40), fmt: v => (Math.abs(v) >= 10 ** digits ? String(Math.round(v)) : (+v).toPrecision(digits)) };   // no 5.00e+3 in a field
 };
 export function valueControls({ bindOf, update, draw, after = () => {}, onUnit = () => {} }) {
   // a binding may list units: [{ u, to, from }], the first the one the value is held in, and unitStart: the one

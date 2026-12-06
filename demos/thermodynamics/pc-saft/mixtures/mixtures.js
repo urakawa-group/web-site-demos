@@ -2,7 +2,7 @@
  * PC-SAFT · Mixtures: three binaries, each component with its published
  * parameters, and the rules that combine them: the pair potentials, the
  * p-x-y diagram with the tie line at p, the fugacity coefficients of the
- * feed up to 300 bar, and the y-x diagram. See the comment block in index.html.
+ * feed up to 1000 bar, and the y-x diagram. See the comment block in index.html.
  */
 import { initShell } from '../../../../assets/shell.js';
 import { C } from '../../../../assets/tokens.js';
@@ -141,8 +141,8 @@ function update() { compute(); draw(); page.markChanged(); }
 const caseS = () => CASES[state.idx].s;
 const BIND = {
   kij: { label: '<i>k</i><sub>12</sub>', unit: '', ...lin(-0.1, 0.1, 0.005, 3), def: 0 },
-  T: { label: '<i>T</i>', unit: 'K', units: T_UNITS, unitStart: 1, ...lin(200, 550, 1, 0), def: 300 },
-  p: { label: '<i>p</i>', unit: 'bar', units: P_UNITS, ...log(0.01, 300, 3), lo: 0.01, hi: 300, def: 1 },
+  T: { label: '<i>T</i>', unit: 'K', units: T_UNITS, unitStart: 1, ...lin(150, 800, 1, 0), def: 300 },
+  p: { label: '<i>p</i>', unit: 'bar', units: P_UNITS, ...log(0.001, 1000, 3), lo: 0.001, hi: 1000, def: 1 },
   z: { label: 'feed, <i>z</i><sub>1</sub>', unit: '', ...lin(0, 1, 0.01, 2), def: 0.5 },
 };
 const controls = valueControls({

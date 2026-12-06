@@ -46,7 +46,7 @@ export const CASES = [
   },
 ];
 
-const PMIN = 0.1, PMAX = 300, NPHI = 56;   // panel 3: the fugacity coefficients of the feed from PMIN to PMAX bar, log-spaced
+const PMIN = 0.1, PMAX = 1000, NPHI = 64;   // panel 3: the fugacity coefficients of the feed from PMIN to PMAX bar, log-spaced
 const keyOf = st => JSON.stringify([st.pair, st.set1, st.set2, st.T, st.kij]);
 
 /**
@@ -67,7 +67,7 @@ export function solve(st, cache = new Map()) {
   }));
   const bubble = cross('x'), dew = cross('y');
   const phiAt = (x, rho, p) => lnPhiMix(comps, x, T, rho, k, undefined, p / (K_B * T * rho * 1e30)).map(Math.exp);
-  // the feed as one phase from 0.1 to 300 bar, from its stable root
+  // the feed as one phase from 0.1 to 1000 bar, from its stable root
   const kf = JSON.stringify([kb, st.z]);
   if (!cache.has(kf)) {
     const pts = [];

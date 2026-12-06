@@ -116,8 +116,8 @@ const BIND = {
   fm: { label: T_('chain', '<i>m</i>') + ' ×', unit: '', ...lin(0.8, 1.2, 0.01, 2), def: 1 },
   fs: { label: '<i>σ</i> ×', unit: '', ...lin(0.8, 1.2, 0.01, 2), def: 1 },
   fe: { label: T_('disp', '<i>ε</i>/<i>k</i>') + ' ×', unit: '', ...lin(0.8, 1.2, 0.01, 2), def: 1 },
-  T: { label: '<i>T</i>', unit: 'K', units: T_UNITS, unitStart: 1, ...lin(40, 900, 1, 0), def: 300 },
-  p: { label: '<i>p</i>', unit: 'bar', units: P_UNITS, ...log(0.01, 1000, 3), lo: 0.01, hi: 1000, def: 1 },
+  T: { label: '<i>T</i>', unit: 'K', units: T_UNITS, unitStart: 1, ...lin(40, 1500, 1, 0), def: 300 },
+  p: { label: '<i>p</i>', unit: 'bar', units: P_UNITS, ...log(0.001, 10000, 3), lo: 0.001, hi: 10000, def: 1 },
 };
 const controls = valueControls({
   bindOf: key => {

@@ -12,7 +12,7 @@ import { legend } from '../../../../assets/plot.js';
 import { valueControls, rowTips, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp, tooltip, dragRuler, localIn, log } from '../../../../assets/workbench.js';
 import { TERMS, TERM_NAME, NEEDS, switchTerm, modelName, molL, bar } from '../fluid.js';
 import { SOURCES } from '../parameters.js';
-import { drawMolecule, drawPotential, drawDiameter, drawTerms, drawEnvelope, drawIsotherm, isoRange, TERM_COLOR, TOTAL, NOW, STATE } from '../draw.js';
+import { drawMolecule, drawPotential, drawNoPotential, drawDiameter, drawTerms, drawEnvelope, drawIsotherm, isoRange, TERM_COLOR, TOTAL, NOW, STATE } from '../draw.js';
 import { helmholtz } from '../pcsaft.js';
 import { CASES, solve } from './model.js';
 import { READING, VALUE_BOXES, T_ } from '../equations.js';
@@ -136,7 +136,12 @@ function drawPanels() {
     S.terms.dip && S.sub.mu > 0 && ['dipole', TERM_COLOR.dip, ''],
   ]);
 
-  if (st.view2 === 'd') {
+  if (!S.terms.hs) {
+    // the ideal gas: no potential to draw, in either view
+    drawNoPotential($('cPot'), S.sub, sc);
+    $('subPot').innerHTML = 'The ideal gas: molecules are points that never meet, so there is no pair potential and no diameter. Switch on the hard sphere to give them one.';
+    legend($('legPot'), [['<i>u</i>(<i>r</i>) = 0', TOTAL, '']]);
+  } else if (st.view2 === 'd') {
     drawDiameter($('cPot'), S.sub, st.T, sc, tu);
     $('subPot').innerHTML = `How <i>d</i>(<i>T</i>) comes from the potential, at ${tStr(st.T)}: <i>d</i> is the area under 1 − exp(−<i>u</i>/<i>kT</i>) up to <i>σ</i>. Hotter, more pairs get over the step of 3<i>ε</i> and <i>d</i> shrinks; the same at half and twice <i>T</i> is dashed.`;
     legend($('legPot'), [['at <i>T</i>', TOTAL, ''], ['at <i>T</i>/2 and 2<i>T</i>', C['ink-300'], 'dashed'], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
@@ -196,13 +201,13 @@ const BIND = {
   epsAB: { label: T_('assoc', '<i>ε</i><sup>AB</sup>/<i>k</i>'), unit: 'K', ...lin(0, 4000, 10, 0), def: 2500 },
   Q: { label: T_('quad', '|<i>Q</i>|'), unit: 'DÅ', ...lin(0, 8, 0.01, 2), def: 0 },
   mu: { label: T_('dip', '<i>μ</i>'), unit: 'D', ...lin(0, 4, 0.01, 2), def: 0 },
-  T: { label: '<i>T</i>', unit: 'K', units: T_UNITS, unitStart: 1, ...lin(50, 900, 1, 0), def: 300 },
-  p: { label: '<i>p</i>', unit: 'bar', units: P_UNITS, ...log(0.01, 1000, 3), lo: 0.01, hi: 1000, def: 1 },
+  T: { label: '<i>T</i>', unit: 'K', units: T_UNITS, unitStart: 1, ...lin(40, 1500, 1, 0), def: 300 },
+  p: { label: '<i>p</i>', unit: 'bar', units: P_UNITS, ...log(0.001, 10000, 3), lo: 0.001, hi: 10000, def: 1 },
 };
 const controls = valueControls({
   bindOf: key => {
     const b = BIND[key];
-    const st = () => state.s, off = () => (key === 'kappa' || key === 'epsAB' ? !st().assoc : key === 'Q' ? !st().quad : key === 'mu' ? !st().dip : key === 'T' || key === 'p' ? false : !st().hs);
+    const st = () => state.s, off = () => (key === 'kappa' || key === 'epsAB' ? !st().assoc : key === 'Q' ? !st().quad : key === 'mu' ? !st().dip : key === 'm' ? !st().chain : key === 'T' || key === 'p' ? false : !st().hs);   // m only with the chain: before it one sphere
     return { ...b, get: () => state.s[key], set: v => { state.s[key] = clamp(v, b.lo ?? b.min, b.hi ?? b.max); }, caseV: () => caseS()[key], off, redraw: 'update' };
   },
   update, draw, onUnit: () => draw(),
