@@ -172,11 +172,11 @@ test('PC-SAFT: compressibility, thermal expansion and second virial coefficient 
 
 
 test('PC-SAFT mixtures: pressure, fugacity coefficients and bubble points match FeOs', () => {
-  // CO₂ + methanol (quadrupole with association, k_ij 0 and 0.05), methanol + water (cross-association), CO₂ + N₂ (two quadrupoles)
+  // CO₂ + methanol (quadrupole with association, k_ij 0 and 0.05), methanol + water (cross-association, 2B with 2B and with 4C), CO₂ + N₂ (two quadrupoles)
   const { binaries } = JSON.parse(readFileSync(new URL('./pcsaft-feos.json', import.meta.url), 'utf8'));
-  const sub = p => ({ m: p[0], sigma: p[1], eps: p[2], kappa: p[3], epsAB: p[4], Q: p[5], mu: p[6] }), n = r => r * N_A * 1e-30;
+  const sub = (p, scheme = '2B') => ({ m: p[0], sigma: p[1], eps: p[2], kappa: p[3], epsAB: p[4], Q: p[5], mu: p[6], scheme }), n = r => r * N_A * 1e-30;
   for (const r of binaries.rows) {
-    const c = [sub(r.pa), sub(r.pb)], k = [[0, r.kij], [r.kij, 0]], name = `${r.a} + ${r.b} at ${r.T} K, k_ij ${r.kij}`;
+    const c = [sub(r.pa), sub(r.pb, r.sb)], k = [[0, r.kij], [r.kij, 0]], name = `${r.a} + ${r.b} at ${r.T} K, k_ij ${r.kij}`;
     for (const s of r.states) {
       close(pressureMix(c, s.x, r.T, n(s.rho), k) / s.p, 1, 2e-5, `${name}: p`);
       lnPhiMix(c, s.x, r.T, n(s.rho), k).forEach((v, i) => close(v, s.lnphi[i], 2e-5, `${name}: ln φ${i + 1}`));
@@ -186,7 +186,7 @@ test('PC-SAFT mixtures: pressure, fugacity coefficients and bubble points match 
       assert.ok(g, `${name}: bubble point at x ${b.x}`);
       close(g.p / b.p, 1, 3e-5, `${name}: bubble p at x ${b.x}`);
       close(g.y[0], b.y, 1e-5, `${name}: y at x ${b.x}`);
-      close(g.rhoL / n(b.rhoL), 1, 1e-5, `${name}: ρL at x ${b.x}`);
+      if (b.rhoL) close(g.rhoL / n(b.rhoL), 1, 1e-5, `${name}: ρL at x ${b.x}`);
     }
   }
   for (const t of binaries.ties) {

@@ -49,10 +49,19 @@
   </div>
 
   <div class="side-open">
-    <section class="sgroup" data-g="pair">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The binary, each component with its first published parameter set, and the one parameter of the pair. Click to fold"><span class="sg-name">pair</span><span class="sg-sum"></span></button></div>
+    <section class="sgroup" data-g="sets">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The published parameter sets of the two components; hover one for its source. The pair comes with the case. Click to fold"><span class="sg-name">parameter sets</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
-        <div class="ctl"><span class="seg ladder" id="pairSeg"></span></div>
+        <div class="ctl"><span id="setHead1"></span>
+          <span class="seg ladder" id="setSeg1"></span></div>
+        <div class="ctl"><span id="setHead2"></span>
+          <span class="seg ladder" id="setSeg2"></span></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="pair">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The one parameter of the unlike pair. Click to fold"><span class="sg-name">unlike pair</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
         <div class="ctl vctl" data-k="kij"></div>
       </div>
     </section>

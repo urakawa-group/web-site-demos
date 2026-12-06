@@ -733,7 +733,7 @@
   ]
  },
  "binaries": {
-  "_about": "Binary mixtures with FeOs 0.11 Parameters.new_binary(k_ij). par as in fluids; x, y and z are mole fractions of the first component; rho in mol/m3. states: p and ln phi at (T, rho, x); bubble: PhaseEquilibrium.bubble_point; tie: PhaseEquilibrium.tp_flash, beta the vapour fraction; hp: ln phi at 200 bar.",
+  "_about": "Binary mixtures with FeOs 0.11 Parameters.new_binary(k_ij). par as in fluids; x, y and z are mole fractions of the first component; rho in mol/m3. states: p and ln phi at (T, rho, x); bubble: PhaseEquilibrium.bubble_point; tie: PhaseEquilibrium.tp_flash, beta the vapour fraction; hp: ln phi at 200 bar. sb: the site scheme of the second component where it is not 2B.",
   "rows": [
    {
     "a": "co2",
@@ -988,6 +988,53 @@
       "y": 0.9875336685936162,
       "rhoL": 23342.754147572625,
       "rhoV": 12151.387223290843
+     }
+    ]
+   },
+   {
+    "a": "meoh",
+    "b": "h2o 4C",
+    "pa": [
+     1.5255,
+     3.23,
+     188.9,
+     0.035176,
+     2899.5,
+     0,
+     0
+    ],
+    "pb": [
+     1.5,
+     2.6273,
+     180.3,
+     0.0942,
+     1804.22,
+     0,
+     0
+    ],
+    "sb": "4C",
+    "T": 333.15,
+    "kij": 0.0,
+    "states": [
+     {
+      "x": [
+       0.3,
+       0.7
+      ],
+      "rho": 1000,
+      "p": 1025291.3624617329,
+      "lnphi": [
+       -1.067913455726925,
+       -0.36110235539473556
+      ]
+     }
+    ],
+    "bubble": [
+     {
+      "x": 0.3,
+      "p": 55343.536408275366,
+      "y": 0.7091864945113474,
+      "rhoL": null
      }
     ]
    }

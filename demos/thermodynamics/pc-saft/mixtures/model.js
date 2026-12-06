@@ -4,12 +4,13 @@
  * can run every case and check what its text says.
  *
  * Settings:
- *   pair      which binary (PAIRS); each component with its first published set (parameters.js)
+ *   pair      which binary (PAIRS), set by the case or the rail
+ *   set1, set2  the published parameter set of each component (parameters.js); the first set by default
  *   kij       the binary interaction parameter of the dispersion, ε₁₂ = √(ε₁ε₂)(1 − k₁₂)
  *   T, p      the state, in K and bar: the isotherm of the p-x-y diagram and its tie line
  *   z         the feed, as the mole fraction of component 1
  */
-import { substance } from '../parameters.js';
+import { substance, SUBSTANCES } from '../parameters.js';
 import { subOf } from '../fluid.js';
 import { pxy, tieLine, leverRule, densityMix, lnPhiMix, K_B } from '../mixture.js';
 
@@ -20,11 +21,15 @@ export const PAIRS = [
   { id: 'co2-n2', a: 'co2', b: 'nitrogen', label: 'CO₂ + N₂' },
 ];
 export const pairOf = id => PAIRS.find(q => q.id === id);
-/** The two components of a pair, each with its first published set: { par: the published set, sub: the engine's molecule }. */
-export const componentsOf = id => { const q = pairOf(id); return [q.a, q.b].map(s => { const par = substance(s); return { par, sub: subOf(par) }; }); };
+/** The substances of a pair, as in parameters.js, each with all its sets. */
+export const substancesOf = id => { const q = pairOf(id); return [q.a, q.b].map(s => SUBSTANCES.find(x => x.id === s)); };
+/** The first set of each component: what a case or a new pair starts from. */
+export const firstSets = id => { const [a, b] = substancesOf(id); return { set1: a.sets[0].id, set2: b.sets[0].id }; };
+/** The two components of a setting: { par: the published set, sub: the engine's molecule }. */
+export const componentsOf = st => { const q = pairOf(st.pair); return [[q.a, st.set1], [q.b, st.set2]].map(([s, set]) => { const par = substance(s, set); return { par, sub: subOf(par) }; }); };
 
-export const base = { pair: 'co2-meoh', kij: 0, T: 313, p: 60, z: 0.5 };
-const cs = o => ({ ...base, ...o });
+export const base = { pair: 'co2-meoh', ...firstSets('co2-meoh'), kij: 0, T: 313, p: 60, z: 0.5 };
+const cs = o => ({ ...base, ...firstSets(o.pair ?? base.pair), ...o });
 
 export const CASES = [
   {
@@ -50,14 +55,14 @@ export const CASES = [
 ];
 
 const PMIN = 0.1, PMAX = 300, NPHI = 56;   // panel 3: the fugacity coefficients of the feed from PMIN to PMAX bar, log-spaced
-const keyOf = st => JSON.stringify([st.pair, st.T, st.kij]);
+const keyOf = st => JSON.stringify([st.pair, st.set1, st.set2, st.T, st.kij]);
 
 /**
  * Everything the page shows for a setting. The p-x-y branches depend on pair, T and k₁₂ only, and the curves of
  * panel 3 on those and z: pass a Map to keep them between calls, so a change of p or z redraws at once.
  */
 export function solve(st, cache = new Map()) {
-  const C = componentsOf(st.pair), comps = C.map(c => c.sub), k = [[0, st.kij], [st.kij, 0]], T = st.T, z = [st.z, 1 - st.z];
+  const C = componentsOf(st), comps = C.map(c => c.sub), k = [[0, st.kij], [st.kij, 0]], T = st.T, z = [st.z, 1 - st.z];
   const kb = keyOf(st);
   if (!cache.has(kb)) cache.set(kb, pxy(comps, T, k));
   const branches = cache.get(kb), pPa = st.p * 1e5;

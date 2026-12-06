@@ -10,10 +10,10 @@ import { callout, frac } from '../../../../assets/formulas.js';
 import { legend } from '../../../../assets/plot.js';
 import { valueControls, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp, dragRuler, log } from '../../../../assets/workbench.js';
 import { molL } from '../fluid.js';
-import { SOURCES } from '../parameters.js';
+import { SOURCES, setTitle } from '../parameters.js';
 import { TOTAL, NOW, STATE } from '../draw.js';
 import { T_UNITS, P_UNITS, num, tStr as tText, pStr as pText } from '../values.js';
-import { CASES, PAIRS, pairOf, solve, ends } from './model.js';
+import { CASES, PAIRS, pairOf, solve, ends, substancesOf, firstSets } from './model.js';
 import { drawPairs, drawPxy, drawPhi, drawYx, COMP, CROSS } from './plots.js';
 
 initShell({ page: 'demo', views: true });
@@ -56,10 +56,10 @@ const EQUATIONS = [
 ];
 
 const GENERAL = `<h2>What This Page Shows</h2>
-  <p>Three binaries, each component with the first of its published sets from Pure Substances. Panel 1 is the pair potential of each pair of segments, panel 2 the pressure over composition at one temperature, panel 3 the fugacity coefficients of the feed over pressure, panel 4 the vapour over the liquid it is in equilibrium with.</p>
+  <p>Three binaries, each component with one of its published sets from Pure Substances. Panel 1 is the pair potential of each pair of segments, panel 2 the pressure over composition at one temperature, panel 3 the fugacity coefficients of the feed over pressure, panel 4 the vapour over the liquid it is in equilibrium with.</p>
   <p>Nothing here is fitted to a mixture. The cross parameters come from combining rules [@gs2001, Eqs. 23 and 24, p. 1247; @gs2002, Eqs. 2 and 3, p. 5511], and <i>k</i><sub>12</sub> is 0 unless a case sets it.</p>
   <h2>Using the Plots</h2>
-  <p>Pick a pair on the left or by its case. <i>T</i> sets the diagram, <i>p</i> the tie line (drag it in panel 2 or 3), <i>z</i> the feed. A branch of the diagram starts at every pure component that is below its critical temperature and stops where the steps no longer converge, near the mixture critical point. Every value here is the model's, not a measurement.</p>`;
+  <p>The pair comes with the case, or from the rail when the left panel is folded; on the left pick the published set of each component, the source on hover. <i>T</i> sets the diagram, <i>p</i> the tie line (drag it in panel 2 or 3), <i>z</i> the feed. A branch of the diagram starts at every pure component that is below its critical temperature and stops where the steps no longer converge, near the mixture critical point. Every value here is the model's, not a measurement.</p>`;
 
 /* ---------------------------------------------------------------------------
    Engine
@@ -149,14 +149,27 @@ const controls = valueControls({
     return { ...b, get: () => state.s[key], set: v => { state.s[key] = clamp(v, b.lo ?? b.min, b.hi ?? b.max); }, caseV: () => caseS()[key], redraw: 'update' };
   },
   update, draw, onUnit: () => draw(),
-  after: () => { if (state.s) setSeg($('pairSeg'), state.s.pair); },
+  after: () => { if (state.s) renderSets(); },
 });
 const sums = foldingGroups(() => ({
-  pair: `${pairOf(state.s.pair).label}, <i>k</i><sub>12</sub> = ${state.s.kij.toFixed(3)}`,
+  sets: S.C.map(c => c.par.label).join(' · '),
+  pair: `<i>k</i><sub>12</sub> = ${state.s.kij.toFixed(3)}`,
   state: `${tStr(state.s.T)}, ${pStr(state.s.p)}, <i>z</i><sub>1</sub> = ${state.s.z.toFixed(2)}`,
 }));
-$('pairSeg').innerHTML = PAIRS.map(q => `<button type="button" data-v="${q.id}">${q.label}</button>`).join('');
-segClick('pairSeg', v => { state.s.pair = v; update(); });
+/* the published sets of the two components of the pair, one row each: the source on hover */
+let shownSets = '';
+function renderSets() {
+  const key = `${state.s.pair}/${state.s.set1}/${state.s.set2}`;
+  if (key === shownSets) return;
+  shownSets = key;
+  substancesOf(state.s.pair).forEach((sub, i) => {
+    const n = i + 1, sets = sub.sets;
+    $(`setHead${n}`).innerHTML = `<span style="color: ${COMP[i]}">${sub.name}, ${sub.formula}</span>: ${sets.length === 1 ? 'one published set' : `${sets.length} published sets`}`;
+    $(`setSeg${n}`).innerHTML = sets.map(x => `<button type="button" data-v="${x.id}" title="${setTitle(x)}">${x.label}</button>`).join('');
+    setSeg($(`setSeg${n}`), state.s[`set${n}`]);
+  });
+}
+for (const n of [1, 2]) segClick(`setSeg${n}`, v => { state.s[`set${n}`] = v; shownSets = ''; update(); });
 
 function renderRail() {
   if (page.panels.left || !state.s) { $('rail').innerHTML = ''; return; }
@@ -166,11 +179,11 @@ function renderRail() {
     rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }),
       `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changedCase ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changedCase }), rail.rule,
-    rail.fly('pair', rail.btn('pairFly', '1+2', 'Pair', { text: true }),
+    rail.fly('pair', rail.btn('pairFly', '1+2', `Pair: ${pairOf(state.s.pair).label}`, { text: true }),
       `<div class="fly-title">Pair</div>${PAIRS.map(q => rail.item('pair', q.id, q.label, q.id === state.s.pair)).join('')}`),
   ].join('');
 }
-function onRail(r, b) { if (r === 'pair') { state.s.pair = b.dataset.v; update(); } }
+function onRail(r, b) { if (r === 'pair') { state.s.pair = b.dataset.v; Object.assign(state.s, firstSets(b.dataset.v)); update(); } }
 
 /* panels 2 and 3: drag the green line of p */
 const setP = v => { const b = BIND.p; state.s.p = clamp(+v.toPrecision(3), b.lo, b.hi); update(); };

@@ -12,7 +12,7 @@ import { callout } from '../../../../assets/formulas.js';
 import { legend } from '../../../../assets/plot.js';
 import { valueControls, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp, dragRuler, localIn, log } from '../../../../assets/workbench.js';
 import { TERMS, termsOf, molL, bar } from '../fluid.js';
-import { SOURCES, SUBSTANCES } from '../parameters.js';
+import { SOURCES, SUBSTANCES, setTitle } from '../parameters.js';
 import { drawMolecule, drawVapour, drawEnvelope, drawIsotherm, isoRange, TERM_COLOR, TOTAL, NOW, STATE } from '../draw.js';
 import { CASES, solve, changed } from './model.js';
 import { READING, PROPERTIES, T_ } from '../equations.js';
@@ -138,11 +138,9 @@ function renderSets() {
   if (key === shownSets) return;
   shownSets = key;
   $('setHead').innerHTML = `${sub.name}, ${sub.formula}: ${sub.sets.length === 1 ? 'one published set' : `${sub.sets.length} published sets`}`;
-  $('setSeg').innerHTML = sub.sets.map(x => `<button type="button" data-v="${x.id}" title="${x.note}; ${x.from.replace(/\[@(\w+), (.*)\]/, (_, k, loc) => `${SOURCE_NAME[k]}, ${loc}`)}">${x.label}</button>`).join('');
+  $('setSeg').innerHTML = sub.sets.map(x => `<button type="button" data-v="${x.id}" title="${setTitle(x)}">${x.label}</button>`).join('');
   setSeg($('setSeg'), state.s.set);
 }
-/** The name of a source for a tooltip, where the citation markers are not rendered. */
-const SOURCE_NAME = { gs2001: 'Gross and Sadowski 2001', gs2002: 'Gross and Sadowski 2002', gross2005: 'Gross 2005', gv2006: 'Gross and Vrabec 2006', roosta: 'Roosta and Rezaei 2025' };
 segClick('setSeg', v => { state.s.set = v; shownSets = ''; update(); });
 
 function renderRail() {

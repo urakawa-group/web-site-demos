@@ -18,6 +18,11 @@ export const SOURCES = {
   roosta: { key: 'Roosta.TuningPCPSAFTEquation.2025' },
 };
 
+/** The name of a source for a tooltip, where the citation markers are not rendered. */
+export const SOURCE_NAME = { gs2001: 'Gross and Sadowski 2001', gs2002: 'Gross and Sadowski 2002', gross2005: 'Gross 2005', gv2006: 'Gross and Vrabec 2006', roosta: 'Roosta and Rezaei 2025' };
+/** A set's tooltip: what sets it apart and where it is from. */
+export const setTitle = x => `${x.note}; ${x.from.replace(/\[@(\w+), (.*)\]/, (_, k, loc) => `${SOURCE_NAME[k]}, ${loc}`)}`;
+
 // Roosta and Rezaei list sets from three other papers in their Table 2: Esper et al. 2023 (their ref. 90),
 // Tsochantaris et al. 2020 (ref. 92) and Marshall 2020 (ref. 93). The numbers are read from that table.
 const ROOSTA = '[@roosta, Table 2, p. 4]';

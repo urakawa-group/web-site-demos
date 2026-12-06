@@ -311,6 +311,7 @@ export function drawEnvelope(cv, { env, ghost, others = [], T, sat, state, Tr, t
   const y = Tr, x = [0, rmax];
   const p = plot(cv, { x, y, xlabel: 'density / mol L⁻¹', ylabel: `*T* / ${tu.u}`, xticks: ticks(x[0], x[1], 5, v => v.toFixed(0)), yticks: tTicks(y, tu), scale: sc });
   if (env) fillDome(p, ...domeOf(env));
+  const mid = twoPhaseLabel(p, env, y, T);   // under the lines, which run over it
   const curve = (e, col, w, dash, mark) => { p.line(...domeOf(e), col, w, dash); if (mark) p.dot(molL(e.crit.rho), e.crit.T, col, dash.length ? 4 : CHART.marker); };
   for (const o of others) curve(o, C['ink-300'], CHART.lineThin, [1.5, 3], false);
   if (ghost) curve(ghost, C['ink-300'], CHART.lineData, CHART.dash, true);
@@ -320,7 +321,7 @@ export function drawEnvelope(cv, { env, ghost, others = [], T, sat, state, Tr, t
     dropLines(p, molL(sat.rhoV), molL(sat.rhoL), T, y[0], y);
     p.dot(molL(sat.rhoV), T, NOW); p.dot(molL(sat.rhoL), T, NOW);
   }
-  phaseLabels(p, env, x, y, T);
+  phaseLabels(p, env, x, y, T, mid);
   if (env) critLabel(p, molL(env.crit.rho), env.crit.T, y);
   if (state) stateMark(p, molL(state.rho), T);
   p.axes();
@@ -345,13 +346,19 @@ function critLabel(p, cx, cy, yr, side = false) {
  * supercritical above the critical point. A label is set only where it fits between the curve and the frame, and
  * away from the line of T and from the density labels at the foot.
  */
-function phaseLabels(p, env, x, y, T) {
+/** "vapour + liquid" inside the dome, without a box: drawn before the lines so they run over it. Its height, or null. */
+function twoPhaseLabel(p, env, y, T) {
+  if (!env) return null;
+  const { Y, inner } = p, c = env.crit, clear = t => Math.abs(Y(t) - Y(T)) > 18;
+  const mid = [0.68, 0.45, 0.85].map(f => y[0] + f * (c.T - y[0])).find(t => clear(t) && Y(t) < inner.b - 30);
+  if (mid != null) p.text('vapour + liquid', molL(c.rho), mid, C['ink-500'], 'center', undefined, false);
+  return mid ?? null;
+}
+function phaseLabels(p, env, x, y, T, mid) {
   const { ctx, X, Y, inner } = p, col = C['ink-500'], wid = s => richText(ctx, s, 0, 0, p.font('annotation'), 'left', false) + 8;
   const clear = t => Math.abs(Y(t) - Y(T)) > 18;
   if (!env) { p.text('gas at every temperature', (x[0] + x[1]) / 2, [0.75, 0.3].map(f => y[0] + f * (y[1] - y[0])).find(clear), col); return; }
   const c = env.crit, pts = env.pts.filter(q => q.T < c.T - 0.03 * (c.T - y[0]) && q.T > y[0] + 0.12 * (y[1] - y[0]) && clear(q.T));
-  const mid = [0.68, 0.45, 0.85].map(f => y[0] + f * (c.T - y[0])).find(t => clear(t) && Y(t) < inner.b - 30);
-  if (mid != null) p.text('vapour + liquid', molL(c.rho), mid, col);
   const free = pts.filter(q => mid == null || Math.abs(Y(q.T) - Y(mid)) > 20);
   const v = [...free].reverse().find(q => X(molL(q.rhoV)) - inner.l > wid('vapour'));
   if (v) p.text('vapour', molL(v.rhoV) / 2, v.T, col);
@@ -395,16 +402,17 @@ export function drawIsotherm(cv, { iso, ghost, env, state, pBar, pr, label = '' 
     p.line([a, b], [bar(s.p), bar(s.p)], NOW, CHART.lineData);
     p.dot(a, bar(s.p), NOW); p.dot(b, bar(s.p), NOW);
   };
+  const col = C['ink-500'], s = iso.sat, span = y[1] - y[0];
+  // the two-phase label first, without a box, so the isotherm and the tie line run over it
+  if (s) p.text('vapour + liquid', (molL(s.rhoV) + molL(s.rhoL)) / 2, Math.max(bar(s.p) - 0.13 * span, y[0] + 0.24 * span), col, 'center', undefined, false);
   if (ghost) draw(ghost, C['ink-300'], CHART.lineThin, true);
   draw(iso, TOTAL, CHART.lineData, false);
-  const col = C['ink-500'], s = iso.sat, span = y[1] - y[0];
   if (s) {
     const a = molL(s.rhoV), b = molL(s.rhoL), ps = bar(s.p);
     dropLines(p, a, b, ps, y[0], y, false);
     // p^sat above the tie line at its liquid end, what the tie line is below it, liquid right of its branch;
     // the vapour is named by its density at the foot
     p.text(`*p*^sat^ = ${num(ps)} bar`, b - 0.01 * (x[1] - x[0]), ps + 0.04 * span, NOW, 'right', undefined, false);
-    p.text('vapour + liquid', (a + b) / 2, Math.max(ps - 0.13 * span, y[0] + 0.24 * span), col, 'center', undefined, false);
     p.text('liquid', b + 0.5 * (x[1] - b), ps + 0.5 * (y[1] - ps), col);
   } else if (label) p.text(label, 0.5 * x[1], y[0] + 0.8 * span, col);
   if (state) stateMark(p, molL(state.rho), pBar);
