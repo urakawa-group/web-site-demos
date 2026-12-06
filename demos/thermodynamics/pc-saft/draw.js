@@ -137,12 +137,13 @@ export function drawMolecule(cv, sub, terms, sc) {
     for (const g of donors) dot(at(g), TERM_COLOR.assoc, SEG_EDGE, 0.18 * r);
     for (const g of acceptors) dot(at(g), C.surface, TERM_COLOR.assoc, 0.18 * r);
   }
-  // the radius: from the centre of the first segment straight up, where nothing else is drawn
+  // the radius: from the centre of the first segment upward, turned 21° to the left, where nothing else is drawn;
+  // its name to the right of its middle
   {
-    const [x, y] = a0;
-    arrow(ctx, x, y, x, y - r, C['ink-700'], 1.2 * sc, 6 * sc);
+    const [x, y] = a0, a = -Math.PI / 2 - 21 * Math.PI / 180, ex = x + r * Math.cos(a), ey = y + r * Math.sin(a);
+    arrow(ctx, x, y, ex, ey, C['ink-700'], 1.2 * sc, 6 * sc);
     ctx.fillStyle = C['ink-700']; circle([x, y], 1.8 * sc); ctx.fill();
-    p.text('*σ*/2', (x + 5 * sc) / W, 1 - (y - 0.45 * r) / H, C['ink-700'], 'left', undefined, false);
+    p.text('*σ*/2', ((x + ex) / 2 + 6 * sc) / W, 1 - ((y + ey) / 2 + 4 * sc) / H, C['ink-700'], 'left', undefined, false);
   }
   return p;
 }
