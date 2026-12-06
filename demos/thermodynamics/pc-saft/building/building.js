@@ -121,15 +121,15 @@ function compute() { S = solve(state.s, cache); }
 const termLegend = (terms, what) => [
   // the names themselves in the colours of their lines
   ...TERMS.filter(t => terms[t]).map(t => [TERM_NAME[t], TERM_COLOR[t], 'label']),
-  TERMS.some(t => terms[t]) && [what === 'Z' ? '<i>Z</i>, dashed' : 'total, dashed', TOTAL, 'label'],
+  TERMS.some(t => terms[t]) ? [what === 'Z' ? '<i>Z</i>, dashed' : 'total, dashed', TOTAL, 'label'] : [what === 'Z' ? 'ideal gas: <i>Z</i> = 1' : 'ideal gas: <i>ã</i> = 0', TOTAL, 'label'],
   S.sat && ['coexisting at <i>T</i>', NOW, 'label'],
 ];
 function drawPanels() {
   const st = state.s, sc = SC(), T = S.terms, tu = controls.unit('T');
-  drawMolecule($('cMol'), S.sub, S.terms, sc);
+  drawMolecule($('cMol'), S.sub, S.terms, sc, st.T);
   $('subMol').innerHTML = `${modelName(T)}: ${!T.hs ? 'the sphere only marks a molecule; it has no size and feels no forces' : !T.chain ? '<i>m</i> spheres, not bonded' : 'one chain of <i>m</i> segments'}.`;
   legend($('legMol'), [
-    T.hs && ['segment', C['ink-500'], 'dot'],
+    T.hs && ['segment', C['ink-500'], 'dot'], T.hs && ['<i>d</i>(<i>T</i>)', NOW, 'dashed'],
     S.terms.disp && ['dispersion', TERM_COLOR.disp, 'dashed'],
     S.terms.assoc && S.sub.kappa > 0 && ['donor site', TERM_COLOR.assoc, 'dot'], S.terms.assoc && S.sub.kappa > 0 && ['acceptor site', TERM_COLOR.assoc, 'ring'],
     S.terms.quad && S.sub.Q > 0 && ['quadrupole', TERM_COLOR.quad, 'dot'],
@@ -142,8 +142,8 @@ function drawPanels() {
     legend($('legPot'), [['at <i>T</i>', TOTAL, ''], ['at <i>T</i>/2 and 2<i>T</i>', C['ink-300'], 'dashed'], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
   } else {
     drawPotential($('cPot'), S.sub, st.T, S.terms, sc);
-    $('subPot').innerHTML = `Two segments at distance <i>r</i>, at ${tStr(st.T)}. Grey up to <i>d</i>(<i>T</i>), pale grey on to <i>σ</i>, blue where the well attracts. The model replaces the core at 0.88<i>σ</i> and the step of 3<i>ε</i> by a hard sphere of diameter <i>d</i>(<i>T</i>): its wall is dashed above the step and green below it.`;
-    legend($('legPot'), [['<i>u</i>(<i>r</i>), Eq. 1', TOTAL, ''], ['hard sphere, wall at <i>d</i>', TOTAL, 'dashed'], S.terms.disp && ['well', TERM_COLOR.disp, ''], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
+    $('subPot').innerHTML = `Two segments at distance <i>r</i>, at ${tStr(st.T)}. Grey up to <i>d</i>(<i>T</i>), pale grey on to <i>σ</i>, blue where the well attracts. The model replaces the core at 0.88<i>σ</i> and the step of 3<i>ε</i> by a hard sphere of diameter <i>d</i>(<i>T</i>), the green line.`;
+    legend($('legPot'), [['<i>u</i>(<i>r</i>), Eq. 1', TOTAL, ''], S.terms.disp && ['well', TERM_COLOR.disp, ''], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
   }
 
   const marks = S.sat ? [S.sat.etaV, S.sat.etaL] : [];

@@ -65,9 +65,10 @@ function stateMark(p, x, y) {
  * with dispersion a halo, deeper the larger ε; the hydrogen-bond sites, donors (filled) and acceptors (rings), on
  * the first segment; the quadrupole as charges − + − along the chain and the dipole as − and + over the first two
  * segments (it stretches over two at most), both larger and deeper the stronger they are. The model places neither
- * sites nor charges: where they sit is drawing only. The scale is fixed (px per Å), so σ and m compare between cases.
+ * sites nor charges: where they sit is drawing only. With T given, the first segment also shows the hard sphere of
+ * diameter d(T), dashed green. The scale is fixed (px per Å), so σ and m compare between cases.
  */
-export function drawMolecule(cv, sub, terms, sc) {
+export function drawMolecule(cv, sub, terms, sc, T) {
   const p = plot(cv, { x: [0, 1], y: [0, 1], margin: { l: 0, r: 0, t: 0, b: 0 }, scale: sc });
   const { ctx, W, H } = p;
   if (!terms.hs) {
@@ -78,12 +79,16 @@ export function drawMolecule(cv, sub, terms, sc) {
     return p;
   }
   // the parameters as text, top left, each in the colour of its term
-  const lines = [[`*m* = ${fmt(sub.m, 3)} segments`, TERM_COLOR.chain], [`*σ* = ${fmt(sub.sigma)} Å`, C['ink-700']]];
+  // σ and d(T) share a line: σ, then d in green after it
+  const lines = [[`*m* = ${fmt(sub.m, 3)} segments`, TERM_COLOR.chain], [`*σ* = ${fmt(sub.sigma)} Å${T ? ',' : ''}`, C['ink-700'], T && [` *d*(*T*) = ${fmt(diameter(sub, T), 3)} Å`, NOW]]];
   if (terms.disp) lines.push([`*ε*/*k* = ${fmt(sub.eps, 1)} K`, TERM_COLOR.disp]);
   if (terms.assoc && sub.kappa > 0) lines.push([`*κ*^AB^ = ${fmt(sub.kappa, 4)}, *ε*^AB^/*k* = ${fmt(sub.epsAB, 0)} K, ${sub.scheme ?? '2B'}`, TERM_COLOR.assoc]);
   if (terms.quad && sub.Q > 0) lines.push([`|*Q*| = ${fmt(sub.Q, 2)} DÅ`, TERM_COLOR.quad]);
   if (terms.dip && sub.mu > 0) lines.push([`*μ* = ${fmt(sub.mu, 2)} D`, TERM_COLOR.dip]);
-  lines.forEach(([s, col], i) => p.text(s, 0.03, 0.93 - i * 0.085, col, 'left', undefined, false));
+  lines.forEach(([s, col, more], i) => {
+    p.text(s, 0.03, 0.93 - i * 0.085, col, 'left', undefined, false);
+    if (more) p.text(more[0], 0.03 + (richText(ctx, s, 0, 0, p.font('annotation'), 'left', false) + 4 * sc) / W, 0.93 - i * 0.085, more[1], 'left', undefined, false);
+  });
   const textEnd = H * (0.1 + lines.length * 0.085);
 
   const whole = Math.floor(sub.m + 1e-9), part = sub.m - whole, n = whole + (part > 0.02 ? 1 : 0) || 1;
@@ -111,6 +116,11 @@ export function drawMolecule(cv, sub, terms, sc) {
     ctx.strokeStyle = SEG_EDGE; ctx.lineWidth = 1.5 * sc; ctx.setLineDash(last ? [4 * sc, 3 * sc] : []); circle(c, r); ctx.stroke(); ctx.setLineDash([]);
   });
   const a0 = centres[0], end = centres[n - 1];
+  if (T) {
+    // the hard sphere the model uses at T: diameter d(T), a little inside σ, on the first segment
+    ctx.save(); ctx.strokeStyle = NOW; ctx.lineWidth = 1.5 * sc; ctx.setLineDash([4 * sc, 3 * sc]);
+    circle(a0, r * diameter(sub, T) / sub.sigma); ctx.stroke(); ctx.restore();
+  }
   const dot = (q, fill, edge, rad) => { circle(q, rad); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1.5 * sc; ctx.stroke(); };
   /** A charge: a dot with its sign, larger and deeper with f. */
   const charge = (q, sign, col, f) => {
@@ -151,8 +161,7 @@ export function drawMolecule(cv, sub, terms, sc) {
 /**
  * Panel "Pair Potential": u(r)/k of two segments (Gross and Sadowski 2001, eq 1): a hard core to σ − s1 = 0.88σ, a
  * soft step of 3ε to σ, the well of depth ε beyond, which is where attraction begins. The hard-sphere term replaces
- * core and step by one sphere of diameter d(T) (eq 3): eq 1 solid, the hard sphere's wall at d dashed down to the
- * step, then along it to σ and down; below the step, d is the green line. The width λσ of the well is not a parameter of PC-SAFT, so
+ * core and step by one sphere of diameter d(T) (eq 3), the green line. The width λσ of the well is not a parameter of PC-SAFT, so
  * the well is drawn fading out. Dotted guides carry 0.88σ and σ down to the r axis, 3ε and −ε across to the u axis.
  */
 export function drawPotential(cv, sub, T, terms, sc) {
@@ -177,10 +186,7 @@ export function drawPotential(cv, sub, T, terms, sc) {
   if (terms.disp) guide(p, x[0], -e, s, -e);
   // eq 1 itself: the core at 0.88σ dashed above the step, because the model replaces it by the hard sphere of
   // diameter d(T): its wall, solid, is where the curve goes up to infinity
-  // solid, eq 1 as it is; dashed, the hard sphere the model puts in its place: its wall at d down to the step, then
-  // along the step to σ and down (where it runs on the solid line)
   p.line([wall, wall, s, s], [y[1], 3 * e, 3 * e, bottom], TOTAL, CHART.lineData);
-  p.line([d, d, s, s], [y[1], 3 * e, 3 * e, bottom], TOTAL, CHART.lineThin, CHART.dash);
   if (terms.disp) {
     p.line([s, 1.25 * s], [-e, -e], TERM_COLOR.disp, CHART.lineData);
     p.line([1.25 * s, 1.6 * s], [-e, -e], TERM_COLOR.disp, CHART.lineData, CHART.dash);
@@ -190,9 +196,8 @@ export function drawPotential(cv, sub, T, terms, sc) {
   } else p.line([s, x[1]], [0, 0], TOTAL, CHART.lineData);
   p.text('3*ε*', x[0] + 0.02 * s, 3.12 * e, ink, 'left', ...no);
   p.text('segment', (x[0] + wall) / 2, 1.5 * e, ink, 'center', ...no);
-  // below the step, d(T) as the green line down to the axis
-  { const { ctx: c2, X: Xx, Y: Yy } = p; c2.save(); c2.strokeStyle = NOW; c2.lineWidth = 1.5; c2.setLineDash([4, 3]);
-    c2.beginPath(); c2.moveTo(Xx(d), Yy(3 * e)); c2.lineTo(Xx(d), inner.b); c2.stroke(); c2.restore(); }
+  // d(T), the diameter of the hard sphere that replaces core and step: a green line over the whole height
+  p.vline(d, NOW, 1.5, [4, 3]);
   p.text(`*d*(*T*) = ${fmt(d, 3)} Å`, 1.06 * s, 2 * e, NOW, 'left', ...no);
   const yb = y[0] + 0.04 * (y[1] - y[0]);
   p.text('0.88*σ*', wall - 0.02 * s, yb, ink, 'right', ...no);
@@ -252,7 +257,7 @@ export function drawTerms(cv, con, terms, what, mode, newest, mark, sc) {
   // the hard-sphere term runs away towards close packing: keep the plot on the part that tells
   hi = Math.min(hi, what === 'Z' ? 20 : 12); lo = Math.max(lo, what === 'Z' ? -20 : -25);
   const pad = 0.06 * (hi - lo), y = [lo - pad, hi + pad], x = [0, 0.74];
-  const p = plot(cv, { x, y, xlabel: 'packing fraction *η* / –', ylabel: what === 'Z' ? '*Z* = *p*/(*ρkT*) / –' : '*ã* / –', xticks: ticks(0, 0.7, 7, v => v.toFixed(1)), yticks: ticks(y[0], y[1], 5, v => v.toFixed(0)), scale: sc });
+  const p = plot(cv, { x, y, xlabel: 'packing fraction *η* / –', ylabel: what === 'Z' ? '*Z* = *p*/(*ρkT*) / –' : '*ã* / –', xticks: ticks(0, 0.7, 7, v => v.toFixed(1)), yticks: ticks(y[0], y[1], 5, v => String(+v.toFixed(2))), scale: sc });
   const { ctx, X, Y, inner } = p;
   p.hline(base);
   if (mode === 'sum') {
@@ -266,7 +271,8 @@ export function drawTerms(cv, con, terms, what, mode, newest, mark, sc) {
       p.line(con.eta, b, TERM_COLOR[t], t === newest ? CHART.lineHighlight : CHART.lineData);
     });
   } else for (const t of on) p.line(con.eta, con[what][t], TERM_COLOR[t], t === newest ? CHART.lineHighlight : CHART.lineData);
-  if (on.length) p.line(con.eta, sum, TOTAL, CHART.lineData, CHART.dash);
+  // the sum dashed; with no term on it is the ideal gas itself, a solid horizontal line
+  p.line(con.eta, sum, TOTAL, CHART.lineData, on.length ? CHART.dash : []);
   for (const e of mark) p.vline(e, NOW, 1.2, [4, 3]);
   // the two ends of the axis: no density, and spheres packed as close as they go
   upright(p, 'ideal gas', 0, 14, C['ink-500']);
