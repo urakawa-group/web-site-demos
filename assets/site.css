@@ -200,7 +200,7 @@ body.wb-locked { overflow: hidden; }
 .title-row .seg-pair { flex: none; display: inline-flex; gap: 4px; margin-right: var(--space-3); }
 .title-row .seg-pair .view-seg { margin-right: 0; }
 .seg.tight button { padding: 4px 8px; min-width: 2em; }
-.title-row > :is(.view-seg, .phi-field) { margin-left: auto; }
+.title-row > :is(.view-seg, .phi-field, .seg-pair) { margin-left: auto; }
 /* the way to the equation of a panel: a small round mark beside the title, like the one for its subtitle */
 .eq-go { flex: none; box-sizing: content-box; display: inline-flex; align-items: center; justify-content: center; width: 0.94em; height: 0.86em; padding: 0 0 0.08em; margin-left: -0.15em; position: relative; top: -0.06em; font: inherit; font-size: calc(var(--t-panel-title-size) * 0.8); font-weight: 600; line-height: 1; color: var(--ink-300); background: none; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }
 [data-w="wide"] .eq-go { font-size: calc(var(--t-panel-title-size) * var(--wb-text-scale) * 0.8); }
