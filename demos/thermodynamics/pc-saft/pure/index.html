@@ -33,6 +33,8 @@
 <link rel="modulepreload" href="../parameters.js">
 <link rel="modulepreload" href="../draw.js">
 <link rel="modulepreload" href="model.js">
+<link rel="modulepreload" href="../equations.js">
+<link rel="modulepreload" href="../values.js">
 </head>
 <body>
 <main class="page-wb" data-word="case">
@@ -43,11 +45,11 @@
   </div>
 
   <div class="side-open">
-    <section class="sgroup" data-g="substance">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The substance and its published parameters. Click to fold"><span class="sg-name">substance</span><span class="sg-sum"></span></button></div>
+    <section class="sgroup" data-g="sets">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The published parameter sets of this substance; hover one for its source. The substance comes with the case. Click to fold"><span class="sg-name">parameter set</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
-        <div class="ctl"><span>substance</span>
-          <span class="seg ladder" id="subSeg"><button type="button" data-v="argon" title="hard spheres and dispersion only">Ar · argon</button><button type="button" data-v="nitrogen" title="with a small quadrupole">N₂ · nitrogen</button><button type="button" data-v="co2" title="with its quadrupole">CO₂ · carbon dioxide</button><button type="button" data-v="co2-noq" title="fitted without a quadrupole">CO₂ · without quadrupole</button><button type="button" data-v="water" title="two hydrogen-bond sites (2B)">H₂O · water</button><button type="button" data-v="methanol" title="two hydrogen-bond sites (2B)">CH₃OH · methanol</button><button type="button" data-v="acetone" title="a strong dipole">(CH₃)₂CO · acetone</button><button type="button" data-v="dme" title="a weak dipole">(CH₃)₂O · dimethyl ether</button></span></div>
+        <div class="ctl"><span id="setHead"></span>
+          <span class="seg ladder" id="setSeg"></span></div>
       </div>
     </section>
 
@@ -61,9 +63,10 @@
     </section>
 
     <section class="sgroup" data-g="state">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The temperature of the isotherm and of the line in panels 2 and 3. Click to fold"><span class="sg-name">state</span><span class="sg-sum"></span></button></div>
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The state: the temperature of the isotherm and of the lines in panels 2 and 3, and the pressure of the ring and of the values on the right. Click to fold"><span class="sg-name">state</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
         <div class="ctl vctl" data-k="T"></div>
+        <div class="ctl vctl" data-k="p"></div>
       </div>
     </section>
   </div>

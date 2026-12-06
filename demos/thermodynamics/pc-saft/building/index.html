@@ -39,6 +39,8 @@
 <link rel="modulepreload" href="../parameters.js">
 <link rel="modulepreload" href="../draw.js">
 <link rel="modulepreload" href="model.js">
+<link rel="modulepreload" href="../equations.js">
+<link rel="modulepreload" href="../values.js">
 </head>
 <body>
 <main class="page-wb" data-word="case">
@@ -71,9 +73,10 @@
     </section>
 
     <section class="sgroup" data-g="state">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The temperature of panels 2 and 3, of the isotherm and of the line in the envelope. Click to fold"><span class="sg-name">state</span><span class="sg-sum"></span></button></div>
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The state: the temperature of panels 2 and 3, of the isotherm and of the line in the envelope, and the pressure of the ring in panel 4 and of the values on the right. Click to fold"><span class="sg-name">state</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
         <div class="ctl vctl" data-k="T"></div>
+        <div class="ctl vctl" data-k="p"></div>
       </div>
     </section>
   </div>
@@ -86,13 +89,13 @@
       <canvas id="cMol"></canvas>
     </section>
     <section class="panel">
-      <h3>2 · Pair Potential</h3>
+      <div class="title-row"><h3>2 · Pair Potential</h3><span class="seg view-seg" id="view2"><button type="button" data-v="u" title="the pair potential u(r)">u(r)</button><button type="button" data-v="d" title="how the hard-sphere diameter d(T) follows from u(r)">d(T)</button></span></div>
       <p class="sub" id="subPot"></p>
       <div class="legend" id="legPot"></div>
       <canvas id="cPot"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>3 · Terms over Density</h3><span class="seg view-seg" id="view3"><button type="button" data-v="a" title="each term of the residual Helmholtz energy">Helmholtz</button><button type="button" data-v="Z" title="each term's share of the compressibility factor">pressure</button></span></div>
+      <div class="title-row"><h3>3 · Terms over Density</h3><span class="seg view-seg" id="view3"><button type="button" data-v="a" title="each term of the residual Helmholtz energy">Helmholtz</button><button type="button" data-v="Z" title="each term's share of the compressibility factor, Z = p/(ρkT): a representation of pressure">pressure</button></span><span class="seg view-seg" id="add3"><button type="button" data-v="each" title="every term by itself">each</button><button type="button" data-v="sum" title="the terms added up one after the other">added up</button></span></div>
       <p class="sub" id="subTerms"></p>
       <div class="legend" id="legTerms"></div>
       <canvas id="cTerms"></canvas>

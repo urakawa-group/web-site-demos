@@ -569,3 +569,11 @@ table.sg-type td:nth-child(2) { width: 22%; }
 .eq-mark { flex: none; margin-left: var(--space-2); padding: 0; width: 1.6em; text-align: center; font: inherit; font-size: var(--t-control-size); font-weight: 600; line-height: 1.6; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap; }
 .eq-mark:hover, .eq-mark:focus-visible { border-color: var(--accent); background: var(--accent-soft, transparent); }
 .eq-callout.acting { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+/* the number of an equation, in its box and in the list a panel's "=" opens */
+.eq-num { color: var(--ink-300); font-weight: var(--t-control-value-weight); margin-right: 0.45em; font-variant-numeric: tabular-nums; }
+.wb-center .panel { position: relative; }
+.eq-list { position: absolute; z-index: 30; display: grid; min-width: 220px; max-width: 360px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow-menu); padding: 4px 0; }
+.eq-list[hidden] { display: none; }
+.eq-list-title { font-size: var(--t-footer-size); color: var(--ink-300); padding: 2px 12px 4px; }
+.eq-list button { font: inherit; font-size: var(--t-control-size); text-align: left; padding: 4px 12px; background: none; border: 0; cursor: pointer; color: var(--t-control-color); }
+.eq-list button:hover, .eq-list button:focus-visible { background: var(--surface-hover); color: var(--accent); outline: none; }

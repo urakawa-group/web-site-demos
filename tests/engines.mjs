@@ -16,7 +16,7 @@ import { rotate, relativeError as relErrTwo } from '../demos/spectroscopy/mcr-al
 import { run, lsC, lsS, relativeError, unimodalFit, chain, congruence, match } from '../demos/spectroscopy/mcr-als/als.js';
 import { bandTest } from '../demos/spectroscopy/mcr-als/bands.js';
 import { readFileSync } from 'node:fs';
-import { saturation, critical, pressure, N_A } from '../demos/thermodynamics/pc-saft/pcsaft.js';
+import { saturation, critical, pressure, densityTP, residual, lnPhi, N_A } from '../demos/thermodynamics/pc-saft/pcsaft.js';
 
 const close = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} against ${b}`);
 const test = (name, fn) => { fn(); console.log(`ok   ${name}`); };
@@ -130,15 +130,32 @@ test('PC-SAFT: critical point, saturation and pressure match FeOs', () => {
   const { fluids } = JSON.parse(readFileSync(new URL('./pcsaft-feos.json', import.meta.url), 'utf8'));
   const toA3 = molm3 => molm3 * N_A * 1e-30;
   for (const [name, r] of Object.entries(fluids)) {
-    const [m, sigma, eps, kappa, epsAB, Q, mu] = r.par, sub = { m, sigma, eps, kappa, epsAB, Q, mu }, tol = Q || mu ? 1e-4 : 1e-5;
+    const [m, sigma, eps, kappa, epsAB, Q, mu] = r.par, sub = { m, sigma, eps, kappa, epsAB, Q, mu, scheme: r.scheme }, tol = Q || mu ? 1e-4 : 1e-5;
     const c = critical(sub);
-    close(c.T / r.Tc, 1, tol, `${name} Tc`); close(c.p / r.pc, 1, tol, `${name} pc`); close(c.rho / toA3(r.rhoc), 1, 1e-3, `${name} ρc`);
+    close(c.T / r.Tc, 1, tol, `${name} Tc`); close(c.p / r.pc, 1, tol, `${name} pc`); if (r.rhoc) close(c.rho / toA3(r.rhoc), 1, 1e-3, `${name} ρc`);
     for (const [T, p, rv, rl] of r.sat) {
       const s = saturation(sub, T);
       close(s.p / p, 1, tol, `${name} psat ${T}`); close(s.rhoV / toA3(rv), 1, tol, `${name} ρV`); close(s.rhoL / toA3(rl), 1, tol, `${name} ρL`);
     }
+    if (!r.state) continue;
     const [T, rho, p] = r.state;
     close(pressure(sub, T, toA3(rho)) / p, 1, tol, `${name} p(T, ρ)`);
+  }
+});
+
+test('PC-SAFT: density from T and p picks the stable root; residual enthalpy and entropy match FeOs', () => {
+  const { states } = JSON.parse(readFileSync(new URL('./pcsaft-feos.json', import.meta.url), 'utf8'));
+  const toA3 = molm3 => molm3 * N_A * 1e-30, R = 8.314462618;
+  for (const r of states.rows) {
+    const [m, sigma, eps, kappa, epsAB, Q, mu] = r.par, sub = { m, sigma, eps, kappa, epsAB, Q, mu }, what = `${m}/${r.T} K/${r.p / 1e5} bar/${r.init}`;
+    const d = densityTP(sub, r.T, r.p), rho = toA3(r.rho);
+    // the root FeOs started on is one of ours, and of the two the stable one has the lower ln φ
+    const near = [d.rho, ...d.roots.map(e => 6 / Math.PI * e / (m * (sigma * (1 - 0.12 * Math.exp(-3 * eps / r.T))) ** 3))].reduce((a, b) => (Math.abs(b - rho) < Math.abs(a - rho) ? b : a));
+    close(near / rho, 1, 1e-4, `${what} ρ`);
+    assert.ok(lnPhi(sub, r.T, d.rho) <= lnPhi(sub, r.T, near) + 1e-9, `${what}: the stable root`);
+    const res = residual(sub, r.T, near);
+    close(res.h * R * r.T / r.h, 1, 1e-4, `${what} h`);
+    close((res.s - Math.log(res.Z)) * R / r.s, 1, 1e-4, `${what} s`);
   }
 });
 

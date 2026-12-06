@@ -1,7 +1,19 @@
 /**
  * Equation boxes the PC-SAFT pages share, so the same equation reads the same everywhere.
  */
-import { callout } from '../../../assets/formulas.js';
+import { callout, frac } from '../../../assets/formulas.js';
+import { TERM_COLOR } from './draw.js';
+
+/** A part of an equation (or a label) in the colour of its term, as in every panel. */
+export const T_ = (t, html) => `<span style="color: ${TERM_COLOR[t]}">${html}</span>`;
+
+/** What the values on the right are and where they come from; no panel draws them. */
+export const PROPERTIES = callout({
+  title: 'The Values on the Right',
+  math: `${frac('<i>h</i><sup>res</sup>', '<i>RT</i>')} = −<i>T</i> (∂<i>ã</i><sup>res</sup>/∂<i>T</i>)<sub><i>ρ</i></sub> + <i>Z</i> − 1, &emsp; ${frac('<i>s</i><sup>res</sup>', '<i>R</i>')} = −<i>T</i> (∂<i>ã</i><sup>res</sup>/∂<i>T</i>)<sub><i>ρ</i></sub> − <i>ã</i><sup>res</sup> + ln <i>Z</i>, &emsp; Δ<i>h</i><sub>vap</sub> = <i>h</i><sup>res,V</sup> − <i>h</i><sup>res,L</sup>`,
+  text: 'At <i>T</i> and <i>p</i> the page finds every density with that pressure and keeps the one with the lower fugacity, the stable phase [@gs2001, Eqs. A.32 and A.33, p. 1258]. <i>Z</i> follows from Eq. A.22 [@gs2001, p. 1257], the fugacity <i>f</i> = <i>φp</i>, and the residual enthalpy and entropy, measured from the ideal gas at the same <i>T</i> and <i>p</i>, from Eqs. A.46 to A.48 [@gs2001, p. 1258]. Vapour and liquid share <i>T</i>, so their ideal-gas parts cancel in the enthalpy of vaporisation.',
+  symbols: [['<i>φ</i>', 'fugacity coefficient'], ['res', 'residual: the real fluid minus the ideal gas']],
+});
 
 /** What the isotherm and the envelope show and what can be read from them; panel names where they are drawn. */
 export const READING = panel => callout({

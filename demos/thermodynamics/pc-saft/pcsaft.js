@@ -8,7 +8,8 @@
  * Å and the depth of the well ε/k in K. One that forms hydrogen bonds also has
  * { kappa, epsAB }: the volume and the energy (as ε/k, in K) of a bond between
  * its two sites, one donor and one acceptor (the 2B scheme of Gross and
- * Sadowski, Ind. Eng. Chem. Res. 2002, 41, 5510). A state is a temperature T in K and a
+ * Sadowski, Ind. Eng. Chem. Res. 2002, 41, 5510), or scheme: '4C', two donors and
+ * two acceptors (as Tsochantaris et al. use for water). A state is a temperature T in K and a
  * number density rho of molecules in Å⁻³. `terms` says how much of the model
  * is switched on, which is how the pages build it up step by step:
  *   { hs: false, ... all false }    the ideal gas: no residual part at all
@@ -97,9 +98,11 @@ export function helmholtz(sub, T, rho, terms = ALL) {
   // strength Δ takes σ³ (Gross and Sadowski 2002) where Chapman et al. 1989, eq 12, take d³
   let assoc = 0, X = 1;
   if (terms.assoc && sub.kappa > 0 && rho > 0) {
+    // 2B: one donor and one acceptor; 4C: two of each, so every site sees two partners (the 4 in the root becomes 8)
+    const n = sub.scheme === '4C' ? 2 : 1;
     const D = g * sub.kappa * sigma ** 3 * (Math.exp(sub.epsAB / T) - 1), q = rho * D;
-    X = 2 / (1 + Math.sqrt(1 + 4 * q));   // the root of X = 1 / (1 + ρ X Δ), written so it stays exact for small ρΔ
-    assoc = 2 * (Math.log(X) - X / 2 + 0.5);
+    X = 2 / (1 + Math.sqrt(1 + 4 * n * q));   // the root of X = 1 / (1 + n ρ X Δ), written so it stays exact for small ρΔ
+    assoc = 2 * n * (Math.log(X) - X / 2 + 0.5);
   }
   // the quadrupole, pure substance (Gross 2005: eqs 8 to 17, J3,ij = 0, n_Q = 1, the reduced moment of A14)
   let quad = 0;
@@ -147,6 +150,16 @@ export function lnPhi(sub, T, rho, terms = ALL) {
   return helmholtz(sub, T, rho, terms).res + Z - 1 - Math.log(Z);
 }
 
+/**
+ * Residual enthalpy and entropy per molecule, in units of kT and k: ĥ/RT = −T (∂ã/∂T)ρ + Z − 1 (A.46) and
+ * ŝ(p, T)/R = −T (∂ã/∂T)ρ − ã + ln Z (A.47, A.48). The temperature slope is taken numerically.
+ */
+export function residual(sub, T, rho, terms = ALL) {
+  const h = 1e-4 * T, a = helmholtz(sub, T, rho, terms).res, Z = compressibility(sub, T, rho, terms);
+  const dadT = (helmholtz(sub, T + h, rho, terms).res - helmholtz(sub, T - h, rho, terms).res) / (2 * h);
+  return { h: -T * dadT + Z - 1, s: -T * dadT - a + Math.log(Z), Z };
+}
+
 const ETA_MAX = 0.7;   // beyond the closest packing of spheres (0.7405) the model means nothing
 const pAt = (sub, T, eta, terms) => pressure(sub, T, densityAt(sub, T, eta), terms);
 /** The slope of the isotherm, dp/dη, at log packing x. */
@@ -191,6 +204,24 @@ function etaAt(sub, T, p, lo, hi, start, terms) {
     x = next;
   }
   return x;
+}
+
+/**
+ * The density at T and p (Pa): every root of p(ρ) = p, found on a log grid of the packing and closed by etaAt, and
+ * of two the one with the lower fugacity, the stable phase. { rho, eta, roots } or null where none is found.
+ */
+export function densityTP(sub, T, p, terms = ALL) {
+  const N = 160, lo = Math.log(1e-12), hi = Math.log(ETA_MAX), at = i => Math.exp(lo + (hi - lo) * i / N);
+  const roots = [];
+  let a = at(0), fa = pAt(sub, T, a, terms) - p;
+  for (let i = 1; i <= N; i++) {
+    const b = at(i), fb = pAt(sub, T, b, terms) - p;
+    if ((fa > 0) !== (fb > 0)) roots.push(etaAt(sub, T, p, a, b, Math.sqrt(a * b), terms));
+    a = b; fa = fb;
+  }
+  if (!roots.length) return null;
+  const best = roots.map(e => ({ eta: e, rho: densityAt(sub, T, e) })).reduce((x, y) => (lnPhi(sub, T, y.rho, terms) < lnPhi(sub, T, x.rho, terms) ? y : x));
+  return { ...best, roots };
 }
 
 /** Where vapour and liquid have the same pressure and the same fugacity at T; null where there is one phase only. */

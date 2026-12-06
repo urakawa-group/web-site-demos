@@ -9,23 +9,20 @@ import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { callout, frac, sum } from '../../../../assets/formulas.js';
 import { legend } from '../../../../assets/plot.js';
-import { valueControls, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp, tooltip, dragRuler, localIn } from '../../../../assets/workbench.js';
+import { valueControls, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp, tooltip, dragRuler, localIn, log } from '../../../../assets/workbench.js';
 import { TERMS, TERM_NAME, NEEDS, switchTerm, modelName, molL, bar } from '../fluid.js';
 import { SOURCES } from '../parameters.js';
-import { drawMolecule, drawPotential, drawTerms, drawEnvelope, drawIsotherm, TERM_COLOR, TOTAL, NOW } from '../draw.js';
+import { drawMolecule, drawPotential, drawDiameter, drawTerms, drawEnvelope, drawIsotherm, isoRange, TERM_COLOR, TOTAL, NOW, STATE } from '../draw.js';
 import { helmholtz } from '../pcsaft.js';
 import { CASES, solve } from './model.js';
-import { READING } from '../equations.js';
+import { READING, PROPERTIES, T_ } from '../equations.js';
+import { T_UNITS, P_UNITS, valueRows, tStr as tText, pStr as pText } from '../values.js';
 
 initShell({ page: 'demo', views: true });
 layout();
 
-const DISPLAY_ONLY = ['view3', 'view4'];
-/** Temperature is held in K; it can be shown in °C (click the unit of T). */
-const T_UNITS = [{ u: 'K', to: v => v, from: v => v }, { u: '°C', to: v => v - 273.15, from: v => v + 273.15 }];
-const tStr = T => { const u = controls.unit('T'); return `${u.to(T).toFixed(0)} ${u.u}`; };
-/** A part of an equation in the colour of its term, as in every panel. */
-const T_ = (t, html) => `<span style="color: ${TERM_COLOR[t]}">${html}</span>`;
+const DISPLAY_ONLY = ['view2', 'view3', 'add3', 'view4'];
+const tStr = T => tText(T, controls.unit('T')), pStr = p => pText(p, controls.unit('p'));
 const EQUATIONS = [
   callout({
     title: 'The Residual Helmholtz Energy', panel: 3,
@@ -59,9 +56,9 @@ const EQUATIONS = [
   }),
   callout({
     title: 'Association', panel: 3,
-    math: `${T_('assoc', '<i>ã</i><sup>assoc</sup>')} = ${sum('<i>A</i>', '')} (ln <i>X</i><sup><i>A</i></sup> − ${frac('<i>X</i><sup><i>A</i></sup>', '2')}) + ${frac('<i>M</i>', '2')}, &emsp; <i>X</i><sup><i>A</i></sup> = [1 + <i>ρ</i> ${sum('<i>B</i>', '')} <i>X</i><sup><i>B</i></sup> Δ<sup><i>AB</i></sup>]<sup>−1</sup>, &emsp; Δ<sup><i>AB</i></sup> = <i>σ</i>³ <i>g</i><sup>hs</sup>(<i>d</i>) <i>κ</i><sup><i>AB</i></sup> [exp(<i>ε</i><sup><i>AB</i></sup>/<i>kT</i>) − 1]`,
+    math: `${T_('assoc', '<i>ã</i><sup>assoc</sup>')} = ${sum('A', '')} (ln <i>X</i><sup>A</sup> − ${frac('<i>X</i><sup>A</sup>', '2')}) + ${frac('<i>M</i>', '2')}, &emsp; <i>X</i><sup>A</sup> = [1 + <i>ρ</i> ${sum('B', '')} <i>X</i><sup>B</sup> Δ<sup>AB</sup>]<sup>−1</sup>, &emsp; Δ<sup>AB</sup> = <i>σ</i>³ <i>g</i><sup>hs</sup>(<i>d</i>) <i>κ</i><sup>AB</sup> [exp(<i>ε</i><sup>AB</sup>/<i>kT</i>) − 1]`,
     text: 'Wertheim\'s theory for sites that bond one to one, in the form of SAFT [@chapman, Eqs. 2, 3 and 6, pp. 32–33], with <i>σ</i>³ in place of <i>d</i>³ as in PC-SAFT. Methanol and water get one donor and one acceptor, the 2B scheme [@gs2002, p. 5511]. <i>X</i> is the share of sites not bonded.',
-    symbols: [['<i>M</i>', 'sites per molecule, here 2'], ['<i>κ</i><sup><i>AB</i></sup>, <i>ε</i><sup><i>AB</i></sup>', 'volume and energy of one bond']],
+    symbols: [['<i>M</i>', 'sites per molecule, here 2'], ['<i>κ</i><sup>AB</sup>, <i>ε</i><sup>AB</sup>', 'volume and energy of one bond']],
   }),
   callout({
     title: 'The Quadrupole', panel: 3,
@@ -82,6 +79,7 @@ const EQUATIONS = [
     symbols: [['<i>Z</i>', 'compressibility factor'], ['<i>φ</i>', 'fugacity coefficient']],
   }),
   READING(4),
+  PROPERTIES,
 ];
 
 const GENERAL = `<h2>What This Page Shows</h2>
@@ -138,48 +136,42 @@ function drawPanels() {
     S.terms.dip && S.sub.mu > 0 && ['dipole', TERM_COLOR.dip, ''],
   ]);
 
-  drawPotential($('cPot'), S.sub, st.T, S.terms, sc);
-  $('subPot').innerHTML = `Two segments at distance <i>r</i>, at ${tStr(st.T)}. Grey up to <i>d</i>(<i>T</i>), the hard sphere the model uses; paler where the step of 3<i>ε</i> still repels; blue where the well attracts.`;
-  legend($('legPot'), [['<i>u</i>(<i>r</i>)', TOTAL, ''], S.terms.disp && ['well', TERM_COLOR.disp, ''], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
+  if (st.view2 === 'd') {
+    drawDiameter($('cPot'), S.sub, st.T, sc, tu);
+    $('subPot').innerHTML = `How <i>d</i>(<i>T</i>) comes from the potential, at ${tStr(st.T)}: <i>d</i> is the area under 1 − exp(−<i>u</i>/<i>kT</i>) up to <i>σ</i>. Hotter, more pairs get over the step of 3<i>ε</i> and <i>d</i> shrinks; the same at half and twice <i>T</i> is dashed.`;
+    legend($('legPot'), [['at <i>T</i>', TOTAL, ''], ['at <i>T</i>/2 and 2<i>T</i>', C['ink-300'], 'dashed'], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
+  } else {
+    drawPotential($('cPot'), S.sub, st.T, S.terms, sc);
+    $('subPot').innerHTML = `Two segments at distance <i>r</i>, at ${tStr(st.T)}. Grey up to <i>d</i>(<i>T</i>), the hard sphere the model uses; blue where the well attracts, from <i>σ</i> on. Between <i>d</i> and <i>σ</i> the pair still repels: the step of 3<i>ε</i>.`;
+    legend($('legPot'), [['<i>u</i>(<i>r</i>)', TOTAL, ''], S.terms.disp && ['well', TERM_COLOR.disp, ''], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
+  }
 
   const marks = S.sat ? [S.sat.etaV, S.sat.etaL] : [];
-  drawTerms($('cTerms'), S.con, S.terms, st.view3, S.newest, marks, sc);
-  $('subTerms').innerHTML = `${st.view3 === 'Z' ? 'Each term\'s share of <i>Z</i>' : 'Each term of <i>ã</i>'} at ${tStr(st.T)}, over the packing fraction <i>η</i>: the share of space the segments fill, from 0 for a gas to 0.74 for spheres packed as close as they go.`;
+  drawTerms($('cTerms'), S.con, S.terms, st.view3, st.add3, S.newest, marks, sc);
+  const what = st.view3 === 'Z' ? 'pressure: <i>Z</i> = <i>p</i>/(<i>ρkT</i>), the pressure over that of an ideal gas at the same density, 1 plus the share of each term' : 'the residual Helmholtz energy <i>ã</i>, one term at a time';
+  $('subTerms').innerHTML = `A representation of ${what}, at ${tStr(st.T)}. ${st.add3 === 'sum' ? 'Added up in the order of the model: each band is what one term adds, the last line the total.' : 'Each term by itself; they add up to the dashed line.'} Over the packing fraction <i>η</i>, from no density to the closest packing of spheres.`;
   legend($('legTerms'), termLegend(S.terms, st.view3));
 
-  const before = S.newest === 'hs' ? 'ideal gas' : `without ${TERM_NAME[S.newest]}`;
+  const before = S.newest === 'hs' ? 'ideal gas' : `without ${S.without.map(t => TERM_NAME[t]).join(' and ')}`;
   P4 = null;
   if (st.view4 === 'isotherm') {
-    const ps = S.iso.p.map(bar), top = S.env ? 2.5 * bar(S.env.crit.p) : Math.max(...ps.filter((_, i) => S.iso.rho[i] > 0)) * 0.3;
-    const lo = S.sat ? Math.max(Math.min(...ps), -1.5 * top) : 0;
-    drawIsotherm($('cPhase'), S.iso, S.ghostIso, [Math.min(lo, 0), top], sc, !S.env ? 'gas at every density' : st.T > S.env.crit.T ? 'above the critical point: one phase' : '');
-    $('subPhase').innerHTML = `The isotherm: pressure over density at one temperature, ${tStr(st.T)}. Below <i>T</i><sub>c</sub> it has a loop; the real fluid instead splits into vapour and liquid at the vapour pressure (green), and the loop inside is dashed.`;
-    legend($('legPhase'), [['model', TOTAL, ''], S.ghostIso && [before, C['ink-300'], 'dashed'], S.sat && ['coexistence', NOW, '']]);
+    drawIsotherm($('cPhase'), { iso: S.iso, ghost: S.ghostIso, env: S.env, state: S.state, pBar: st.p, pr: isoRange(S.iso, S.env, st.p), label: !S.env ? 'gas at every density' : st.T > S.env.crit.T ? 'above the critical point: one phase' : '' }, sc);
+    $('subPhase').innerHTML = `The isotherm: pressure over density at ${tStr(st.T)}. Shaded, where vapour and liquid coexist at some temperature. Below <i>T</i><sub>c</sub> the isotherm loops; the fluid instead splits at <i>p</i><sup>sat</sup> (green), the densities of the two phases dropped to the axis. The ring is the fluid at ${pStr(st.p)}.`;
+    legend($('legPhase'), [['model', TOTAL, ''], S.ghostIso && [before, C['ink-300'], 'dashed'], S.sat && ['coexistence', NOW, ''], S.state && ['state', STATE, 'ring']]);
   } else {
     const Ts = [S.env, S.ghost].filter(Boolean).map(e => e.crit.T), top = Math.max(st.T, ...Ts, 100) * 1.18;
     const Tr = [Math.min(st.T, ...[S.env, S.ghost].filter(Boolean).map(e => e.pts[0].T)) * 0.9, top];
-    P4 = drawEnvelope($('cPhase'), S.env, S.ghost, st.T, S.sat, Tr, sc, tu);
-    $('subPhase').innerHTML = S.env ? 'The phase envelope: the densities of vapour and liquid that coexist at each temperature, up to the critical point. Drag the green line to change <i>T</i>, or click the critical point to go there.' : 'No liquid: nothing holds the molecules together. Drag the green line to change <i>T</i>.';
-    legend($('legPhase'), [S.env && ['model', TOTAL, ''], S.ghost && [before, C['ink-300'], 'dashed'], ['<i>T</i>', NOW, 'dashed']]);
+    P4 = drawEnvelope($('cPhase'), { env: S.env, ghost: S.ghost, T: st.T, sat: S.sat, state: S.state, Tr, tu }, sc);
+    $('subPhase').innerHTML = S.env ? `The phase envelope: the densities of vapour and liquid that coexist at each temperature, up to the critical point; shaded, the two-phase region. The ring is the fluid at ${pStr(st.p)}. Drag the green line to change <i>T</i>, or click the critical point to go there.` : 'No liquid: nothing holds the molecules together. Drag the green line to change <i>T</i>.';
+    legend($('legPhase'), [S.env && ['model', TOTAL, ''], S.ghost && [before, C['ink-300'], 'dashed'], ['<i>T</i>', NOW, 'dashed'], S.state && ['state', STATE, 'ring']]);
   }
 }
 
-const f = (v, d) => (v == null || !Number.isFinite(v) ? '–' : v.toFixed(d));
 function drawTable() {
-  const st = state.s, E = S.env, s = S.sat, terms = S.terms;
-  let rows = `<tr><th colspan="2">model: ${modelName(terms)}</th></tr>`;
-  const tu = controls.unit('T'), tv = v => (v == null ? v : tu.to(v));
-  rows += `<tr><td><i>T</i><sub>c</sub> / ${tu.u}</td><td>${f(tv(E?.crit.T), 1)}</td></tr>`;
-  rows += `<tr><td><i>p</i><sub>c</sub> / bar</td><td>${f(E && bar(E.crit.p), 1)}</td></tr>`;
-  rows += `<tr><td><i>ρ</i><sub>c</sub> / mol L⁻¹</td><td>${f(E && molL(E.crit.rho), 2)}</td></tr>`;
-  rows += `<tr><td><i>T</i> at 1.013 bar / ${tu.u}</td><td>${f(tv(S.boil), 1)}</td></tr>`;
-  rows += `<tr><th colspan="2">at ${tStr(st.T)}</th></tr>`;
-  rows += `<tr><td><i>p</i><sup>sat</sup> / bar</td><td>${s ? (+bar(s.p).toPrecision(4)).toString() : '–'}</td></tr>`;
-  rows += `<tr><td>vapour / mol L⁻¹</td><td>${f(s && molL(s.rhoV), 4)}</td></tr>`;
-  rows += `<tr><td>liquid / mol L⁻¹</td><td>${f(s && molL(s.rhoL), 2)}</td></tr>`;
-  if (terms.assoc && S.sub.kappa > 0 && s) rows += `<tr><td>free sites, L / V</td><td>${(100 * S.X.L).toFixed(0)} % / ${(100 * S.X.V).toFixed(0)} %</td></tr>`;
-  $('readout').innerHTML = rows;
-  $('sideNote').innerHTML = 'All values are the model\'s, for the parameters on the left. The model knows no solid: below the triple point its liquid is still a liquid.';
+  const st = state.s, s = S.sat;
+  const siteRow = S.terms.assoc && S.sub.kappa > 0 && s ? `<tr><td>free sites, L / V</td><td>${(100 * S.X.L).toFixed(0)} % / ${(100 * S.X.V).toFixed(0)} %</td></tr>` : '';
+  $('readout').innerHTML = valueRows({ title: `model: ${modelName(S.terms)}`, E: S.env, boil: S.boil, sat: s, state: S.state, dhvap: S.dhvap, T: st.T, p: st.p, tu: controls.unit('T'), pu: controls.unit('p'), siteRow });
+  $('sideNote').innerHTML = 'All values are the model\'s, for the parameters on the left. The model knows no solid: below the triple point its liquid is still a liquid. Click the unit of <i>T</i> or <i>p</i> for another.';
 }
 
 function draw() { drawPanels(); drawTable(); sums(); controls.refresh(); }
@@ -203,20 +195,21 @@ const BIND = {
   Q: { label: T_('quad', '|<i>Q</i>|'), unit: 'DÅ', ...lin(0, 8, 0.01, 2), def: 0 },
   mu: { label: T_('dip', '<i>μ</i>'), unit: 'D', ...lin(0, 4, 0.01, 2), def: 0 },
   T: { label: '<i>T</i>', unit: 'K', units: T_UNITS, ...lin(50, 900, 1, 0), def: 300 },
+  p: { label: '<i>p</i>', unit: 'bar', units: P_UNITS, ...log(0.01, 1000, 3), lo: 0.01, hi: 1000, def: 1 },
 };
 const controls = valueControls({
   bindOf: key => {
     const b = BIND[key];
-    const st = () => state.s, off = () => (key === 'kappa' || key === 'epsAB' ? !st().assoc : key === 'Q' ? !st().quad : key === 'mu' ? !st().dip : key === 'T' ? false : !st().hs);
-    return { ...b, get: () => state.s[key], set: v => { state.s[key] = clamp(v, b.min, b.max); }, caseV: () => caseS()[key], off, redraw: 'update' };
+    const st = () => state.s, off = () => (key === 'kappa' || key === 'epsAB' ? !st().assoc : key === 'Q' ? !st().quad : key === 'mu' ? !st().dip : key === 'T' || key === 'p' ? false : !st().hs);
+    return { ...b, get: () => state.s[key], set: v => { state.s[key] = clamp(v, b.lo ?? b.min, b.hi ?? b.max); }, caseV: () => caseS()[key], off, redraw: 'update' };
   },
   update, draw, onUnit: () => draw(),
-  after: () => { if (!state.s) return; markTerms(); setSeg($('view3'), state.s.view3); setSeg($('view4'), state.s.view4); },
+  after: () => { if (!state.s) return; markTerms(); setSeg($('view2'), state.s.view2); setSeg($('view3'), state.s.view3); setSeg($('add3'), state.s.add3); setSeg($('view4'), state.s.view4); },
 });
 const sums = foldingGroups(() => ({
   model: modelName(S.terms),
   molecule: `<i>m</i> ${state.s.m.toFixed(2)} · <i>σ</i> ${state.s.sigma.toFixed(2)} Å · <i>ε</i>/<i>k</i> ${state.s.eps.toFixed(0)} K`,
-  state: tStr(state.s.T),
+  state: `${tStr(state.s.T)}, ${pStr(state.s.p)}`,
 }));
 
 /* the terms: one switch each, with its colour and an "i" */
@@ -233,7 +226,9 @@ const tipOn = (el, html) => {
 };
 for (const b of $('termList').querySelectorAll('.term-i')) tipOn(b, () => termTip(b.dataset.tip));
 tipOn($('modelInfo'), () => MODEL_TIP);
+segClick('view2', v => { state.s.view2 = v; draw(); });
 segClick('view3', v => { state.s.view3 = v; draw(); });
+segClick('add3', v => { state.s.add3 = v; draw(); });
 segClick('view4', v => { state.s.view4 = v; draw(); });
 
 function renderRail() {

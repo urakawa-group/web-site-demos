@@ -4,16 +4,17 @@
  * tests/claims.mjs can run every case and check what its text says.
  *
  * Settings:
- *   sub          the substance (parameters.js), with its published parameters
+ *   sub, set     the substance and which of its published parameter sets (parameters.js)
  *   fm, fs, fe   factors on m, σ and ε/k; 1 is the published value
- *   T            the temperature of the isotherm and of the line in panels 2 and 3, K
+ *   T, p         the state, in K and bar: the isotherm, the lines in panels 2 and 3, the values on the right
  */
-import { envelope, isotherm, boilingAt, termsOf, TERMS } from '../fluid.js';
-import { substance } from '../parameters.js';
+import { envelope, isotherm, boilingAt, termsOf, TERMS, stateAt, vaporisation } from '../fluid.js';
+import { substance, SUBSTANCES } from '../parameters.js';
 
-export const base = { sub: 'argon', fm: 1, fs: 1, fe: 1, T: 120 };
+export const base = { sub: 'argon', set: 'gs2001', fm: 1, fs: 1, fe: 1, T: 120, p: 1 };
+const first = id => SUBSTANCES.find(x => x.id === id).sets[0].id;
 const ALL = termsOf(TERMS.length);
-const cs = o => ({ ...base, ...o });
+const cs = o => ({ ...base, set: first(o.sub ?? base.sub), ...o });
 
 export const CASES = [
   {
@@ -25,20 +26,20 @@ export const CASES = [
     text: `<p>Two atoms, <i>m</i> = 1.15, and a quadrupole moment of 1.43 DÅ. The model's critical point is 127 K and 35 bar, and it boils at 77 K under one atmosphere.</p><p>The quadrupole is weak here: compare the size of the molecule with carbon dioxide.</p>`,
   },
   {
-    id: 'co2', title: 'Carbon Dioxide with Its Quadrupole', s: cs({ sub: 'co2', T: 250 }),
+    id: 'co2', title: 'Carbon Dioxide with Its Quadrupole', s: cs({ sub: 'co2', T: 250, p: 50 }),
     text: `<p>A quadrupole of 4.4 DÅ, three times that of nitrogen. With it, the fit needs only <i>m</i> = 1.51 segments. Critical point 305 K, 75 bar.</p><p>The model knows no solid: its vapour pressure runs on below the triple point, where real CO₂ sublimes.</p>`,
   },
   {
-    id: 'co2-noq', title: 'Carbon Dioxide Without', s: cs({ sub: 'co2-noq', T: 250 }),
-    text: `<p>The same substance fitted without the quadrupole: <i>m</i> rises from 1.51 to 2.07 and <i>σ</i> drops from 3.19 to 2.79 Å. The missing attraction is taken up by a longer chain of smaller segments.</p><p>The critical point lands at 310 K and 81 bar, close to the fit with the quadrupole.</p>`,
+    id: 'co2-sets', title: 'Carbon Dioxide: Four Parameter Sets', s: cs({ sub: 'co2', set: 'gs2001', T: 280, p: 50 }),
+    text: `<p>Four published sets, the other three dotted. Without the quadrupole a fit needs a longer chain of smaller segments: <i>m</i> = 2.07 instead of 1.51, <i>σ</i> 2.79 instead of 3.19 Å. Their critical points land at 310 and 309 K, those with it at 305 and 303 K.</p><p>At 280 K and 50 bar every set gives a liquid.</p>`,
   },
   {
     id: 'water', title: 'Water: Hydrogen Bonds', s: cs({ sub: 'water', T: 373 }),
-    text: `<p>One segment with a donor and an acceptor site (2B). The bond energy <i>ε</i><sup>AB</sup>/<i>k</i> = 2501 K is seven times the dispersion <i>ε</i>/<i>k</i>. The model boils at 373 K and is critical at 697 K.</p><p>Set the factor on <i>ε</i> to 0.9: the bonds still hold the liquid.</p>`,
+    text: `<p>One segment with a donor and an acceptor site (2B). The bond energy <i>ε</i><sup>AB</sup>/<i>k</i> = 2501 K is seven times the dispersion <i>ε</i>/<i>k</i>. The model boils at 373 K and is critical at 697 K.</p><p>The 4C set, with two sites of each kind, boils at the same 373 K and is critical at 702 K.</p>`,
   },
   {
     id: 'methanol', title: 'Methanol', s: cs({ sub: 'methanol', T: 338 }),
-    text: `<p>One and a half segments with the same two sites. Dispersion is about half that of water, the hydrogen bond a little stronger. The model boils at 338 K and is critical at 532 K.</p><p>The Building the Model page takes this molecule apart term by term.</p>`,
+    text: `<p>One and a half segments with the same two sites. Dispersion is about half that of water, the hydrogen bond a little stronger. The model boils at 338 K and is critical at 532 K.</p><p>Marshall's set, fitted for mixtures with hydrocarbons, boils at 311 K: a set is only as good as what it was fitted to.</p>`,
   },
   {
     id: 'acetone', title: 'Acetone: A Strong Dipole', s: cs({ sub: 'acetone', T: 329 }),
@@ -46,7 +47,7 @@ export const CASES = [
   },
   {
     id: 'dme', title: 'Dimethyl Ether: A Weak Dipole', s: cs({ sub: 'dme', T: 250 }),
-    text: `<p>A dipole of 1.3 D, less than half that of acetone. The model boils at 248 K and is critical at 407 K and 59 bar.</p><p>At this moment the dipole changes little: compare the shades of the arrow in panel 1 with acetone.</p>`,
+    text: `<p>A dipole of 1.3 D, less than half that of acetone. The model boils at 248 K and is critical at 407 K and 59 bar.</p><p>At this moment the dipole changes little: compare the charges in panel 1 with acetone. The set fitted without the dipole is critical at 408 K, against 407 K with it.</p>`,
   },
   {
     id: 'scaling', title: 'Ten Percent More ε', s: cs({ sub: 'argon', fe: 1.1, T: 120 }),
@@ -54,25 +55,29 @@ export const CASES = [
   },
 ];
 
-/** The molecule of a setting: the published parameters times the factors. */
-export function subOf(st) {
-  const p = substance(st.sub);
-  return { m: p.m * st.fm, sigma: p.sigma * st.fs, eps: p.eps * st.fe, kappa: p.kappa ?? 0, epsAB: p.epsAB ?? 0, Q: p.Q ?? 0, mu: p.mu ?? 0 };
+/** The molecule of a setting: the published parameters of its set times the factors. */
+export function subOf(st, set = st.set) {
+  const p = substance(st.sub, set);
+  return { m: p.m * st.fm, sigma: p.sigma * st.fs, eps: p.eps * st.fe, kappa: p.kappa ?? 0, epsAB: p.epsAB ?? 0, Q: p.Q ?? 0, mu: p.mu ?? 0, scheme: p.scheme ?? '2B' };
 }
 const published = st => ({ ...st, fm: 1, fs: 1, fe: 1 });
 export const changed = st => st.fm !== 1 || st.fs !== 1 || st.fe !== 1;
 
 /** Envelopes depend on the molecule only, not on T: pass a Map to keep them between calls. */
 export function solve(st, cache = new Map()) {
-  const env = s => {
-    const sub = subOf(s), key = JSON.stringify(sub);
-    if (!cache.has(key)) { const E = envelope(sub, ALL, 40); cache.set(key, E && { ...E, boil: boilingAt(sub, ALL, E.crit) }); }
+  // n points per envelope: fewer for the other sets, which are only drawn as dotted lines
+  const env = (sub, n = 40) => {
+    const key = JSON.stringify([sub, n]);
+    if (!cache.has(key)) { const E = envelope(sub, ALL, n); cache.set(key, E && { ...E, boil: n === 40 ? boilingAt(sub, ALL, E.crit) : null }); }
     return cache.get(key);
   };
-  const sub = subOf(st), pub = changed(st) ? published(st) : null;
+  const sub = subOf(st), pub = changed(st) ? published(st) : null, E = env(sub);
   const iso = isotherm(sub, st.T, ALL);
+  // the other published sets of the same substance, as they are
+  const others = SUBSTANCES.find(x => x.id === st.sub).sets.filter(x => x.id !== st.set).map(x => ({ set: x.id, label: x.label, env: env(subOf(published(st), x.id), 16) }));
   return {
-    sub, par: substance(st.sub), env: env(st), ghost: pub && env(pub),
+    sub, par: substance(st.sub, st.set), env: E, ghost: pub && env(subOf(pub)), others,
     iso, ghostIso: pub && isotherm(subOf(pub), st.T, ALL), sat: iso.sat,
+    state: stateAt(sub, st.T, st.p, ALL, E?.crit), dhvap: vaporisation(sub, st.T, iso.sat, ALL),
   };
 }

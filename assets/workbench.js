@@ -269,17 +269,29 @@ export function caseSelector({ list, onSelect }) {
 }
 
 /* ---------------------------------------------------------------------------
-   Equations and their plots. An equation box that names its panel
-   (data-panel, from callout({ panel })) gets a square mark with the number of the panel: on it, the
-   panel is highlighted, and a click goes up to it. The title of such a panel
-   gets a round mark "=" that goes down to its first equation.
+   Equations and their plots. Every equation box gets its number, (1), (2), …,
+   in front of its title. A box that names its panel (data-panel, from
+   callout({ panel })) gets a square mark with the number of the panel: on it,
+   the panel is highlighted, and a click goes up to it. The title of such a
+   panel gets a round mark "=": a click goes to its first equation, and on
+   hover it lists every equation of the panel, by number and title, to pick.
    --------------------------------------------------------------------------- */
 function linkEquations() {
   const panels = [...document.querySelectorAll('.wb-center > .panel')];
   const flash = el => { el.classList.add('acting'); setTimeout(() => el.classList.remove('acting'), 1600); };
   const show = el => { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); flash(el); };
-  const seen = new Set();
-  document.querySelectorAll('#equations .eq-callout[data-panel]').forEach(box => {
+  const boxes = [...document.querySelectorAll('#equations .eq-callout')];
+  boxes.forEach((box, i) => {
+    const head = box.querySelector('.eq-head');
+    box.dataset.title = head.textContent.trim();
+    box.dataset.n = i + 1;
+    const num = document.createElement('span');
+    num.className = 'eq-num'; num.textContent = `(${i + 1})`;
+    head.prepend(num);
+  });
+  const ofPanel = new Map();
+  for (const box of boxes) {
+    if (!box.dataset.panel) continue;
     for (const n of box.dataset.panel.split(' ').map(Number)) {
       const panel = panels[n - 1];
       if (!panel) continue;
@@ -290,16 +302,30 @@ function linkEquations() {
       mark.addEventListener('mouseleave', () => panel.classList.remove('acting'));
       mark.addEventListener('click', () => { $('wbMain').scrollTo({ top: 0, behavior: 'smooth' }); flash(panel); });
       box.querySelector('.eq-head').append(mark);
-      if (seen.has(n)) continue;
-      seen.add(n);
-      const down = document.createElement('button');
-      down.type = 'button'; down.className = 'eq-go'; down.textContent = '='; down.setAttribute('aria-label', 'equation');
-      down.title = `The equation behind this panel: ${box.querySelector('.eq-head').firstChild.textContent}. Click to go there`;
-      down.addEventListener('click', () => show(box));
-      const h3 = panel.querySelector('h3');
-      h3.after(down);
+      if (!ofPanel.has(panel)) ofPanel.set(panel, []);
+      ofPanel.get(panel).push(box);
     }
-  });
+  }
+  for (const [panel, list] of ofPanel) {
+    const down = document.createElement('button');
+    down.type = 'button'; down.className = 'eq-go'; down.textContent = '='; down.setAttribute('aria-label', 'equations of this panel');
+    down.addEventListener('click', () => show(list[0]));
+    const menu = document.createElement('div');
+    menu.className = 'eq-list'; menu.hidden = true;
+    menu.innerHTML = `<div class="eq-list-title">Equations of this panel</div>${list.map(b => `<button type="button" data-n="${b.dataset.n}"><span class="eq-num">(${b.dataset.n})</span>${b.dataset.title}</button>`).join('')}`;
+    menu.addEventListener('click', e => { const it = e.target.closest('button'); if (it) { menu.hidden = true; show(boxes[+it.dataset.n - 1]); } });
+    let timer = null;
+    const open = () => {
+      clearTimeout(timer);
+      menu.style.left = `${down.offsetLeft}px`; menu.style.top = `${down.offsetTop + down.offsetHeight + 4}px`;
+      menu.hidden = false;
+    };
+    const close = () => { timer = setTimeout(() => { menu.hidden = true; }, 200); };
+    for (const el of [down, menu]) { el.addEventListener('mouseenter', open); el.addEventListener('mouseleave', close); }
+    down.addEventListener('focus', open); down.addEventListener('blur', close);
+    panel.querySelector('h3').after(down);
+    panel.append(menu);
+  }
 }
 
 /* ---------------------------------------------------------------------------

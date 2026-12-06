@@ -6,16 +6,18 @@
  * Settings:
  *   hs, chain, disp, assoc, quad, dip   which terms are on (fluid.js: what each needs)
  *   m, sigma, eps, kappa, epsAB, Q, mu   the molecule (pcsaft.js)
- *   T        the temperature of panels 2, 3 and the isotherm, K
- *   view3    'a' | 'Z';  view4 'envelope' | 'isotherm'
+ *   T, p     the state, K and bar: panels 2, 3, the isotherm, the values on the right
+ *   view2    'u' | 'd': the pair potential, or how d(T) comes from it
+ *   view3    'a' | 'Z', and add3 'each' | 'sum': every term by itself, or added up one after the other
+ *   view4    'envelope' | 'isotherm'
  */
-import { termsOf, termsFrom, newestOf, subOf, envelope, isotherm, contributions, boilingAt } from '../fluid.js';
+import { termsOf, termsFrom, newestOf, subOf, envelope, isotherm, contributions, boilingAt, stateAt, vaporisation } from '../fluid.js';
 import { substance } from '../parameters.js';
 
 const pick = (id, ...keys) => Object.fromEntries(keys.map(k => [k, substance(id)[k] ?? 0]));
 export const MOLECULE = ['m', 'sigma', 'eps', 'kappa', 'epsAB', 'Q', 'mu'];
 const methanol = pick('methanol', ...MOLECULE), co2 = pick('co2', ...MOLECULE), acetone = pick('acetone', ...MOLECULE);
-export const base = { ...termsOf(4), ...methanol, T: 300, view3: 'a', view4: 'envelope' };
+export const base = { ...termsOf(4), ...methanol, T: 300, p: 1, view2: 'u', view3: 'a', add3: 'each', view4: 'envelope' };
 const cs = o => ({ ...base, ...o });
 
 export const CASES = [
@@ -52,8 +54,10 @@ export const CASES = [
 /** Envelopes depend on the molecule and the terms only, not on T: pass a Map to keep them between calls. */
 export function solve(st, cache = new Map()) {
   const sub = subOf(st), terms = termsFrom(st), newest = newestOf(terms);
-  // the step before: the same model without its newest term
-  const prev = newest ? { ...terms, [newest]: false } : null;
+  // the reference: the same model without its newest term; the two polar terms count as one step, so with both
+  // on the reference has neither
+  const polar = (newest === 'quad' || newest === 'dip') && terms.quad && terms.dip;
+  const prev = newest ? { ...terms, [newest]: false, ...(polar ? { quad: false, dip: false } : {}) } : null;
   const env = ts => {
     const key = JSON.stringify([sub, ts]);
     if (!cache.has(key)) cache.set(key, envelope(sub, ts));
@@ -62,8 +66,9 @@ export function solve(st, cache = new Map()) {
   const E = env(terms), G = prev ? env(prev) : null;
   const iso = isotherm(sub, st.T, terms), ghostIso = prev ? isotherm(sub, st.T, prev) : null;
   return {
-    sub, terms, newest, env: E, ghost: G, iso, ghostIso, sat: iso.sat,
-    con: contributions(sub, st.T, terms),
+    sub, terms, newest, without: polar ? ['quad', 'dip'] : newest ? [newest] : [], env: E, ghost: G, iso, ghostIso, sat: iso.sat,
+    con: contributions(sub, st.T, terms, 0.74),
     boil: E ? boilingAt(sub, terms, E.crit) : null,
+    state: stateAt(sub, st.T, st.p, terms, E?.crit), dhvap: vaporisation(sub, st.T, iso.sat, terms),
   };
 }

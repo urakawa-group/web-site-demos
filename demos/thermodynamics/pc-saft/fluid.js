@@ -3,7 +3,7 @@
  * model, the phase envelope, an isotherm, the contributions over density.
  * No document in here, so tests/claims.mjs can check what the case texts say.
  */
-import { helmholtz, compressibility, pressure, saturation, critical, densityAt, N_A } from './pcsaft.js';
+import { helmholtz, compressibility, pressure, saturation, critical, densityAt, densityTP, residual, lnPhi, N_A } from './pcsaft.js';
 
 /**
  * The terms of the model, in the order they build on each other. Each is on or off; a term needs the ones in
@@ -40,7 +40,7 @@ export const fromMolL = c => c * 1000 * N_A / 1e30;
 export const bar = p => p / 1e5;
 
 /** The parameters the engine needs, from a page's settings. */
-export const subOf = st => ({ m: st.m, sigma: st.sigma, eps: st.eps, kappa: st.kappa ?? 0, epsAB: st.epsAB ?? 0, Q: st.Q ?? 0, mu: st.mu ?? 0 });
+export const subOf = st => ({ m: st.m, sigma: st.sigma, eps: st.eps, kappa: st.kappa ?? 0, epsAB: st.epsAB ?? 0, Q: st.Q ?? 0, mu: st.mu ?? 0, scheme: st.scheme ?? '2B' });
 
 /**
  * Vapour and liquid from 0.45 Tc up to the critical point, closer together near the top where the envelope bends:
@@ -92,6 +92,26 @@ export function boilingAt(sub, terms, crit, p = 101325) {
   if (at(lo) > p) return null;
   for (let k = 0; k < 50; k++) { const T = (lo + hi) / 2; if (at(T) < p) lo = T; else hi = T; }
   return (lo + hi) / 2;
+}
+
+const R_GAS = 8.314462618;   // J/(mol K)
+
+/**
+ * The fluid at T (K) and p (bar), as a page shows it: the stable density, the phase it is in, Z, the fugacity
+ * coefficient and the fugacity, and the residual enthalpy (J/mol) and entropy at (p, T) (J/(mol K)). crit names
+ * the phase; null where the model has no root.
+ */
+export function stateAt(sub, T, pBar, terms, crit) {
+  const d = densityTP(sub, T, pBar * 1e5, terms);
+  if (!d) return null;
+  const r = residual(sub, T, d.rho, terms), lnphi = lnPhi(sub, T, d.rho, terms);
+  const phase = !crit ? 'gas' : T >= crit.T ? (pBar * 1e5 >= crit.p ? 'supercritical' : 'gas') : d.rho > crit.rho ? 'liquid' : 'vapour';
+  return { rho: d.rho, eta: d.eta, phase, Z: r.Z, phi: Math.exp(lnphi), f: pBar * Math.exp(lnphi), h: r.h * R_GAS * T, s: r.s * R_GAS };
+}
+/** The enthalpy of vaporisation at T, J/mol: the ideal-gas parts cancel, so it is the difference of the residual ones. */
+export function vaporisation(sub, T, sat, terms) {
+  if (!sat) return null;
+  return (residual(sub, T, sat.rhoV, terms).h - residual(sub, T, sat.rhoL, terms).h) * R_GAS * T;
 }
 
 export { compressibility, helmholtz, pressure, saturation, critical, densityAt };

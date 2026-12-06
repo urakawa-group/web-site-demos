@@ -1,8 +1,8 @@
 /**
  * Drawing for the PC-SAFT pages: the molecule as the model sees it, the pair
- * potential of a segment, the terms over density, the phase envelope and an
- * isotherm. The numbers come from fluid.js; nothing is computed here that a
- * case text states.
+ * potential of a segment and how d(T) follows from it, the terms over density,
+ * the phase envelope, an isotherm and the vapour pressure. The numbers come
+ * from fluid.js; nothing is computed here that a case text states.
  */
 import { C, CHART } from '../../../assets/tokens.js';
 import { plot, ticks, rgba, richText } from '../../../assets/plot.js';
@@ -14,7 +14,9 @@ import { diameter } from './pcsaft.js';
 export const TERM_COLOR = { hs: C['data-static'], chain: C['data-b'], disp: C['data-e'], assoc: C['data-a'], quad: C['data-c'], dip: C['data-d'] };
 export const TOTAL = C['ink-900'];
 export const NOW = C['data-highlight'];   // the state at the chosen temperature
+export const STATE = C['ink-900'];        // the state at the chosen temperature and pressure: a ring
 const SEG_FILL = rgba(C['ink-300'], 0.45), BACK_SEG = rgba(C['ink-300'], 0.28), SEG_EDGE = C['ink-700'];
+const TWO_PHASE = rgba(C['ink-300'], 0.13), GUIDE = [2, 3];
 const fmt = (v, d = 2) => (+v).toFixed(d);
 const share = (v, top) => Math.max(0, Math.min(1, v / top));   // how strong a parameter is, 0 to 1, for shades and sizes
 
@@ -22,6 +24,7 @@ const share = (v, top) => Math.max(0, Math.min(1, v / top));   // how strong a p
 export const KELVIN = { u: 'K', to: v => v, from: v => v };
 /** Ticks for a temperature range held in K, at round values of the unit shown. */
 const tTicks = (r, tu) => ticks(tu.to(r[0]), tu.to(r[1]), 5, v => v.toFixed(0)).map(([v, s]) => [tu.from(v), s]);
+const tText = (T, tu) => `${tu.to(T).toFixed(0)} ${tu.u}`;
 
 /** An arrow from (x0, y0) to (x1, y1), its head at the end. */
 function arrow(ctx, x0, y0, x1, y1, col, w, head) {
@@ -32,12 +35,35 @@ function arrow(ctx, x0, y0, x1, y1, col, w, head) {
   ctx.lineTo(x1 - head * Math.cos(a - 0.45), y1 - head * Math.sin(a - 0.45));
   ctx.lineTo(x1 - head * Math.cos(a + 0.45), y1 - head * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill();
 }
+/** A dotted guide between two points in data units. */
+function guide(p, x0, y0, x1, y1, col = C['ink-500']) {
+  const { ctx, X, Y } = p;
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash(GUIDE);
+  ctx.beginPath(); ctx.moveTo(X(x0), Y(y0)); ctx.lineTo(X(x1), Y(y1)); ctx.stroke(); ctx.restore();
+}
+/** Text turned upright along a vertical line at data x, dx px to the side, from the top of the plot down, on a box. */
+function upright(p, s, x, dx, col) {
+  const { ctx, X, inner } = p, font = p.font('annotation'), w = richText(ctx, s, 0, 0, font, 'left', false);
+  ctx.save(); ctx.translate(X(x) + dx, inner.t + 6 + w / 2); ctx.rotate(-Math.PI / 2);
+  ctx.fillStyle = C.surface; ctx.globalAlpha = 0.9; ctx.fillRect(-w / 2 - 3, -12 * p.scale, w + 6, 16 * p.scale); ctx.globalAlpha = 1;
+  ctx.fillStyle = col; richText(ctx, s, 0, 0, font, 'center'); ctx.restore();
+}
+/** The state at T and p: a ring, with its name. */
+function stateMark(p, x, y) {
+  const { ctx, X, Y, inner } = p, px = X(x), py = Y(y);
+  if (!(px >= inner.l && px <= inner.r && py >= inner.t && py <= inner.b)) return;
+  ctx.save(); ctx.strokeStyle = STATE; ctx.fillStyle = C.surface; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(px, py, 6, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = STATE; ctx.beginPath(); ctx.arc(px, py, 2, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
+  ctx.fillStyle = STATE; richText(ctx, 'state', px + (px > inner.r - 60 ? -9 : 9), py + 18, p.font('annotation'), px > inner.r - 60 ? 'right' : 'left');
+}
 
 /**
- * Panel "The Molecule": m segments of diameter σ, the last one paler the less of it there is; with dispersion a halo
- * round the chain, deeper the larger ε; hydrogen bonds as a donor (filled) and an acceptor (ring) site; the
- * quadrupole as three charges and the dipole as an arrow, both larger and deeper the stronger they are. The scale is
- * fixed (px per Å from the panel), so σ and m can be compared between cases.
+ * Panel "The Molecule": m segments of diameter σ in a straight chain, the last one paler the less of it there is;
+ * with dispersion a halo, deeper the larger ε; the hydrogen-bond sites, donors (filled) and acceptors (rings), on
+ * the first segment; the quadrupole as charges − + − along the chain and the dipole as − and + over the first two
+ * segments (it stretches over two at most), both larger and deeper the stronger they are. The model places neither
+ * sites nor charges: where they sit is drawing only. The scale is fixed (px per Å), so σ and m compare between cases.
  */
 export function drawMolecule(cv, sub, terms, sc) {
   const p = plot(cv, { x: [0, 1], y: [0, 1], margin: { l: 0, r: 0, t: 0, b: 0 }, scale: sc });
@@ -45,7 +71,7 @@ export function drawMolecule(cv, sub, terms, sc) {
   // the parameters as text, top left, each in the colour of its term
   const lines = [[`*m* = ${fmt(sub.m, 3)} segments`, TERM_COLOR.chain], [`*σ* = ${fmt(sub.sigma)} Å`, C['ink-700']]];
   if (terms.disp) lines.push([`*ε*/*k* = ${fmt(sub.eps, 1)} K`, TERM_COLOR.disp]);
-  if (terms.assoc && sub.kappa > 0) lines.push([`*κ*^AB^ = ${fmt(sub.kappa, 4)}, *ε*^AB^/*k* = ${fmt(sub.epsAB, 0)} K`, TERM_COLOR.assoc]);
+  if (terms.assoc && sub.kappa > 0) lines.push([`*κ*^AB^ = ${fmt(sub.kappa, 4)}, *ε*^AB^/*k* = ${fmt(sub.epsAB, 0)} K, ${sub.scheme ?? '2B'}`, TERM_COLOR.assoc]);
   if (terms.quad && sub.Q > 0) lines.push([`|*Q*| = ${fmt(sub.Q, 2)} DÅ`, TERM_COLOR.quad]);
   if (terms.dip && sub.mu > 0) lines.push([`*μ* = ${fmt(sub.mu, 2)} D`, TERM_COLOR.dip]);
   lines.forEach(([s, col], i) => p.text(s, 0.03, 0.93 - i * 0.085, col, 'left', undefined, false));
@@ -53,18 +79,17 @@ export function drawMolecule(cv, sub, terms, sc) {
 
   const whole = Math.floor(sub.m + 1e-9), part = sub.m - whole, n = whole + (part > 0.02 ? 1 : 0) || 1;
   const pxA = Math.min(W / 13, H / 11, 0.8 * W / ((n + 0.9) * sub.sigma)), r = sub.sigma * pxA / 2;
-  const step = 2 * r, tilt = n > 2 ? 0.35 * r : 0, len = (n - 1) * step, halo = 1.42 * r, reach = halo + tilt;
+  const step = 2 * r, len = (n - 1) * step, halo = 1.42 * r;
   // centred under the text where it fits there, otherwise to the right of it
-  const below = (textEnd + H) / 2 - reach > textEnd + 4;
-  const cx = below ? W / 2 : Math.max(W * 0.5, W - len / 2 - halo - 10), cy = below ? (textEnd + H) / 2 : H * 0.56;
-  const centres = Array.from({ length: n }, (_, i) => [cx - len / 2 + i * step, cy + (i % 2 ? tilt : -tilt)]);
+  const below = (textEnd + H) / 2 - halo > textEnd + 4;
+  const cx = below ? W / 2 : Math.max(W * 0.5, W - len / 2 - halo - 10), cy = below ? (textEnd + H) / 2 : H * 0.6;
+  const centres = Array.from({ length: n }, (_, i) => [cx - len / 2 + i * step, cy]);
   const cut = part > 0.02 || sub.m < 1, frac = sub.m < 1 ? sub.m : part;
   const circle = ([x, y], rad) => { ctx.beginPath(); ctx.arc(x, y, rad, 0, 2 * Math.PI); };
   const union = rad => { ctx.beginPath(); for (const [x, y] of centres) { ctx.moveTo(x + rad, y); ctx.arc(x, y, rad, 0, 2 * Math.PI); } };
   ctx.lineWidth = 1.5 * sc;
   if (terms.disp && sub.eps > 0) {
-    // the halo: every circle stroked dashed, then their union filled once, so the outline is the outer edge and the
-    // shade is even where two halos overlap; deeper the larger ε
+    // every circle stroked dashed, then their union filled once: the outline is the outer edge, the shade even
     ctx.strokeStyle = TERM_COLOR.disp; ctx.setLineDash([5 * sc, 4 * sc]);
     for (const c of centres) { circle(c, halo); ctx.stroke(); }
     ctx.setLineDash([]);
@@ -76,112 +101,198 @@ export function drawMolecule(cv, sub, terms, sc) {
     ctx.fillStyle = last ? rgba(C['ink-300'], 0.45 * Math.max(0.15, frac)) : SEG_FILL; circle(c, r); ctx.fill();
     ctx.strokeStyle = SEG_EDGE; ctx.lineWidth = 1.5 * sc; ctx.setLineDash(last ? [4 * sc, 3 * sc] : []); circle(c, r); ctx.stroke(); ctx.setLineDash([]);
   });
-  // the radius, from the centre of the first segment outward, away from its neighbour
-  {
-    // up and to the left: the bond, the dipole and the sites are all to the right or below
-    const [x, y] = centres[0], a = 1.22 * Math.PI, ex = x + r * Math.cos(a), ey = y + r * Math.sin(a);
-    arrow(ctx, x, y, ex, ey, C['ink-700'], 1.2 * sc, 6 * sc);
-    ctx.fillStyle = C['ink-700']; circle([x, y], 1.8 * sc); ctx.fill();
-    // the label beside the middle of the arrow, on its upper right
-    const lx = x + 0.5 * r * Math.cos(a) + 0.3 * r * Math.cos(a + Math.PI / 2), ly = y + 0.5 * r * Math.sin(a) + 0.3 * r * Math.sin(a + Math.PI / 2);
-    p.text('*σ*/2', lx / W, 1 - (ly + 5 * sc) / H, C['ink-700'], 'left', undefined, false);
-  }
-  const end = centres[n - 1];
+  const a0 = centres[0], end = centres[n - 1];
   const dot = (q, fill, edge, rad) => { circle(q, rad); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1.5 * sc; ctx.stroke(); };
-  if (terms.assoc && sub.kappa > 0) {
-    dot([end[0] + r * Math.cos(-0.9), end[1] + r * Math.sin(-0.9)], TERM_COLOR.assoc, SEG_EDGE, 0.2 * r);   // donor
-    dot([end[0] + r * Math.cos(0.9), end[1] + r * Math.sin(0.9)], C.surface, TERM_COLOR.assoc, 0.2 * r);    // acceptor
+  /** A charge: a dot with its sign, larger and deeper with f. */
+  const charge = (q, sign, col, f) => {
+    const rad = (0.11 + 0.11 * f) * r;
+    dot(q, rgba(col, 0.45 + 0.55 * f), SEG_EDGE, rad);
+    ctx.fillStyle = C.surface; ctx.font = `600 ${Math.max(9, 1.5 * rad)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(sign, q[0], q[1] + 0.5); ctx.textBaseline = 'alphabetic';
+  };
+  if (terms.dip && sub.mu > 0) {
+    const f = share(sub.mu, 4), b = n > 1 ? centres[1] : null;
+    const qm = b ? a0 : [a0[0] - 0.45 * r, a0[1]], qp = b ? b : [a0[0] + 0.45 * r, a0[1]];
+    ctx.strokeStyle = rgba(TERM_COLOR.dip, 0.4 + 0.6 * f); ctx.lineWidth = (1 + 2 * f) * sc;
+    ctx.beginPath(); ctx.moveTo(...qm); ctx.lineTo(...qp); ctx.stroke();
+    charge(qm, '−', TERM_COLOR.dip, f); charge(qp, '+', TERM_COLOR.dip, f);
   }
   if (terms.quad && sub.Q > 0) {
-    const f = share(sub.Q, 8), a = centres[0], mid = [(a[0] + end[0]) / 2, (a[1] + end[1]) / 2];
-    for (const q of [[a[0] - 0.55 * r, a[1]], mid, [end[0] + 0.55 * r, end[1]]]) dot(q, rgba(TERM_COLOR.quad, 0.35 + 0.65 * f), SEG_EDGE, (0.08 + 0.14 * f) * r);
+    const f = share(sub.Q, 8), mid = [(a0[0] + end[0]) / 2, a0[1]];
+    charge([a0[0] - 0.55 * r, a0[1]], '−', TERM_COLOR.quad, f); charge(mid, '+', TERM_COLOR.quad, f); charge([end[0] + 0.55 * r, end[1]], '−', TERM_COLOR.quad, f);
   }
-  if (terms.dip && sub.mu > 0) {
-    // along the first bond (or across the one segment)
-    const f = share(sub.mu, 4), a = centres[0], b = centres[Math.min(1, n - 1)], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-    const ang = n > 1 ? Math.atan2(b[1] - a[1], b[0] - a[0]) : 0, L = (0.5 + 0.8 * f) * r;
-    arrow(ctx, mx - L * Math.cos(ang), my - L * Math.sin(ang), mx + L * Math.cos(ang), my + L * Math.sin(ang), rgba(TERM_COLOR.dip, 0.4 + 0.6 * f), (1.5 + 3 * f) * sc, (7 + 6 * f) * sc);
+  if (terms.assoc && sub.kappa > 0) {
+    // on the first segment, facing out: a donor and an acceptor (2B), or two of each (4C)
+    const four = sub.scheme === '4C', at = ang => [a0[0] + r * Math.cos(ang), a0[1] + r * Math.sin(ang)];
+    const donors = four ? [Math.PI - 0.45, Math.PI + 1.05] : [Math.PI - 0.6], acceptors = four ? [Math.PI + 0.45, Math.PI - 1.05] : [Math.PI + 0.6];
+    for (const g of donors) dot(at(g), TERM_COLOR.assoc, SEG_EDGE, 0.18 * r);
+    for (const g of acceptors) dot(at(g), C.surface, TERM_COLOR.assoc, 0.18 * r);
+  }
+  // the radius: from the centre of the first segment straight up, where nothing else is drawn
+  {
+    const [x, y] = a0;
+    arrow(ctx, x, y, x, y - r, C['ink-700'], 1.2 * sc, 6 * sc);
+    ctx.fillStyle = C['ink-700']; circle([x, y], 1.8 * sc); ctx.fill();
+    p.text('*σ*/2', (x + 5 * sc) / W, 1 - (y - 0.45 * r) / H, C['ink-700'], 'left', undefined, false);
   }
   return p;
 }
 
 /**
  * Panel "Pair Potential": u(r)/k of two segments (Gross and Sadowski 2001, eq 1): a hard core to σ − s1 = 0.88σ, a
- * soft step of 3ε to σ, the well of depth ε beyond. The hard-sphere term replaces core and step by one hard sphere of
- * diameter d(T) (eq 3). The width λσ of the well is not a parameter of PC-SAFT, so the well is drawn fading out.
+ * soft step of 3ε to σ, the well of depth ε beyond, which is where attraction begins. The hard-sphere term replaces
+ * core and step by one sphere of diameter d(T) (eq 3). The width λσ of the well is not a parameter of PC-SAFT, so
+ * the well is drawn fading out. Dotted guides carry 0.88σ and σ down to the r axis, 3ε and −ε across to the u axis.
  */
 export function drawPotential(cv, sub, T, terms, sc) {
   const s = sub.sigma, e = sub.eps, d = diameter(sub, T);
   const x = [0.5 * s, 2 * s], y = [-2.1 * e, 4 * e];
   const p = plot(cv, { x, y, xlabel: '*r* / Å', ylabel: '*u*(*r*)/*k* / K', xticks: ticks(x[0], x[1], 5, v => v.toFixed(1)), yticks: ticks(y[0], y[1], 5, v => v.toFixed(0)), scale: sc });
-  const wall = 0.88 * s, { ctx, X, inner } = p, ink = C['ink-700'];
-  // the background as in panel 1: grey up to d(T), the hard sphere the model uses; paler to σ, where the pair
-  // still repels; sky blue where the dispersion well reaches
+  const wall = 0.88 * s, { ctx, X, inner } = p, ink = C['ink-700'], no = [undefined, false];
+  // the background as in panel 1: grey up to d(T), the hard sphere the model uses; sky blue where the well attracts
   p.shadeX(x[0], d, BACK_SEG);
-  p.shadeX(d, s, rgba(C['ink-300'], 0.1));
   if (terms.disp) {
     const g = ctx.createLinearGradient(X(s), 0, X(1.6 * s), 0);
     g.addColorStop(0, rgba(TERM_COLOR.disp, 0.22)); g.addColorStop(0.55, rgba(TERM_COLOR.disp, 0.22)); g.addColorStop(1, rgba(TERM_COLOR.disp, 0));
     ctx.fillStyle = g; ctx.fillRect(X(s), inner.t, X(1.6 * s) - X(s), inner.b - inner.t);
   }
-  p.text('segment', (x[0] + wall) / 2, 1.5 * e, ink, 'center', undefined, false);
-  if (terms.disp) p.text('attraction', 1.42 * s, 0.45 * e, TERM_COLOR.disp, 'center', undefined, false);
   p.hline(0);
-  // the hard core and the soft step of eq 1
-  p.line([wall, wall, s, s], [y[1], 3 * e, 3 * e, terms.disp ? -e : 0], TOTAL, CHART.lineData);
+  // the guides, under the curve
+  guide(p, wall, 3 * e, wall, y[0]); guide(p, x[0], 3 * e, wall, 3 * e);
+  const bottom = terms.disp ? -e : 0;
+  guide(p, s, bottom, s, y[0]);
+  if (terms.disp) guide(p, x[0], -e, s, -e);
+  p.line([wall, wall, s, s], [y[1], 3 * e, 3 * e, bottom], TOTAL, CHART.lineData);
   if (terms.disp) {
-    // the well: solid to 1.25σ, then dashed, then gone; its end λσ is not fixed
     p.line([s, 1.25 * s], [-e, -e], TERM_COLOR.disp, CHART.lineData);
     p.line([1.25 * s, 1.6 * s], [-e, -e], TERM_COLOR.disp, CHART.lineData, CHART.dash);
-    p.text('−*ε*, to *λσ*', 1.3 * s, -0.72 * e, TERM_COLOR.disp, 'left', undefined, false);
+    p.text('well, to *λσ*', 1.3 * s, -0.72 * e, TERM_COLOR.disp, 'left', ...no);
+    p.text('attraction', 1.42 * s, 0.45 * e, TERM_COLOR.disp, 'center', ...no);
+    p.text('−*ε*', x[0] + 0.02 * s, -e + 0.12 * e, ink, 'left', ...no);
   } else p.line([s, x[1]], [0, 0], TOTAL, CHART.lineData);
+  p.text('3*ε*', x[0] + 0.02 * s, 3.12 * e, ink, 'left', ...no);
+  p.text('segment', (x[0] + wall) / 2, 1.5 * e, ink, 'center', ...no);
   p.vline(d, NOW, 1.5, [4, 3]);
-  p.text(`*d*(*T*) = ${fmt(d, 3)} Å`, 1.06 * s, 2 * e, NOW, 'left', undefined, false);
-  p.text('3*ε*', 1.02 * s, 3.25 * e, ink, 'left', undefined, false);
-  // where the step begins and ends, marked on the r axis
-  ctx.strokeStyle = ink; ctx.lineWidth = 1.5;
-  for (const r of [wall, s]) { ctx.beginPath(); ctx.moveTo(X(r), inner.b); ctx.lineTo(X(r), inner.b - 7); ctx.stroke(); }
+  p.text(`*d*(*T*) = ${fmt(d, 3)} Å`, 1.06 * s, 2 * e, NOW, 'left', ...no);
   const yb = y[0] + 0.04 * (y[1] - y[0]);
-  p.text('0.88*σ*', wall - 0.02 * s, yb, ink, 'right', undefined, false);
-  p.text('*σ*', s + 0.02 * s, yb, ink, 'left', undefined, false);
+  p.text('0.88*σ*', wall - 0.02 * s, yb, ink, 'right', ...no);
+  p.text('*σ*', s + 0.02 * s, yb, ink, 'left', ...no);
   p.axes();
   return p;
 }
 
-/** Panel "Terms over Density": ã (or its share of Z) of every term that is on, and their sum. */
-export function drawTerms(cv, con, terms, what, newest, mark, sc) {
-  const ys = TERMS.filter(t => terms[t]).flatMap(t => con[what][t]);
-  const sum = con.eta.map((_, i) => TERMS.reduce((a, t) => a + (terms[t] ? con[what][t][i] : 0), 0) + (what === 'Z' ? 1 : 0));
-  let lo = Math.min(0, ...ys, ...sum), hi = Math.max(what === 'Z' ? 2 : 1, ...ys, ...sum);
-  // the hard-sphere term runs away at high packing: keep the plot on the part that tells
+/**
+ * Panel "Pair Potential", second view: how d(T) comes from u(r) (Gross and Sadowski 2001, eq 2): d is the integral
+ * of 1 − exp(−u/kT) from 0 to σ. That is 1 in the hard core, 1 − exp(−3ε/kT) on the step and 0 in the well, so the
+ * shaded area is d itself, the width of a box of height 1. Hotter, the step lets more through and d shrinks; the
+ * same curve at half and at twice T is drawn faintly.
+ */
+export function drawDiameter(cv, sub, T, sc, tu = KELVIN) {
+  const s = sub.sigma, e = sub.eps, wall = 0.88 * s;
+  const x = [0, 1.6 * s], y = [0, 1.18];
+  const p = plot(cv, { x, y, xlabel: '*r* / Å', ylabel: '1 − exp(−*u*/*kT*) / –', xticks: ticks(x[0], x[1], 5, v => v.toFixed(1)), yticks: ticks(0, 1, 4, v => v.toFixed(2)), scale: sc });
+  const { ctx, X, Y } = p, ink = C['ink-700'];
+  const step = t => 1 - Math.exp(-3 * e / t);
+  const curve = t => [[x[0], wall, wall, s, s, x[1]], [1, 1, step(t), step(t), 0, 0]];
+  // the area under the current curve, which is d
+  const [cx, cy] = curve(T);
+  ctx.fillStyle = BACK_SEG; ctx.beginPath(); ctx.moveTo(X(x[0]), Y(0));
+  for (let i = 0; i < 5; i++) ctx.lineTo(X(cx[i]), Y(cy[i]));
+  ctx.lineTo(X(s), Y(0)); ctx.closePath(); ctx.fill();
+  for (const [t, name] of [[T / 2, `*T*/2, ${tText(T / 2, tu)}`], [2 * T, `2*T*, ${tText(2 * T, tu)}`]]) {
+    const [xs, ys] = curve(t);
+    p.line(xs, ys, C['ink-300'], CHART.lineThin, CHART.dash);
+    p.text(name, s + 0.03 * s, step(t) - 0.03, C['ink-500'], 'left', undefined, false);
+  }
+  p.line(cx, cy, TOTAL, CHART.lineData);
+  const d = diameter(sub, T);
+  // the box of height 1 with the same area
+  guide(p, d, 0, d, 1, NOW); guide(p, x[0], 1, d, 1, NOW);
+  p.vline(d, NOW, 1.5, [4, 3]);
+  p.text(`*d*(*T*) = ${fmt(d, 3)} Å`, d, 1.1, NOW, 'right', undefined, false);
+  p.text('shaded area = *d*', 0.45 * s, 0.5, ink, 'center', undefined, false);
+  p.text('*T*', s + 0.03 * s, step(T) - 0.03, TOTAL, 'left', undefined, false);
+  p.axes();
+  return p;
+}
+
+/**
+ * Panel "Terms over Density": ã (or its share of Z, the pressure over that of an ideal gas at the same density) of
+ * every term that is on. mode 'each': each term by itself, with their sum dashed. mode 'sum': the terms added one
+ * after the other in the order of the model, each band the step one term adds, so the last line is the sum. The
+ * axis runs from no density (ideal gas) to the closest packing of spheres.
+ */
+export function drawTerms(cv, con, terms, what, mode, newest, mark, sc) {
+  const on = TERMS.filter(t => terms[t]), base = what === 'Z' ? 1 : 0;
+  const cum = [con.eta.map(() => base)];
+  for (const t of on) cum.push(cum[cum.length - 1].map((v, i) => v + con[what][t][i]));
+  const sum = cum[cum.length - 1];
+  const ys = mode === 'sum' ? cum.flat() : [...on.flatMap(t => con[what][t]), ...sum];
+  let lo = Math.min(0, ...ys), hi = Math.max(what === 'Z' ? 2 : 1, ...ys);
+  // the hard-sphere term runs away towards close packing: keep the plot on the part that tells
   hi = Math.min(hi, what === 'Z' ? 20 : 12); lo = Math.max(lo, what === 'Z' ? -20 : -25);
-  const pad = 0.06 * (hi - lo), y = [lo - pad, hi + pad], x = [0, con.eta[con.eta.length - 1]];
-  const p = plot(cv, { x, y, xlabel: 'packing fraction *η* / –', ylabel: what === 'Z' ? '*Z* / –' : '*ã* / –', xticks: ticks(x[0], x[1], 5, v => v.toFixed(1)), yticks: ticks(y[0], y[1], 5, v => v.toFixed(0)), scale: sc });
-  p.hline(what === 'Z' ? 1 : 0);
-  for (const t of TERMS) if (terms[t]) p.line(con.eta, con[what][t], TERM_COLOR[t], t === newest ? CHART.lineHighlight : CHART.lineData);
-  if (TERMS.some(t => terms[t])) p.line(con.eta, sum, TOTAL, CHART.lineData, CHART.dash);
+  const pad = 0.06 * (hi - lo), y = [lo - pad, hi + pad], x = [0, 0.74];
+  const p = plot(cv, { x, y, xlabel: 'packing fraction *η* / –', ylabel: what === 'Z' ? '*Z* = *p*/(*ρkT*) / –' : '*ã* / –', xticks: ticks(0, 0.7, 7, v => v.toFixed(1)), yticks: ticks(y[0], y[1], 5, v => v.toFixed(0)), scale: sc });
+  const { ctx, X, Y, inner } = p;
+  p.hline(base);
+  if (mode === 'sum') {
+    on.forEach((t, k) => {
+      const a = cum[k], b = cum[k + 1];
+      ctx.save(); ctx.beginPath(); ctx.rect(inner.l, inner.t, inner.r - inner.l, inner.b - inner.t); ctx.clip();
+      ctx.fillStyle = rgba(TERM_COLOR[t], 0.22); ctx.beginPath();
+      con.eta.forEach((e, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, X(e), Y(b[i])));
+      for (let i = con.eta.length - 1; i >= 0; i--) ctx.lineTo(X(con.eta[i]), Y(a[i]));
+      ctx.closePath(); ctx.fill(); ctx.restore();
+      p.line(con.eta, b, TERM_COLOR[t], t === newest ? CHART.lineHighlight : CHART.lineData);
+    });
+  } else for (const t of on) p.line(con.eta, con[what][t], TERM_COLOR[t], t === newest ? CHART.lineHighlight : CHART.lineData);
+  if (on.length) p.line(con.eta, sum, TOTAL, CHART.lineData, CHART.dash);
   for (const e of mark) p.vline(e, NOW, 1.2, [4, 3]);
+  // the two ends of the axis: no density, and spheres packed as close as they go
+  upright(p, 'ideal gas', 0, 14, C['ink-500']);
+  upright(p, 'closest packing', 0.74, -6, C['ink-500']);
   p.axes();
   return p;
 }
 
-/** Panel "Phase Envelope": temperature over density; the previous step of the model dashed, the chosen T as a line. */
-export function drawEnvelope(cv, env, ghost, T, sat, Tr, sc, tu = KELVIN) {
-  const all = [env, ghost].filter(Boolean);
+/** The envelope as a closed curve: up the vapour branch, down the liquid one; xs in mol/L, ys by the given map. */
+const domeOf = (e, ys = q => q.T) => [[...e.pts.map(q => molL(q.rhoV)), ...e.pts.slice().reverse().map(q => molL(q.rhoL))], [...e.pts.map(ys), ...e.pts.slice().reverse().map(ys)]];
+function fillDome(p, xs, ys) {
+  const { ctx, X, Y, inner } = p;
+  ctx.save(); ctx.beginPath(); ctx.rect(inner.l, inner.t, inner.r - inner.l, inner.b - inner.t); ctx.clip();
+  ctx.fillStyle = TWO_PHASE; ctx.beginPath(); xs.forEach((v, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, X(v), Y(ys[i]))); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+/** Dotted lines from the coexisting phases down to the density axis, each named at its foot; one row up where the two would meet. */
+function dropLines(p, rv, rl, yv, y0, yr, values = true, col = NOW) {
+  guide(p, rv, yv, rv, y0, col); guide(p, rl, yv, rl, y0, col);
+  const at = y0 + 0.05 * (yr[1] - yr[0]), close = p.X(rl) - p.X(rv) < 130;
+  p.text(`*ρ*^V^${values ? ` = ${rv < 1 ? rv.toPrecision(2) : rv.toFixed(1)}` : ''}`, rv, close && values ? at + 0.08 * (yr[1] - yr[0]) : at, col, 'left', undefined, false);
+  p.text(`*ρ*^L^${values ? ` = ${rl.toFixed(1)}` : ''}`, rl, at, col, 'right', undefined, false);
+}
+
+/**
+ * Panel "Phase Envelope": temperature over density. The two-phase region shaded, the reference (the step before, or
+ * the published fit) dashed, other parameter sets dotted, T as a line with the coexisting densities dropped to the
+ * axis, and the state at T and p as a ring.
+ */
+export function drawEnvelope(cv, { env, ghost, others = [], T, sat, state, Tr, tu = KELVIN }, sc) {
+  const all = [env, ghost, ...others].filter(Boolean);
   const rmax = Math.max(5, ...all.flatMap(e => e.pts.map(q => molL(q.rhoL)))) * 1.1;
   const y = Tr, x = [0, rmax];
   const p = plot(cv, { x, y, xlabel: 'density / mol L⁻¹', ylabel: `*T* / ${tu.u}`, xticks: ticks(x[0], x[1], 5, v => v.toFixed(0)), yticks: tTicks(y, tu), scale: sc });
-  const curve = (e, col, dash) => {
-    const xs = [...e.pts.map(q => molL(q.rhoV)), ...e.pts.slice().reverse().map(q => molL(q.rhoL))], ts = [...e.pts.map(q => q.T), ...e.pts.slice().reverse().map(q => q.T)];
-    p.line(xs, ts, col, CHART.lineData, dash);
-    p.dot(molL(e.crit.rho), e.crit.T, col, dash.length ? 4 : CHART.marker);
-  };
-  if (ghost) curve(ghost, C['ink-300'], CHART.dash);
-  if (env) curve(env, TOTAL, []);
+  if (env) fillDome(p, ...domeOf(env));
+  const curve = (e, col, w, dash, mark) => { p.line(...domeOf(e), col, w, dash); if (mark) p.dot(molL(e.crit.rho), e.crit.T, col, dash.length ? 4 : CHART.marker); };
+  for (const o of others) curve(o, C['ink-300'], CHART.lineThin, [1.5, 3], false);
+  if (ghost) curve(ghost, C['ink-300'], CHART.lineData, CHART.dash, true);
+  if (env) curve(env, TOTAL, CHART.lineData, [], true);
   p.line(x, [T, T], NOW, 1.2, [4, 3]);
-  if (sat) { p.dot(molL(sat.rhoV), T, NOW); p.dot(molL(sat.rhoL), T, NOW); }
+  if (sat) {
+    dropLines(p, molL(sat.rhoV), molL(sat.rhoL), T, y[0], y);
+    p.dot(molL(sat.rhoV), T, NOW); p.dot(molL(sat.rhoL), T, NOW);
+  }
   phaseLabels(p, env, x, y, T);
   if (env) critLabel(p, molL(env.crit.rho), env.crit.T, y);
+  if (state) stateMark(p, molL(state.rho), T);
   p.axes();
   grip(p, p.Y(T), NOW, 'y');
   p.yRange = y;   // for dragging T
@@ -201,17 +312,17 @@ function critLabel(p, cx, cy, yr, side = false) {
 
 /**
  * Names the regions of a temperature-density plot: vapour left of the envelope, liquid right of it, both inside,
- * supercritical above the critical point. A label is set only where it fits between the curve and the frame.
+ * supercritical above the critical point. A label is set only where it fits between the curve and the frame, and
+ * away from the line of T and from the density labels at the foot.
  */
 function phaseLabels(p, env, x, y, T) {
   const { ctx, X, Y, inner } = p, col = C['ink-500'], wid = s => richText(ctx, s, 0, 0, p.font('annotation'), 'left', false) + 8;
-  const clear = t => Math.abs(Y(t) - Y(T)) > 18;   // keep labels off the line of T
+  const clear = t => Math.abs(Y(t) - Y(T)) > 18;
   if (!env) { p.text('gas at every temperature', (x[0] + x[1]) / 2, [0.75, 0.3].map(f => y[0] + f * (y[1] - y[0])).find(clear), col); return; }
-  const c = env.crit, pts = env.pts.filter(q => q.T < c.T - 0.03 * (c.T - y[0]) && q.T > y[0] && clear(q.T));
-  const mid = [0.68, 0.45, 0.85].map(f => y[0] + f * (c.T - y[0])).find(t => clear(t) && Y(t) < inner.b - 10);
+  const c = env.crit, pts = env.pts.filter(q => q.T < c.T - 0.03 * (c.T - y[0]) && q.T > y[0] + 0.12 * (y[1] - y[0]) && clear(q.T));
+  const mid = [0.68, 0.45, 0.85].map(f => y[0] + f * (c.T - y[0])).find(t => clear(t) && Y(t) < inner.b - 30);
   if (mid != null) p.text('vapour + liquid', molL(c.rho), mid, col);
   const free = pts.filter(q => mid == null || Math.abs(Y(q.T) - Y(mid)) > 20);
-  // vapour lives in a thin strip left of its branch: where there is room, in it, otherwise pointed at from the right
   const v = [...free].reverse().find(q => X(molL(q.rhoV)) - inner.l > wid('vapour'));
   if (v) p.text('vapour', molL(v.rhoV) / 2, v.T, col);
   else if (free.length) { const q = free[Math.floor(free.length * 0.2)]; p.text('← vapour', molL(q.rhoV) + 0.015 * (x[1] - x[0]), q.T, col, 'left', undefined, false); }
@@ -221,11 +332,29 @@ function phaseLabels(p, env, x, y, T) {
   if (Y(c.T) - inner.t > 24 && clear(sc)) p.text('supercritical', Math.min(molL(c.rho) + 0.42 * (x[1] - x[0]), 0.84 * x[1]), sc - 5 * (y[1] - y[0]) / (inner.b - inner.t), col);
 }
 
-/** Panel "Isotherm": pressure over density at T, the loop inside the envelope dashed and the coexistence as a tie line. */
-export function drawIsotherm(cv, iso, ghost, pr, sc, label = 'one phase at every density') {
+/** The pressure range of the isotherm, bar: up to 1.5 pc (or above the state), down far enough into the loop to keep p^sat off the axis. */
+export function isoRange(iso, env, pBar) {
+  const ps = iso.p.map(bar), pos = ps.filter((v, i) => iso.rho[i] > 0 && v > 0);
+  const top = Math.max(env ? 1.5 * bar(env.crit.p) : 0.3 * Math.max(...pos), 1.3 * pBar);
+  return [iso.sat ? Math.min(0, Math.max(Math.min(...ps), -0.6 * top)) : 0, top];
+}
+
+/**
+ * Panel "Isotherm": pressure over density at T. The whole two-phase region (the envelope in p and ρ) shaded and
+ * dashed with its critical point; the isotherm's loop inside it dashed; the coexistence as a tie line at p^sat, its
+ * densities dropped to the axis; the state at p as a ring.
+ */
+export function drawIsotherm(cv, { iso, ghost, env, state, pBar, pr, label = '' }, sc) {
   const x = [0, Math.max(...iso.rho.map(molL)) * 1.02], y = pr;
   const p = plot(cv, { x, y, xlabel: 'density / mol L⁻¹', ylabel: '*p* / bar', xticks: ticks(x[0], x[1], 5, v => v.toFixed(0)), yticks: ticks(y[0], y[1], 5, v => (Math.abs(v) >= 100 ? v.toFixed(0) : +v.toPrecision(2) + '')), scale: sc });
   p.hline(0);
+  if (env) {
+    const [xs, ys] = domeOf(env, q => bar(q.p));
+    fillDome(p, xs, ys);
+    p.line(xs, ys, C['ink-500'], CHART.lineThin, CHART.dash);
+    p.dot(molL(env.crit.rho), bar(env.crit.p), C['ink-700'], 4);
+    critLabel(p, molL(env.crit.rho), bar(env.crit.p), y);
+  }
   const draw = (it, col, w, faint) => {
     const xs = it.rho.map(molL), ps = it.p.map(bar), s = it.sat;
     if (!s || faint) { p.line(xs, ps, col, w, faint ? CHART.dash : []); return; }
@@ -241,37 +370,41 @@ export function drawIsotherm(cv, iso, ghost, pr, sc, label = 'one phase at every
   const col = C['ink-500'], s = iso.sat, span = y[1] - y[0];
   if (s) {
     const a = molL(s.rhoV), b = molL(s.rhoL), ps = bar(s.p);
-    // each name in the middle of its own part of the plot: vapour up left, the two phases under the tie line,
-    // liquid right of its branch
-    p.text('vapour', a + 0.03 * (x[1] - x[0]), Math.min(ps + 0.3 * span, y[1] - 0.08 * span), col, 'left');
-    p.text('vapour + liquid', (a + b) / 2, Math.max(ps - 0.3 * span, y[0] + 0.08 * span), col);
+    dropLines(p, a, b, ps, y[0], y, false);
+    // p^sat above the tie line at its liquid end, what the tie line is below it, liquid right of its branch;
+    // the vapour is named by its density at the foot
+    p.text(`*p*^sat^ = ${ps < 10 ? ps.toPrecision(3) : ps.toFixed(1)} bar`, b - 0.01 * (x[1] - x[0]), ps + 0.04 * span, NOW, 'right', undefined, false);
+    p.text('vapour + liquid', (a + b) / 2, Math.max(ps - 0.13 * span, y[0] + 0.24 * span), col, 'center', undefined, false);
     p.text('liquid', b + 0.5 * (x[1] - b), ps + 0.5 * (y[1] - ps), col);
   } else if (label) p.text(label, 0.5 * x[1], y[0] + 0.8 * span, col);
+  if (state) stateMark(p, molL(state.rho), pBar);
   p.axes();
   return p;
 }
 
-/** Panel "Vapour Pressure": log p over T up to the critical point, the published fit dashed, one atmosphere and T marked. */
-export function drawVapour(cv, env, ghost, T, sat, sc, tu = KELVIN) {
-  const all = [env, ghost].filter(Boolean), lg = p => Math.log10(bar(p));
+/** Panel "Vapour Pressure": log p over T up to the critical point; the reference dashed, other sets dotted, 1 atm and T marked, the state at T and p as a ring. */
+export function drawVapour(cv, { env, ghost, others = [], T, sat, state, pBar, tu = KELVIN }, sc) {
+  const all = [env, ghost, ...others].filter(Boolean), lg = p => Math.log10(bar(p));
   // room right of the critical point for its name
-  const t0 = Math.min(...all.map(e => e.pts[0].T)), t1 = Math.max(...all.map(e => e.crit.T)) + 0.5 * (Math.max(...all.map(e => e.crit.T)) - t0);
-  const lo = Math.floor(Math.min(...all.map(e => lg(e.pts[0].p)), -1)), hi = Math.ceil(Math.max(...all.map(e => lg(e.crit.p))) + 0.2);
+  const t0 = Math.min(...all.map(e => e.pts[0].T)), tc = Math.max(...all.map(e => e.crit.T)), t1 = tc + 0.5 * (tc - t0);
+  const lo = Math.floor(Math.min(...all.map(e => lg(e.pts[0].p)), -1, Math.log10(pBar))), hi = Math.ceil(Math.max(...all.map(e => lg(e.crit.p)), Math.log10(pBar)) + 0.2);
   const x = [Math.min(t0, T) * 0.97, Math.max(t1, T * 1.03)], y = [lo, hi];
   const sup = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
-  const step = hi - lo > 6 ? 2 : 1, yticks = [];
-  for (let k = lo; k <= hi; k += step) yticks.push([k, k === 0 ? '1' : k === 1 ? '10' : '10' + String(k).split('').map(c => sup[c]).join('')]);
-  const p = plot(cv, { x, y, xlabel: `*T* / ${tu.u}`, ylabel: '*p*^sat^ / bar', xticks: tTicks(x, tu), yticks, scale: sc });
+  const stepT = hi - lo > 6 ? 2 : 1, yticks = [];
+  for (let k = lo; k <= hi; k += stepT) yticks.push([k, k === 0 ? '1' : k === 1 ? '10' : '10' + String(k).split('').map(c => sup[c]).join('')]);
+  const p = plot(cv, { x, y, xlabel: `*T* / ${tu.u}`, ylabel: '*p* / bar', xticks: tTicks(x, tu), yticks, scale: sc });
   p.hline(Math.log10(1.01325));
-  const curve = (e, col, w, dash) => { p.line(e.pts.map(q => q.T), e.pts.map(q => lg(q.p)), col, w, dash); p.dot(e.crit.T, lg(e.crit.p), col, dash.length ? 4 : CHART.marker); };
-  if (ghost) curve(ghost, C['ink-300'], CHART.lineData, CHART.dash);
-  if (env) curve(env, TOTAL, CHART.lineData, []);
+  const curve = (e, col, w, dash, mark) => { p.line(e.pts.map(q => q.T), e.pts.map(q => lg(q.p)), col, w, dash); if (mark) p.dot(e.crit.T, lg(e.crit.p), col, dash.length ? 4 : CHART.marker); };
+  for (const o of others) curve(o, C['ink-300'], CHART.lineThin, [1.5, 3], false);
+  if (ghost) curve(ghost, C['ink-300'], CHART.lineData, CHART.dash, true);
+  if (env) curve(env, TOTAL, CHART.lineData, [], true);
   p.line([T, T], y, NOW, 1.2, [4, 3]);
   if (sat) p.dot(T, lg(sat.p), NOW);
   p.text('1 atm', x[1] - 0.02 * (x[1] - x[0]), Math.log10(1.01325) - 0.07 * (hi - lo), C['ink-500'], 'right');
   p.text('liquid', x[0] + 0.12 * (x[1] - x[0]), y[1] - 0.12 * (y[1] - y[0]), C['ink-500']);
   p.text('vapour', x[1] - 0.12 * (x[1] - x[0]), y[0] + 0.12 * (y[1] - y[0]), C['ink-500']);
   if (env) critLabel(p, env.crit.T + 9 * (x[1] - x[0]) / (p.inner.r - p.inner.l), lg(env.crit.p), y, true);
+  if (state) stateMark(p, T, Math.log10(pBar));
   p.axes();
   grip(p, p.X(T), NOW);
   p.xRange = x;   // for dragging T
