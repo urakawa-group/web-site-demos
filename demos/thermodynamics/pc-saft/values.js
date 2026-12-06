@@ -24,34 +24,48 @@ const sig = v => (v == null ? '–' : num(v));
 export const tStr = (T, tu) => `${tu.to(T).toFixed(0)} ${tu.u}`;
 export const pStr = (pBar, pu) => `${sig(pu.to(pBar))} ${pu.u}`;
 
+/** The box titles the rows point to (equations.js), and the coexistence box, which each page words itself. */
+export const BOX = { crit: 'Critical Point and Boiling Temperature', state: 'The Fluid at T and p', res: 'Residual Enthalpy and Entropy', resp: 'Responses of the Pressure' };
+const esc = h => h.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+/**
+ * One row with a tooltip: what the value is and the equation box it comes from, by its number on the page.
+ * eq(title) gives that number (eqNumber over the page's boxes); a box the page does not have is left out.
+ */
+export function tipRow(label, value, what, title, eq) {
+  const n = title && eq ? eq(title) : 0;
+  const tip = `<div class="tip-title">${label}</div><p>${what}</p>${n ? `<p class="tip-hint">Eq. ${n}: ${title}</p>` : ''}`;
+  return `<tr data-tip="${esc(tip)}"><td>${label}</td><td>${value}</td></tr>`;
+}
+
 /**
  * The rows of the values table. E: the envelope (or null), boil: T at 1.013 bar, sat: the coexistence at T,
  * state: stateAt(...) at T and p, dhvap in J/mol, T in K, p in bar, tu and pu the units shown, siteRow: an extra
- * row for the coexistence (hydrogen bonds), title: the heading, B: the second virial coefficient at T in cm³/mol.
+ * row for the coexistence (hydrogen bonds), title: the heading, B: the second virial coefficient at T in cm³/mol,
+ * eq: the number of a box on the page by its title, coex: the title of the page's coexistence box.
  */
-export function valueRows({ title, E, boil, sat, state, dhvap, T, p, tu, pu, siteRow = '', B = null }) {
-  const tv = v => (v == null ? v : tu.to(v)), pv = v => (v == null ? v : pu.to(v));
+export function valueRows({ title, E, boil, sat, state, dhvap, T, p, tu, pu, siteRow = '', B = null, eq = null, coex = null }) {
+  const tv = v => (v == null ? v : tu.to(v)), pv = v => (v == null ? v : pu.to(v)), row = (l, v, w, b) => tipRow(l, v, w, b, eq);
   let r = `<tr><th colspan="2">${title}</th></tr>`;
-  r += `<tr><td><i>T</i><sub>c</sub> / ${tu.u}</td><td>${sig(tv(E?.crit.T))}</td></tr>`;
-  r += `<tr><td><i>p</i><sub>c</sub> / ${pu.u}</td><td>${sig(E && pv(bar(E.crit.p)))}</td></tr>`;
-  r += `<tr><td><i>ρ</i><sub>c</sub> / mol L⁻¹</td><td>${sig(E && molL(E.crit.rho))}</td></tr>`;
-  r += `<tr><td><i>T</i> at 1.013 bar / ${tu.u}</td><td>${sig(tv(boil))}</td></tr>`;
+  r += row(`<i>T</i><sub>c</sub> / ${tu.u}`, sig(tv(E?.crit.T)), 'Critical temperature: above it no pressure makes a liquid.', BOX.crit);
+  r += row(`<i>p</i><sub>c</sub> / ${pu.u}`, sig(E && pv(bar(E.crit.p))), 'Critical pressure: the vapour pressure at the critical temperature.', BOX.crit);
+  r += row(`<i>ρ</i><sub>c</sub> / mol L⁻¹`, sig(E && molL(E.crit.rho)), 'Critical density, where vapour and liquid become the same.', BOX.crit);
+  r += row(`<i>T</i> at 1.013 bar / ${tu.u}`, sig(tv(boil)), 'Boiling temperature: where the vapour pressure reaches one atmosphere.', BOX.crit);
   r += `<tr><th colspan="2">at ${tStr(T, tu)}: coexistence</th></tr>`;
-  r += `<tr><td><i>p</i><sup>sat</sup> / ${pu.u}</td><td>${sat ? sig(pv(bar(sat.p))) : '–'}</td></tr>`;
-  r += `<tr><td><i>ρ</i><sup>V</sup> / mol L⁻¹</td><td>${sat ? sig(molL(sat.rhoV)) : '–'}</td></tr>`;
-  r += `<tr><td><i>ρ</i><sup>L</sup> / mol L⁻¹</td><td>${sig(sat && molL(sat.rhoL))}</td></tr>`;
-  r += `<tr><td>Δ<i>h</i><sub>vap</sub> / kJ mol⁻¹</td><td>${sig(dhvap == null ? null : dhvap / 1000)}</td></tr>`;
+  r += row(`<i>p</i><sup>sat</sup> / ${pu.u}`, sat ? sig(pv(bar(sat.p))) : '–', 'Vapour pressure: vapour and liquid have the same pressure and the same fugacity.', coex);
+  r += row(`<i>ρ</i><sup>V</sup> / mol L⁻¹`, sat ? sig(molL(sat.rhoV)) : '–', 'Density of the vapour that coexists with the liquid.', coex);
+  r += row(`<i>ρ</i><sup>L</sup> / mol L⁻¹`, sig(sat && molL(sat.rhoL)), 'Density of the liquid that coexists with the vapour.', coex);
+  r += row(`Δ<i>h</i><sub>vap</sub> / kJ mol⁻¹`, sig(dhvap == null ? null : dhvap / 1000), 'Enthalpy of vaporisation: residual enthalpy of the vapour minus that of the liquid.', BOX.res);
   r += siteRow;
-  r += `<tr><td><i>B</i>(<i>T</i>) / cm³ mol⁻¹</td><td>${sig(B)}</td></tr>`;
+  r += row(`<i>B</i>(<i>T</i>) / cm³ mol⁻¹`, sig(B), 'Second virial coefficient: the first correction to the ideal gas, negative where attraction wins.', BOX.resp);
   r += `<tr><th colspan="2">fluid at ${tStr(T, tu)}, ${pStr(p, pu)}</th></tr>`;
-  r += `<tr><td>phase</td><td>${state?.phase ?? '–'}</td></tr>`;
-  r += `<tr><td><i>ρ</i> / mol L⁻¹</td><td>${state ? sig(molL(state.rho)) : '–'}</td></tr>`;
-  r += `<tr><td><i>Z</i> / –</td><td>${f(state?.Z, 3)}</td></tr>`;
-  r += `<tr><td><i>φ</i> / –</td><td>${f(state?.phi, 3)}</td></tr>`;
-  r += `<tr><td><i>f</i> / ${pu.u}</td><td>${state ? sig(pv(state.f)) : '–'}</td></tr>`;
-  r += `<tr><td><i>h</i><sup>res</sup> / kJ mol⁻¹</td><td>${sig(state && state.h / 1000)}</td></tr>`;
-  r += `<tr><td><i>s</i><sup>res</sup> / J mol⁻¹ K⁻¹</td><td>${sig(state?.s)}</td></tr>`;
-  r += `<tr><td><i>κ</i><sub><i>T</i></sub> / MPa⁻¹</td><td>${sig(state && state.kappaT * 1e6)}</td></tr>`;
-  r += `<tr><td><i>α</i><sub><i>p</i></sub> / K⁻¹</td><td>${sig(state?.alphaP)}</td></tr>`;
+  r += row('phase', state?.phase ?? '–', 'The stable phase at <i>T</i> and <i>p</i>: of all densities with that pressure, the one with the lowest fugacity.', BOX.state);
+  r += row(`<i>ρ</i> / mol L⁻¹`, state ? sig(molL(state.rho)) : '–', 'Density of the stable phase.', BOX.state);
+  r += row(`<i>Z</i> / –`, f(state?.Z, 3), 'Compressibility factor <i>p</i>/(<i>ρkT</i>): 1 for an ideal gas.', BOX.state);
+  r += row(`<i>φ</i> / –`, f(state?.phi, 3), 'Fugacity coefficient: below 1 attraction holds the molecules back, above 1 repulsion pushes them.', BOX.state);
+  r += row(`<i>f</i> / ${pu.u}`, state ? sig(pv(state.f)) : '–', 'Fugacity <i>φp</i>: the pressure the fluid acts with.', BOX.state);
+  r += row(`<i>h</i><sup>res</sup> / kJ mol⁻¹`, sig(state && state.h / 1000), 'Residual enthalpy: the real fluid minus the ideal gas at the same <i>T</i> and <i>p</i>.', BOX.res);
+  r += row(`<i>s</i><sup>res</sup> / J mol⁻¹ K⁻¹`, sig(state?.s), 'Residual entropy: the real fluid minus the ideal gas at the same <i>T</i> and <i>p</i>.', BOX.res);
+  r += row(`<i>κ</i><sub><i>T</i></sub> / MPa⁻¹`, sig(state && state.kappaT * 1e6), 'Isothermal compressibility: how much the volume gives under pressure.', BOX.resp);
+  r += row(`<i>α</i><sub><i>p</i></sub> / K⁻¹`, sig(state?.alphaP), 'Thermal expansion: how much the volume grows with temperature at constant pressure.', BOX.resp);
   return r;
 }

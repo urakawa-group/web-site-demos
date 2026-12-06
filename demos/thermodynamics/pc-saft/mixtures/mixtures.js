@@ -6,13 +6,13 @@
  */
 import { initShell } from '../../../../assets/shell.js';
 import { C } from '../../../../assets/tokens.js';
-import { callout, frac } from '../../../../assets/formulas.js';
+import { callout, frac, eqNumber } from '../../../../assets/formulas.js';
 import { legend } from '../../../../assets/plot.js';
-import { valueControls, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp, dragRuler, log } from '../../../../assets/workbench.js';
+import { valueControls, rowTips, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp, dragRuler, log } from '../../../../assets/workbench.js';
 import { molL } from '../fluid.js';
 import { SOURCES, setTitle } from '../parameters.js';
 import { TOTAL, NOW, STATE } from '../draw.js';
-import { T_UNITS, P_UNITS, num, tStr as tText, pStr as pText } from '../values.js';
+import { T_UNITS, P_UNITS, num, tipRow, tStr as tText, pStr as pText } from '../values.js';
 import { CASES, solve, ends, substancesOf } from './model.js';
 import { drawPairs, drawPxy, drawPhi, drawYx, COMP, CROSS } from './plots.js';
 
@@ -97,37 +97,39 @@ const f = (v, d) => (v == null || !Number.isFinite(v) ? '–' : v.toFixed(d));
 const sig = v => (v == null || !Number.isFinite(v) ? '–' : num(v));
 function drawTable() {
   const st = state.s, [a, b] = S.comps, nm = names(), pu = controls.unit('p'), pv = p => pu.to(p / 1e5), E = ends(S.branches);
-  const sw = (s, i) => `<span style="color: ${COMP[i]}">${s}</span>`;
+  const sw = (s, i) => `<span style="color: ${COMP[i]}">${s}</span>`, eq = t => eqNumber(EQUATIONS, t);
+  const row = (l, v, w, box) => tipRow(l, v, w, box, eq), both = (u, v) => `${u} · ${v}`;
+  const CR = 'Combining Rules', XA = 'Cross-Association', PE = 'Phase Equilibrium', FU = 'Fugacity';
+  const pub = 'The published value of each component (Pure Substances), component 1 · component 2.';
   let r = `<tr><th colspan="2">parameters: ${sw(nm[0], 0)} · ${sw(nm[1], 1)}</th></tr>`;
-  r += `<tr><td><i>m</i></td><td>${f(a.m, 4)} · ${f(b.m, 4)}</td></tr>`;
-  r += `<tr><td><i>σ</i> / Å</td><td>${f(a.sigma, 4)} · ${f(b.sigma, 4)}</td></tr>`;
-  r += `<tr><td><i>ε</i>/<i>k</i> / K</td><td>${f(a.eps, 2)} · ${f(b.eps, 2)}</td></tr>`;
-  if (a.Q > 0 || b.Q > 0) r += `<tr><td><i>Q</i> / DÅ</td><td>${f(a.Q, 4)} · ${f(b.Q, 4)}</td></tr>`;
-  if (a.kappa > 0 || b.kappa > 0) r += `<tr><td><i>ε</i><sup>AB</sup>/<i>k</i> / K</td><td>${f(a.epsAB, 1)} · ${f(b.epsAB, 1)}</td></tr><tr><td><i>κ</i><sup>AB</sup></td><td>${f(a.kappa, 6)} · ${f(b.kappa, 6)}</td></tr>`;
+  r += row('<i>m</i>', both(f(a.m, 4), f(b.m, 4)), `Segments per molecule. ${pub}`, null);
+  r += row('<i>σ</i> / Å', both(f(a.sigma, 4), f(b.sigma, 4)), `Segment diameter. ${pub}`, null);
+  r += row('<i>ε</i>/<i>k</i> / K', both(f(a.eps, 2), f(b.eps, 2)), `Depth of the dispersion well. ${pub}`, null);
+  if (a.Q > 0 || b.Q > 0) r += row('<i>Q</i> / DÅ', both(f(a.Q, 4), f(b.Q, 4)), `Quadrupole moment; the pair adds a cross term. ${pub}`, 'Polar Cross Terms');
+  if (a.kappa > 0 || b.kappa > 0) r += row('<i>ε</i><sup>AB</sup>/<i>k</i> / K', both(f(a.epsAB, 1), f(b.epsAB, 1)), `Energy of a hydrogen bond. ${pub}`, null) + row('<i>κ</i><sup>AB</sup>', both(f(a.kappa, 6), f(b.kappa, 6)), `Effective volume of a hydrogen bond. ${pub}`, null);
   r += `<tr><th colspan="2">mix</th></tr>`;
-  r += `<tr><td><i>k</i><sub>12</sub></td><td>${f(st.kij, 3)}</td></tr>`;
-  r += `<tr><td><i>σ</i><sub>12</sub> / Å</td><td>${f(S.cross.sigma, 4)}</td></tr>`;
-  r += `<tr><td><i>ε</i><sub>12</sub>/<i>k</i> / K</td><td>${f(S.cross.eps, 2)}</td></tr>`;
-  if (S.cross.epsAB != null) r += `<tr><td><i>ε</i><sup>A<sub>1</sub>B<sub>2</sub></sup>/<i>k</i> / K</td><td>${f(S.cross.epsAB, 1)}</td></tr><tr><td><i>κ</i><sup>A<sub>1</sub>B<sub>2</sub></sup></td><td>${f(S.cross.kappa, 6)}</td></tr>`;
+  r += row('<i>k</i><sub>12</sub>', f(st.kij, 3), 'Binary interaction parameter: makes the cross attraction weaker (above 0) or stronger (below 0) than the geometric mean.', CR);
+  r += row('<i>σ</i><sub>12</sub> / Å', f(S.cross.sigma, 4), 'Diameter of a mixed pair, one segment of each kind: the mean of the two.', CR);
+  r += row('<i>ε</i><sub>12</sub>/<i>k</i> / K', f(S.cross.eps, 2), 'Well depth of a mixed pair: the geometric mean, times 1 − <i>k</i><sub>12</sub>.', CR);
+  if (S.cross.epsAB != null) r += row('<i>ε</i><sup>A<sub>1</sub>B<sub>2</sub></sup>/<i>k</i> / K', f(S.cross.epsAB, 1), 'Energy of the cross hydrogen bond: the mean of the two pure bonds.', XA) + row('<i>κ</i><sup>A<sub>1</sub>B<sub>2</sub></sup>', f(S.cross.kappa, 6), 'Volume of the cross hydrogen bond: the geometric mean, corrected for the two diameters.', XA);
   r += `<tr><th colspan="2">at ${tStr(st.T)}: diagram</th></tr>`;
-  r += `<tr><td><i>p</i><sup>sat</sup> / ${pu.u}</td><td>${E.pure.map(v => (v ? sig(pv(v)) : '>&#8239;<i>T</i><sub>c</sub>')).join(' · ')}</td></tr>`;
-  r += `<tr><td><i>p</i><sub>max</sub> / ${pu.u}</td><td>${E.top ? sig(pv(E.top.p)) : '–'}</td></tr>`;
+  r += row(`<i>p</i><sup>sat</sup> / ${pu.u}`, E.pure.map(v => (v ? sig(pv(v)) : '>&#8239;<i>T</i><sub>c</sub>')).join(' · '), 'Vapour pressure of each pure component at <i>T</i>, the ends of the diagram; none above the critical temperature.', PE);
+  r += row(`<i>p</i><sub>max</sub> / ${pu.u}`, E.top ? sig(pv(E.top.p)) : '–', 'The highest pressure of the diagram: at the mixture critical point, or at a pure end.', PE);
   r += `<tr><th colspan="2">tie line at ${pStr(st.p)}</th></tr>`;
   const t = S.tie;
-  r += `<tr><td><i>x</i><sub>1</sub>, liquid</td><td>${t ? f(t.x, 4) : '–'}</td></tr>`;
-  r += `<tr><td><i>y</i><sub>1</sub>, vapour</td><td>${t ? f(t.y, 4) : '–'}</td></tr>`;
-  r += `<tr><td><i>K</i><sub>1</sub> · <i>K</i><sub>2</sub></td><td>${t ? `${sig(t.y / t.x)} · ${sig((1 - t.y) / (1 - t.x))}` : '–'}</td></tr>`;
-
+  r += row('<i>x</i><sub>1</sub>, liquid', t ? f(t.x, 4) : '–', 'Mole fraction of component 1 in the liquid at <i>T</i> and <i>p</i>.', PE);
+  r += row('<i>y</i><sub>1</sub>, vapour', t ? f(t.y, 4) : '–', 'Mole fraction of component 1 in the vapour at <i>T</i> and <i>p</i>.', PE);
+  r += row('<i>K</i><sub>1</sub> · <i>K</i><sub>2</sub>', t ? both(sig(t.y / t.x), sig((1 - t.y) / (1 - t.x))) : '–', 'K-values <i>y</i>/<i>x</i>: above 1 a component prefers the vapour.', PE);
   r += `<tr><th colspan="2">feed: <i>z</i><sub>1</sub> = ${f(st.z, 2)} ${nm[0]}</th></tr>`;
-  r += `<tr><td><i>β</i>, vapour</td><td>${S.beta == null ? '–' : f(clamp(S.beta, 0, 1), 3)}</td></tr>`;
+  r += row('<i>β</i>, vapour', S.beta == null ? '–' : f(clamp(S.beta, 0, 1), 3), 'Vapour fraction of the feed, from the mass balance on the tie line; 0 all liquid, 1 all vapour.', PE);
   for (const ph of S.phases) {
     r += `<tr><td colspan="2"><i>${ph.name}</i>, <i>x</i><sub>1</sub> = ${f(ph.x[0], 4)}</td></tr>`;
-    r += `<tr><td><i>ρ</i> / mol L⁻¹</td><td>${sig(molL(ph.rho))}</td></tr><tr><td><i>Z</i></td><td>${f(ph.Z, 3)}</td></tr>`;
-    r += `<tr><td><i>φ</i><sub>1</sub> · <i>φ</i><sub>2</sub></td><td>${f(ph.phi[0], 3)} · ${f(ph.phi[1], 3)}</td></tr>`;
-    r += `<tr><td><i>f</i><sub>1</sub> · <i>f</i><sub>2</sub> / ${pu.u}</td><td>${sig(pu.to(ph.x[0] * ph.phi[0] * st.p))} · ${sig(pu.to(ph.x[1] * ph.phi[1] * st.p))}</td></tr>`;
+    r += row('<i>ρ</i> / mol L⁻¹', sig(molL(ph.rho)), `Density of the ${ph.name}.`, FU) + row('<i>Z</i>', f(ph.Z, 3), `Compressibility factor <i>p</i>/(<i>ρkT</i>) of the ${ph.name}: 1 for an ideal gas.`, FU);
+    r += row('<i>φ</i><sub>1</sub> · <i>φ</i><sub>2</sub>', both(f(ph.phi[0], 3), f(ph.phi[1], 3)), `Fugacity coefficient of each component in the ${ph.name}.`, FU);
+    r += row(`<i>f</i><sub>1</sub> · <i>f</i><sub>2</sub> / ${pu.u}`, both(sig(pu.to(ph.x[0] * ph.phi[0] * st.p)), sig(pu.to(ph.x[1] * ph.phi[1] * st.p))), `Fugacity <i>xφp</i> of each component in the ${ph.name}; in two phases equal in liquid and vapour.`, FU);
   }
   $('readout').innerHTML = r;
-  $('sideNote').innerHTML = 'All values are the model\'s. Two values in a row are component 1 · component 2. In two phases the fugacities of each component are equal in liquid and vapour. Click the unit of <i>T</i> or <i>p</i> for another.';
+  $('sideNote').innerHTML = 'All values are the model\'s; hover a row for what it is and the equation behind it. Two values in a row are component 1 · component 2. Click the unit of <i>T</i> or <i>p</i> for another.';
 }
 
 function draw() { drawPanels(); drawTable(); sums(); controls.refresh(); }
@@ -194,4 +196,5 @@ const page = casePage({
   general: GENERAL, equations: EQUATIONS, sources: SOURCES,
 });
 controls.fill(document);
+rowTips($('readout'));
 page.start();

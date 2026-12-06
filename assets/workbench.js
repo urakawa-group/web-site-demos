@@ -652,6 +652,13 @@ export function grip(p, x, color, axis = 'x') {
   ctx.closePath(); ctx.fill();
 }
 
+/** Tooltips for the rows of a values table: a row with data-tip shows it on hover. Set once; rows may be redrawn. */
+export function rowTips(table) {
+  const on = e => { const tr = e.target.closest('tr[data-tip]'); if (tr) tooltip.show(tr.dataset.tip, e.clientX, e.clientY); else tooltip.hide(); };
+  table.addEventListener('mousemove', on);
+  table.addEventListener('mouseleave', () => tooltip.hide());
+}
+
 /** Pointer position in a canvas's own CSS px, whatever the presentation zoom. */
 export function localIn(cv, e) {
   const r = cv.getBoundingClientRect(), f = cv.clientWidth / r.width;

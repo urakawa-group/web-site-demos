@@ -8,15 +8,15 @@
  */
 import { initShell } from '../../../../assets/shell.js';
 import { C } from '../../../../assets/tokens.js';
-import { callout } from '../../../../assets/formulas.js';
+import { callout, eqNumber } from '../../../../assets/formulas.js';
 import { legend } from '../../../../assets/plot.js';
-import { valueControls, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp, dragRuler, localIn, log } from '../../../../assets/workbench.js';
+import { valueControls, rowTips, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp, dragRuler, localIn, log } from '../../../../assets/workbench.js';
 import { TERMS, termsOf, molL, bar } from '../fluid.js';
 import { SOURCES, SUBSTANCES, setTitle } from '../parameters.js';
 import { drawMolecule, drawVapour, drawEnvelope, drawIsotherm, isoRange, TERM_COLOR, TOTAL, NOW, STATE } from '../draw.js';
 import { CASES, solve, changed } from './model.js';
-import { READING, PROPERTIES, T_ } from '../equations.js';
-import { T_UNITS, P_UNITS, valueRows, tStr as tText, pStr as pText } from '../values.js';
+import { READING, VALUE_BOXES, T_ } from '../equations.js';
+import { T_UNITS, P_UNITS, valueRows, tipRow, tStr as tText, pStr as pText } from '../values.js';
 
 initShell({ page: 'demo', views: true });
 layout();
@@ -43,7 +43,7 @@ const EQUATIONS = [
     symbols: [['∝', 'scales with, for a fluid of hard chains with dispersion only']],
   }),
   READING('3 4'),
-  PROPERTIES,
+  ...VALUE_BOXES,
 ];
 
 const GENERAL = `<h2>What This Page Shows</h2>
@@ -92,16 +92,17 @@ function drawPanels() {
 
 const f = (v, d) => (v == null || !Number.isFinite(v) ? '–' : v.toFixed(d));
 function drawTable() {
-  const st = state.s, u = S.sub;
+  const st = state.s, u = S.sub, eq = t => eqNumber(EQUATIONS, t), P1 = 'A Few Numbers per Substance';
+  const row = (l, v, w) => tipRow(l, v, `${w} Published set: ${S.par.label}.`, P1, eq);
   let rows = `<tr><th colspan="2">parameters: ${S.par.label}</th></tr>`;
-  rows += `<tr><td><i>m</i></td><td>${f(u.m, 4)}</td></tr><tr><td><i>σ</i> / Å</td><td>${f(u.sigma, 4)}</td></tr><tr><td><i>ε</i>/<i>k</i> / K</td><td>${f(u.eps, 2)}</td></tr>`;
-  if (u.kappa > 0) rows += `<tr><td><i>κ</i><sup>AB</sup></td><td>${f(u.kappa, 6)}</td></tr><tr><td><i>ε</i><sup>AB</sup>/<i>k</i> / K</td><td>${f(u.epsAB, 1)}</td></tr><tr><td>sites</td><td>${u.scheme}</td></tr>`;
-  if (u.Q > 0) rows += `<tr><td><i>Q</i> / DÅ</td><td>${f(u.Q, 4)}</td></tr>`;
-  if (u.mu > 0) rows += `<tr><td><i>μ</i> / D</td><td>${f(u.mu, 2)}</td></tr>`;
-  rows += `<tr><td><i>M</i> / g mol⁻¹</td><td>${f(S.par.M, 3)}</td></tr>`;
-  rows += valueRows({ title: 'model', E: S.env, boil: S.env?.boil, sat: S.sat, state: S.state, dhvap: S.dhvap, B: S.B, T: st.T, p: st.p, tu: controls.unit('T'), pu: controls.unit('p') });
+  rows += row('<i>m</i>', f(u.m, 4), 'Segments per molecule, fitted; need not be whole.') + row('<i>σ</i> / Å', f(u.sigma, 4), 'Segment diameter.') + row('<i>ε</i>/<i>k</i> / K', f(u.eps, 2), 'Depth of the dispersion well between two segments.');
+  if (u.kappa > 0) rows += row('<i>κ</i><sup>AB</sup>', f(u.kappa, 6), 'Effective volume of a hydrogen bond.') + row('<i>ε</i><sup>AB</sup>/<i>k</i> / K', f(u.epsAB, 1), 'Energy of a hydrogen bond.') + row('sites', u.scheme, 'Site scheme: 2B one donor and one acceptor, 4C two of each.');
+  if (u.Q > 0) rows += row('<i>Q</i> / DÅ', f(u.Q, 4), 'Quadrupole moment.');
+  if (u.mu > 0) rows += row('<i>μ</i> / D', f(u.mu, 2), 'Dipole moment.');
+  rows += tipRow('<i>M</i> / g mol⁻¹', f(S.par.M, 3), 'Molar mass, to turn number density into mol per litre; the model does not use it otherwise.', null, eq);
+  rows += valueRows({ title: 'model', E: S.env, boil: S.env?.boil, sat: S.sat, state: S.state, dhvap: S.dhvap, B: S.B, T: st.T, p: st.p, tu: controls.unit('T'), pu: controls.unit('p'), eq, coex: 'Coexistence' });
   $('readout').innerHTML = rows;
-  $('sideNote').innerHTML = 'All values are the model\'s. The model knows no solid: below the triple point its liquid is still a liquid. Click the unit of <i>T</i> or <i>p</i> for another.';
+  $('sideNote').innerHTML = 'All values are the model\'s; hover a row for what it is and the equation behind it. The model knows no solid: below the triple point its liquid is still a liquid. Click the unit of <i>T</i> or <i>p</i> for another.';
 }
 
 function draw() { drawPanels(); drawTable(); sums(); controls.refresh(); }
@@ -174,4 +175,5 @@ const page = casePage({
   general: GENERAL, equations: EQUATIONS, sources: SOURCES,
 });
 controls.fill(document);
+rowTips($('readout'));
 page.start();

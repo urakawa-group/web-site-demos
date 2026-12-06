@@ -255,12 +255,18 @@ export function drawTerms(cv, con, terms, what, mode, newest, mark, sc) {
   const cum = [con.eta.map(() => base)];
   for (const t of on) cum.push(cum[cum.length - 1].map((v, i) => v + con[what][t][i]));
   const sum = cum[cum.length - 1];
-  const ys = mode === 'sum' ? cum.flat() : [...on.flatMap(t => con[what][t]), ...sum];
+  const ys = mode === 'sum' ? cum.flat() : [...on.flatMap(t => con[what][t].map(v => base + v)), ...sum];
   let lo = Math.min(0, ...ys), hi = Math.max(what === 'Z' ? 2 : 1, ...ys);
   // the hard-sphere term runs away towards close packing: keep the plot on the part that tells
   hi = Math.min(hi, what === 'Z' ? 20 : 12); lo = Math.max(lo, what === 'Z' ? -20 : -25);
   const pad = 0.06 * (hi - lo), y = [lo - pad, hi + pad], x = [0, 0.74];
-  const p = plot(cv, { x, y, xlabel: 'packing fraction *η* / –', ylabel: what === 'Z' ? '*Z* = *p*/(*ρkT*) / –' : '*ã* / –', xticks: ticks(0, 0.7, 7, v => v.toFixed(1)), yticks: ticks(y[0], y[1], 5, v => String(+v.toFixed(2))), scale: sc });
+  // for Z the ideal gas, 1, always gets its tick; a tick too close to it makes room
+  let yticks = ticks(y[0], y[1], 5, v => String(+v.toFixed(2)));
+  if (what === 'Z' && !yticks.some(([v]) => Math.abs(v - 1) < 1e-9)) {
+    const step = yticks.length > 1 ? yticks[1][0] - yticks[0][0] : 1;
+    yticks = [...yticks.filter(([v]) => Math.abs(v - 1) > 0.4 * step), [1, '1']];
+  }
+  const p = plot(cv, { x, y, xlabel: 'packing fraction *η* / –', ylabel: what === 'Z' ? '*Z* = *p*/(*ρkT*) / –' : '*ã* / –', xticks: ticks(0, 0.7, 7, v => v.toFixed(1)), yticks, scale: sc });
   const { ctx, X, Y, inner } = p;
   p.hline(base);
   if (mode === 'sum') {
@@ -273,7 +279,10 @@ export function drawTerms(cv, con, terms, what, mode, newest, mark, sc) {
       ctx.closePath(); ctx.fill(); ctx.restore();
       p.line(con.eta, b, TERM_COLOR[t], t === newest ? CHART.lineHighlight : CHART.lineData);
     });
-  } else for (const t of on) p.line(con.eta, con[what][t], TERM_COLOR[t], t === newest ? CHART.lineHighlight : CHART.lineData);
+  } else {
+    // each term by itself, on top of the ideal gas: for Z that is 1 + its share, so every line starts at the ideal gas
+    for (const t of on) p.line(con.eta, con[what][t].map(v => base + v), TERM_COLOR[t], t === newest ? CHART.lineHighlight : CHART.lineData);
+  }
   // the sum dashed; with no term on it is the ideal gas itself, a solid horizontal line
   p.line(con.eta, sum, TOTAL, CHART.lineData, on.length ? CHART.dash : []);
   for (const e of mark) p.vline(e, NOW, 1.2, [4, 3]);

@@ -9,14 +9,14 @@ import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { callout, frac, sum, eqNumber } from '../../../../assets/formulas.js';
 import { legend } from '../../../../assets/plot.js';
-import { valueControls, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp, tooltip, dragRuler, localIn, log } from '../../../../assets/workbench.js';
+import { valueControls, rowTips, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp, tooltip, dragRuler, localIn, log } from '../../../../assets/workbench.js';
 import { TERMS, TERM_NAME, NEEDS, switchTerm, modelName, molL, bar } from '../fluid.js';
 import { SOURCES } from '../parameters.js';
 import { drawMolecule, drawPotential, drawDiameter, drawTerms, drawEnvelope, drawIsotherm, isoRange, TERM_COLOR, TOTAL, NOW, STATE } from '../draw.js';
 import { helmholtz } from '../pcsaft.js';
 import { CASES, solve } from './model.js';
-import { READING, PROPERTIES, T_ } from '../equations.js';
-import { T_UNITS, P_UNITS, valueRows, tStr as tText, pStr as pText } from '../values.js';
+import { READING, VALUE_BOXES, T_ } from '../equations.js';
+import { T_UNITS, P_UNITS, tipRow, valueRows, tStr as tText, pStr as pText } from '../values.js';
 
 initShell({ page: 'demo', views: true });
 layout();
@@ -79,7 +79,7 @@ const EQUATIONS = [
     symbols: [['<i>Z</i>', 'compressibility factor'], ['<i>φ</i>', 'fugacity coefficient']],
   }),
   READING(4),
-  PROPERTIES,
+  ...VALUE_BOXES,
 ];
 
 const GENERAL = `<h2>What This Page Shows</h2>
@@ -149,7 +149,7 @@ function drawPanels() {
   const marks = S.sat ? [S.sat.etaV, S.sat.etaL] : [];
   drawTerms($('cTerms'), S.con, S.terms, st.view3, st.add3, S.newest, marks, sc);
   const what = st.view3 === 'Z' ? 'pressure: <i>Z</i> = <i>p</i>/(<i>ρkT</i>), the pressure over that of an ideal gas at the same density, 1 plus the share of each term' : 'the residual Helmholtz energy <i>ã</i>, one term at a time';
-  $('subTerms').innerHTML = `A representation of ${what}, at ${tStr(st.T)}. ${st.add3 === 'sum' ? 'Added up in the order of the model: each band is what one term adds, the last line the total.' : 'Each term by itself; they add up to the dashed line.'} Over the packing fraction <i>η</i>, from no density to the closest packing of spheres.`;
+  $('subTerms').innerHTML = `A representation of ${what}, at ${tStr(st.T)}. ${st.add3 === 'sum' ? 'Added up in the order of the model: each band is what one term adds, the last line the total.' : (st.view3 === 'Z' ? 'Each term by itself on top of the ideal gas, 1 plus its share; all of them together make the dashed line.' : 'Each term by itself; they add up to the dashed line.')} Over the packing fraction <i>η</i>, from no density to the closest packing of spheres.`;
   legend($('legTerms'), termLegend(S.terms, st.view3));
 
   const before = S.newest === 'hs' ? 'ideal gas' : `without ${S.without.map(t => TERM_NAME[t]).join(' and ')}`;
@@ -170,9 +170,10 @@ function drawPanels() {
 
 function drawTable() {
   const st = state.s, s = S.sat;
-  const siteRow = S.terms.assoc && S.sub.kappa > 0 && s ? `<tr><td>free sites, L / V</td><td>${(100 * S.X.L).toFixed(0)} % / ${(100 * S.X.V).toFixed(0)} %</td></tr>` : '';
-  $('readout').innerHTML = valueRows({ title: `model: ${modelName(S.terms)}`, E: S.env, boil: S.boil, sat: s, state: S.state, dhvap: S.dhvap, B: S.B, T: st.T, p: st.p, tu: controls.unit('T'), pu: controls.unit('p'), siteRow });
-  $('sideNote').innerHTML = 'All values are the model\'s, for the parameters on the left. The model knows no solid: below the triple point its liquid is still a liquid. Click the unit of <i>T</i> or <i>p</i> for another.';
+  const eq = t => eqNumber(EQUATIONS, t);
+  const siteRow = S.terms.assoc && S.sub.kappa > 0 && s ? tipRow('free sites, L / V', `${(100 * S.X.L).toFixed(0)} % / ${(100 * S.X.V).toFixed(0)} %`, 'Share of the sites not hydrogen-bonded, in the coexisting liquid and vapour: <i>X</i><sup>A</sup>.', 'Association', eq) : '';
+  $('readout').innerHTML = valueRows({ title: `model: ${modelName(S.terms)}`, E: S.env, boil: S.boil, sat: s, state: S.state, dhvap: S.dhvap, B: S.B, T: st.T, p: st.p, tu: controls.unit('T'), pu: controls.unit('p'), eq, coex: 'Pressure and Coexistence', siteRow });
+  $('sideNote').innerHTML = 'All values are the model\'s, for the parameters on the left; hover a row for what it is and the equation behind it. The model knows no solid: below the triple point its liquid is still a liquid. Click the unit of <i>T</i> or <i>p</i> for another.';
 }
 
 function draw() { drawPanels(); drawTable(); sums(); controls.refresh(); }
@@ -265,4 +266,5 @@ const page = casePage({
   general: GENERAL, equations: EQUATIONS, sources: SOURCES,
 });
 controls.fill(document);
+rowTips($('readout'));
 page.start();
