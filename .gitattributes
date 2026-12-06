@@ -1,2 +1,6 @@
+# Every text file is stored and checked out with LF, whatever core.autocrlf says on a machine:
+# the repo already holds LF, and the editors and the AI tools that write here write LF.
+* text=auto eol=lf
+
 # hook scripts run under sh, CRLF would break them
 .githooks/* text eol=lf
