@@ -45,10 +45,6 @@ export const CASES = [
     id: 'dme', title: 'Dimethyl Ether: A Weak Dipole', s: cs({ sub: 'dme', T: 250 }),
     text: `<p>A dipole of 1.3 D, less than half that of acetone. The model boils at 248 K and is critical at 407 K and 59 bar.</p><p>At this moment the dipole changes little: compare the charges in panel 1 with acetone. The set fitted without the dipole is critical at 408 K, against 407 K with it.</p>`,
   },
-  {
-    id: 'scaling', title: 'Ten Percent More ε', s: cs({ sub: 'argon', fe: 1.1, T: 120 }),
-    text: `<p>Argon with <i>ε</i> raised by 10 %, the published fit dashed. The critical temperature rises by exactly 10 %, the critical density stays: <i>ε</i> sets the temperature scale. A larger <i>σ</i> lowers every density by <i>σ</i>³, and <i>m</i> changes the shape.</p><p>That is why the three are fitted together, to vapour pressure and liquid density.</p>`,
-  },
 ];
 
 /** The molecule of a setting: the published parameters of its set times the factors. */

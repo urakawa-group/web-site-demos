@@ -70,6 +70,13 @@ function stateMark(p, x, y) {
 export function drawMolecule(cv, sub, terms, sc) {
   const p = plot(cv, { x: [0, 1], y: [0, 1], margin: { l: 0, r: 0, t: 0, b: 0 }, scale: sc });
   const { ctx, W, H } = p;
+  if (!terms.hs) {
+    // the ideal gas: no size and no forces, so one plain sphere stands for a molecule, nothing added
+    const r = Math.min(W, H) / 9;
+    ctx.beginPath(); ctx.arc(W / 2, H / 2, r, 0, 2 * Math.PI); ctx.fillStyle = SEG_FILL; ctx.fill();
+    ctx.strokeStyle = SEG_EDGE; ctx.lineWidth = 1.5 * sc; ctx.stroke();
+    return p;
+  }
   // the parameters as text, top left, each in the colour of its term
   const lines = [[`*m* = ${fmt(sub.m, 3)} segments`, TERM_COLOR.chain], [`*σ* = ${fmt(sub.sigma)} Å`, C['ink-700']]];
   if (terms.disp) lines.push([`*ε*/*k* = ${fmt(sub.eps, 1)} K`, TERM_COLOR.disp]);
@@ -143,8 +150,8 @@ export function drawMolecule(cv, sub, terms, sc) {
 /**
  * Panel "Pair Potential": u(r)/k of two segments (Gross and Sadowski 2001, eq 1): a hard core to σ − s1 = 0.88σ, a
  * soft step of 3ε to σ, the well of depth ε beyond, which is where attraction begins. The hard-sphere term replaces
- * core and step by one sphere of diameter d(T) (eq 3): above the step its wall is drawn solid at d and the core of
- * eq 1 dashed; below it, d is the green line. The width λσ of the well is not a parameter of PC-SAFT, so
+ * core and step by one sphere of diameter d(T) (eq 3): its wall at d and the plateau up to it are solid, the rest
+ * of eq 1 (the core at 0.88σ, the plateau from d to σ, the drop at σ) dashed; below the step, d is the green line. The width λσ of the well is not a parameter of PC-SAFT, so
  * the well is drawn fading out. Dotted guides carry 0.88σ and σ down to the r axis, 3ε and −ε across to the u axis.
  */
 export function drawPotential(cv, sub, T, terms, sc) {
@@ -152,8 +159,10 @@ export function drawPotential(cv, sub, T, terms, sc) {
   const x = [0.5 * s, 2 * s], y = [-2.1 * e, 4 * e];
   const p = plot(cv, { x, y, xlabel: '*r* / Å', ylabel: '*u*(*r*)/*k* / K', xticks: ticks(x[0], x[1], 5, v => v.toFixed(1)), yticks: ticks(y[0], y[1], 5, v => v.toFixed(0)), scale: sc });
   const wall = 0.88 * s, { ctx, X, inner } = p, ink = C['ink-700'], no = [undefined, false];
-  // the background as in panel 1: grey where the segment is, up to σ; sky blue where the well attracts
-  p.shadeX(x[0], s, BACK_SEG);
+  // the background as in panel 1: grey up to d(T), the hard sphere the model uses, pale grey on to σ where the pair
+  // still repels, sky blue where the well attracts
+  p.shadeX(x[0], d, BACK_SEG);
+  p.shadeX(d, s, rgba(C['ink-300'], 0.12));
   if (terms.disp) {
     const g = ctx.createLinearGradient(X(s), 0, X(1.6 * s), 0);
     g.addColorStop(0, rgba(TERM_COLOR.disp, 0.22)); g.addColorStop(0.55, rgba(TERM_COLOR.disp, 0.22)); g.addColorStop(1, rgba(TERM_COLOR.disp, 0));
@@ -167,9 +176,10 @@ export function drawPotential(cv, sub, T, terms, sc) {
   if (terms.disp) guide(p, x[0], -e, s, -e);
   // eq 1 itself: the core at 0.88σ dashed above the step, because the model replaces it by the hard sphere of
   // diameter d(T): its wall, solid, is where the curve goes up to infinity
+  // solid, the hard sphere: its wall at d and the plateau up to it; dashed, the rest of eq 1 it replaces
   p.line([wall, wall], [y[1], 3 * e], TOTAL, CHART.lineThin, CHART.dash);
-  p.line([d, d], [y[1], 3 * e], TOTAL, CHART.lineData);
-  p.line([wall, s, s], [3 * e, 3 * e, bottom], TOTAL, CHART.lineData);
+  p.line([d, s, s], [3 * e, 3 * e, bottom], TOTAL, CHART.lineThin, CHART.dash);
+  p.line([d, d, wall], [y[1], 3 * e, 3 * e], TOTAL, CHART.lineData);
   if (terms.disp) {
     p.line([s, 1.25 * s], [-e, -e], TERM_COLOR.disp, CHART.lineData);
     p.line([1.25 * s, 1.6 * s], [-e, -e], TERM_COLOR.disp, CHART.lineData, CHART.dash);

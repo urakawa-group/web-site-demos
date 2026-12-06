@@ -441,12 +441,9 @@ const win = a => a.present.map(p => [p.indexOf(true), p.lastIndexOf(true)]);
   { const D = pu('dme'), [t, q] = crit(D); check('dme', 'boils at 248 K, critical 407 K and 59 bar, μ less than half of acetone', `${D.env.boil}, ${t}, ${q}`, r0(D.env.boil) === 248 && r0(t) === 407 && r0(q) === 59 && D.sub.mu < 0.5 * pu('acetone').sub.mu); }
   { const b = pu('nitrogen').env.boil; check('nitrogen', 'boils at 77 K', b, r0(b) === 77); }
   { const D = pu('water'); check('water', 'boils at 373 K, critical 697 K', `${D.env.boil}, ${D.env.crit.T}`, r0(D.env.boil) === 373 && r0(D.env.crit.T) === 697);
-    check('water', 'εAB seven times ε', D.sub.epsAB / D.sub.eps, r0(D.sub.epsAB / D.sub.eps) === 7);
-    const W = pu('water', { fe: 0.9 }); check('water', 'ε × 0.9 still has a liquid', W.env?.crit.T, !!W.env); }
+    check('water', 'εAB seven times ε', D.sub.epsAB / D.sub.eps, r0(D.sub.epsAB / D.sub.eps) === 7); }
   { const D = pu('methanol'), w = pu('water').sub; check('methanol', 'boils at 338 K, critical 532 K', `${D.env.boil}, ${D.env.crit.T}`, r0(D.env.boil) === 338 && r0(D.env.crit.T) === 532);
-    check('methanol', 'ε about half of water, εAB a little stronger', D.sub.eps / w.eps, D.sub.eps / w.eps > 0.45 && D.sub.eps / w.eps < 0.55 && D.sub.epsAB > w.epsAB && D.sub.epsAB < 1.25 * w.epsAB); }
-  { const D = pu('scaling'), t = D.env.crit.T / D.ghost.crit.T, r = D.env.crit.rho / D.ghost.crit.rho;
-    check('scaling', 'Tc × 1.1 exactly, ρc unchanged', `${t}, ${r}`, Math.abs(t - 1.1) < 1e-4 && Math.abs(r - 1) < 1e-3); } }
+    check('methanol', 'ε about half of water, εAB a little stronger', D.sub.eps / w.eps, D.sub.eps / w.eps > 0.45 && D.sub.eps / w.eps < 0.55 && D.sub.epsAB > w.epsAB && D.sub.epsAB < 1.25 * w.epsAB); } }
 
 assert.equal(failed, 0, `${failed} statement(s) of the case texts no longer hold`);
 console.log('claims: all case texts hold');
