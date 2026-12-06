@@ -324,6 +324,7 @@ table.readout.side td:first-child { font-weight: var(--t-control-value-weight); 
 
 /* a value control: label, typed number, unit, ↺ back to the case; the slider under it */
 .vctl .vlab { display: flex; align-items: center; gap: var(--space-1); }
+.vctl .vinfo { width: 14px; height: 14px; font-size: 9px; line-height: 12px; margin-right: 2px; }
 .vctl .val {
   font: inherit; font-size: var(--t-control-size); font-weight: var(--t-control-value-weight); color: var(--t-control-value-color);
   width: 64px; margin-left: auto; text-align: right; font-variant-numeric: tabular-nums;

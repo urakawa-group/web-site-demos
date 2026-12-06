@@ -140,7 +140,7 @@ function update() { compute(); draw(); page.markChanged(); }
    --------------------------------------------------------------------------- */
 const caseS = () => CASES[state.idx].s;
 const BIND = {
-  kij: { label: '<i>k</i><sub>12</sub>', unit: '', ...lin(-0.1, 0.1, 0.005, 3), def: 0 },
+  kij: { label: '<i>k</i><sub>12</sub>', unit: '', ...lin(-0.1, 0.1, 0.005, 3), def: 0, info: '<div class="tip-title"><i>k</i><sub>12</sub>, binary interaction parameter</div><p>The one number a mixture adds: it corrects the attraction between a segment of each kind, <i>ε</i><sub>12</sub> = √(<i>ε</i><sub>1</sub><i>ε</i><sub>2</sub>)(1 − <i>k</i><sub>12</sub>).</p><p>Above 0 the two kinds attract each other less than the mean: they separate more readily and the bubble pressure rises. Below 0 they attract more.</p><p class="tip-hint">Fitted to mixture data; 0 here, a prediction from the pure substances alone.</p>' },
   T: { label: '<i>T</i>', unit: 'K', units: T_UNITS, unitStart: 1, ...lin(150, 800, 1, 0), def: 300 },
   p: { label: '<i>p</i>', unit: 'bar', units: P_UNITS, ...log(0.001, 1000, 3), lo: 0.001, hi: 1000, def: 1 },
   z: { label: 'feed, <i>z</i><sub>1</sub>', unit: '', ...lin(0, 1, 0.01, 2), def: 0.5 },

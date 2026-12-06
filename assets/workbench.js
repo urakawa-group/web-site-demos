@@ -540,10 +540,17 @@ export function valueControls({ bindOf, update, draw, after = () => {}, onUnit =
     root.querySelectorAll('.vctl').forEach(el => {
       const b = bindOf(el.dataset.k);
       const unitEl = b.units ? `<button type="button" class="vunit pick" title="click: show in another unit">${unit(el.dataset.k).u}</button>` : b.unit ? `<span class="vunit">${b.unit}</span>` : '';
-      el.innerHTML = `<span class="vlab">${b.label}
+      // b.info: html for a tooltip, behind a small "i" left of the name
+      const info = b.info ? '<button type="button" class="term-i vinfo" aria-label="about this value">i</button>' : '';
+      el.innerHTML = `<span class="vlab">${info}${b.label}
           <input class="val" type="text" inputmode="decimal" aria-label="${el.dataset.k} value">${unitEl}
           <button type="button" class="rst" title="back to the case's value · double-click the slider for the default">↺</button></span>
         <input type="range" min="${b.min}" max="${b.max}" step="${b.step}" title="double-click: default">`;
+      const ib = el.querySelector('.vinfo');
+      if (ib) {
+        const show = e => tooltip.show(bindOf(el.dataset.k).info, e.clientX, e.clientY);
+        ib.addEventListener('mouseenter', show); ib.addEventListener('mousemove', show); ib.addEventListener('mouseleave', () => tooltip.hide());
+      }
     });
     refresh();
   };

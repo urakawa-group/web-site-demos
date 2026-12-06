@@ -1176,5 +1176,114 @@
     }
    }
   ]
+ },
+ "interfaces": {
+  "_about": "Surface tension of the planar vapour-liquid interface, FeOs 0.11 HelmholtzEnergyFunctional.pcsaft (White Bear FMT; association_version YuWu for the associating rows), Interface.planar_from_tanh(vle, 2048 points, 120 \u00c5, 500 K).solve(); gamma in mN/m.",
+  "rows": [
+   {
+    "name": "argon",
+    "T": 90,
+    "m": 0.9285,
+    "sigma": 3.4784,
+    "eps": 122.23,
+    "Q": 0,
+    "mu": 0,
+    "gamma": 12.760915187192738
+   },
+   {
+    "name": "argon",
+    "T": 130,
+    "m": 0.9285,
+    "sigma": 3.4784,
+    "eps": 122.23,
+    "Q": 0,
+    "mu": 0,
+    "gamma": 3.37357188177363
+   },
+   {
+    "name": "co2",
+    "T": 250,
+    "m": 1.5131,
+    "sigma": 3.1869,
+    "eps": 163.33,
+    "Q": 4.4,
+    "mu": 0,
+    "gamma": 10.643406249118545
+   },
+   {
+    "name": "co2nq",
+    "T": 250,
+    "m": 2.0729,
+    "sigma": 2.7852,
+    "eps": 169.21,
+    "Q": 0,
+    "mu": 0,
+    "gamma": 8.80449024225582
+   },
+   {
+    "name": "acetone",
+    "T": 300,
+    "m": 2.7447,
+    "sigma": 3.2742,
+    "eps": 232.99,
+    "Q": 0,
+    "mu": 2.88,
+    "gamma": 25.97628505786145
+   },
+   {
+    "name": "n2",
+    "T": 77,
+    "m": 1.1504,
+    "sigma": 3.3848,
+    "eps": 91.4,
+    "Q": 1.43,
+    "mu": 0,
+    "gamma": 9.406788925405326
+   },
+   {
+    "name": "methanol",
+    "T": 298.15,
+    "m": 1.5255,
+    "sigma": 3.23,
+    "eps": 188.9,
+    "kappa": 0.035176,
+    "epsAB": 2899.5,
+    "scheme": "2B",
+    "gamma": 26.54562539359138
+   },
+   {
+    "name": "water",
+    "T": 298.15,
+    "m": 1.0656,
+    "sigma": 3.0007,
+    "eps": 366.51,
+    "kappa": 0.034868,
+    "epsAB": 2500.7,
+    "scheme": "2B",
+    "gamma": 92.20412313617798
+   },
+   {
+    "name": "water4c",
+    "T": 298.15,
+    "m": 1.5,
+    "sigma": 2.6273,
+    "eps": 180.3,
+    "kappa": 0.0942,
+    "epsAB": 1804.22,
+    "scheme": "4C",
+    "gamma": 70.0548902411937
+   },
+   {
+    "name": "methanol",
+    "T": 400,
+    "m": 1.5255,
+    "sigma": 3.23,
+    "eps": 188.9,
+    "kappa": 0.035176,
+    "epsAB": 2899.5,
+    "scheme": "2B",
+    "gamma": 13.796353464591062
+   }
+  ]
  }
 }

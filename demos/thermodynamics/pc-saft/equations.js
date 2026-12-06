@@ -45,3 +45,20 @@ export const READING = panel => callout({
   text: 'An isotherm is the pressure over density at one temperature. Below the critical temperature the model draws a loop; the fluid instead splits into vapour and liquid at the pressure where both have the same fugacity [@gs2001, Eqs. A.32 and A.33, p. 1258], the green tie line. Done at every temperature, the two densities trace the phase envelope, and where they meet is the critical point. Read off: the vapour pressure, the densities of the coexisting vapour and liquid, the critical point, and the boiling temperature at a pressure (the table on the right).',
   symbols: [['V, L', 'vapour, liquid'], ['c', 'critical point']],
 });
+
+/**
+ * What each parameter of a molecule is, what it describes and what it changes: the tooltips of the "i" beside a
+ * parameter on the left. Plain html for the tooltip.
+ */
+const info = (title, what, does, when = '') => `<div class="tip-title">${title}</div><p>${what}</p><p>${does}</p>${when ? `<p class="tip-hint">${when}</p>` : ''}`;
+export const PARAM_INFO = {
+  m: info('<i>m</i>, segments per molecule', 'How many spheres the molecule is made of, as a chain: its size and shape. Fitted, so it need not be a whole number; small round molecules sit near 1, long ones higher.', 'More segments fill space sooner and add attraction per molecule: in general a lower vapour pressure and a higher critical temperature.', 'Used from the chain term on; before it a molecule is one sphere.'),
+  sigma: info('<i>σ</i>, segment diameter', 'How big one segment is: the distance at which two segments start to repel.', 'The length scale of every term. A larger <i>σ</i> puts fewer molecules in a litre, so the liquid becomes less dense in mol per litre.', 'Used from the hard sphere on, through <i>d</i>(<i>T</i>).'),
+  eps: info('<i>ε</i>/<i>k</i>, well depth', 'How strongly two segments attract: the depth of the well of the pair potential, as a temperature.', 'A deeper well holds the liquid together: a higher critical temperature, a lower vapour pressure, a larger enthalpy of vaporisation.', 'Before dispersion it only sets the height of the step 3<i>ε</i>, and through it <i>d</i>(<i>T</i>).'),
+  kappa: info('<i>κ</i><sup>AB</sup>, bonding volume', 'How far apart and how well aligned a donor and an acceptor may be and still form a hydrogen bond, relative to the segment volume.', 'A larger volume gives more bonds at the same bond energy.', 'Used by the association term only.'),
+  epsAB: info('<i>ε</i><sup>AB</sup>/<i>k</i>, bond energy', 'How strong one hydrogen bond between a donor and an acceptor is, as a temperature.', 'Stronger bonds hold more molecules together: a much lower vapour pressure and a higher boiling point than the size alone would give.', 'Used by the association term only.'),
+  Q: info('|<i>Q</i>|, quadrupole moment', 'A charge distribution like − + −, with no net dipole, as in carbon dioxide or nitrogen. In D Å.', 'Adds an attraction that weakens with temperature: it raises the critical temperature more than it changes the hot gas.', 'Used by the quadrupole term only.'),
+  mu: info('<i>μ</i>, dipole moment', 'A separation of charge, + and −, along the molecule, as in acetone. In debye.', 'Like the quadrupole, an attraction that weakens with temperature.', 'Used by the dipole term only.'),
+};
+/** The same for a factor on a published value (Pure Substances): 1 is the published set. */
+export const factorInfo = key => PARAM_INFO[key].replace('</div>', ' × a factor</div>') + '<p class="tip-hint">The factor multiplies the published value; at 1 the page uses the set as published, and the dashed lines stay there.</p>';

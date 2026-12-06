@@ -17,6 +17,7 @@ import { run, lsC, lsS, relativeError, unimodalFit, chain, congruence, match } f
 import { bandTest } from '../demos/spectroscopy/mcr-als/bands.js';
 import { readFileSync } from 'node:fs';
 import { saturation, critical, pressure, densityTP, residual, lnPhi, secondVirial, responses, N_A } from '../demos/thermodynamics/pc-saft/pcsaft.js';
+import { interfaceAt } from '../demos/thermodynamics/pc-saft/dft.js';
 import { pressureMix, lnPhiMix, densityMix, bubblePoint, pxy, tieLine, leverRule } from '../demos/thermodynamics/pc-saft/mixture.js';
 
 const close = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} against ${b}`);
@@ -197,6 +198,15 @@ test('PC-SAFT mixtures: pressure, fugacity coefficients and bubble points match 
     const rho = densityMix(c, t.hp.x, t.T, t.hp.p, k), lp = lnPhiMix(c, t.hp.x, t.T, rho, k);
     close(rho / n(t.hp.rho), 1, 1e-5, `${name}: ρ at 200 bar`);
     lp.forEach((v, i) => close(v, t.hp.lnphi[i], 2e-5, `${name}: ln φ${i + 1} at 200 bar`));
+  }
+});
+
+test('PC-SAFT interfaces: the surface tension from the density functional matches FeOs', () => {
+  // argon, CO₂ with and without its quadrupole, N₂, acetone (dipole), methanol and water (2B and 4C, Yu and Wu association)
+  const { interfaces } = JSON.parse(readFileSync(new URL('./pcsaft-feos.json', import.meta.url), 'utf8'));
+  for (const r of interfaces.rows) {
+    const I = interfaceAt({ m: r.m, sigma: r.sigma, eps: r.eps, Q: r.Q ?? 0, mu: r.mu ?? 0, kappa: r.kappa ?? 0, epsAB: r.epsAB ?? 0, scheme: r.scheme }, r.T);
+    close(I.gamma / r.gamma, 1, 2e-4, `${r.name} at ${r.T} K: γ`);
   }
 });
 

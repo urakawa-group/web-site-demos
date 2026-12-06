@@ -15,7 +15,7 @@ import { SOURCES } from '../parameters.js';
 import { drawMolecule, drawPotential, drawNoPotential, drawDiameter, drawTerms, drawEnvelope, drawIsotherm, isoRange, TERM_COLOR, TOTAL, NOW, STATE } from '../draw.js';
 import { helmholtz } from '../pcsaft.js';
 import { CASES, solve } from './model.js';
-import { READING, VALUE_BOXES, T_ } from '../equations.js';
+import { READING, VALUE_BOXES, T_, PARAM_INFO } from '../equations.js';
 import { T_UNITS, P_UNITS, tipRow, valueRows, tStr as tText, pStr as pText } from '../values.js';
 
 initShell({ page: 'demo', views: true });
@@ -127,7 +127,7 @@ const termLegend = (terms, what) => [
 function drawPanels() {
   const st = state.s, sc = SC(), T = S.terms, tu = controls.unit('T');
   drawMolecule($('cMol'), S.sub, S.terms, sc, st.T);
-  $('subMol').innerHTML = `${modelName(T)}: ${!T.hs ? 'the sphere only marks a molecule; it has no size and feels no forces' : !T.chain ? 'one hard sphere per molecule, sized by <i>σ</i> and <i>d</i>(<i>T</i>); <i>m</i> enters with the chain' : 'one chain of <i>m</i> segments'}.`;
+  $('subMol').innerHTML = `${modelName(T)}: ${!T.hs ? 'the sphere only marks a molecule; it has no size and feels no forces' : !T.chain ? 'one hard sphere per molecule, sized by <i>σ</i> and <i>d</i>(<i>T</i>); <i>ε</i> enters only through <i>d</i>(<i>T</i>), <i>m</i> with the chain' : 'one chain of <i>m</i> segments'}.`;
   legend($('legMol'), [
     T.hs && ['segment', C['ink-500'], 'dot'], T.hs && ['<i>d</i>(<i>T</i>)', NOW, 'dashed'],
     S.terms.disp && ['dispersion', TERM_COLOR.disp, 'dashed'],
@@ -147,7 +147,7 @@ function drawPanels() {
     legend($('legPot'), [['at <i>T</i>', TOTAL, ''], ['at <i>T</i>/2 and 2<i>T</i>', C['ink-300'], 'dashed'], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
   } else {
     drawPotential($('cPot'), S.sub, st.T, S.terms, sc);
-    $('subPot').innerHTML = `Two segments at distance <i>r</i>, at ${tStr(st.T)}. Grey up to <i>d</i>(<i>T</i>), pale grey on to <i>σ</i>, blue where the well attracts. The model replaces the core at 0.88<i>σ</i> and the step of 3<i>ε</i> by a hard sphere of diameter <i>d</i>(<i>T</i>), the green line.`;
+    $('subPot').innerHTML = `Two segments at distance <i>r</i>, at ${tStr(st.T)}. Grey up to <i>d</i>(<i>T</i>), pale grey on to <i>σ</i>, blue where the well attracts. The model replaces the core at 0.88<i>σ</i> and the step of 3<i>ε</i> by a hard sphere of diameter <i>d</i>(<i>T</i>), the green line.${S.terms.disp ? '' : ' Without dispersion there is no well yet: <i>ε</i> only sets the height of the step, and through it <i>d</i>(<i>T</i>).'}`;
     legend($('legPot'), [[`<i>u</i>(<i>r</i>), Eq. ${eqNumber(EQUATIONS, 'The Segment and Its Diameter')}`, TOTAL, ''], S.terms.disp && ['well', TERM_COLOR.disp, ''], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
   }
 
@@ -194,13 +194,13 @@ function free() {
    --------------------------------------------------------------------------- */
 const caseS = () => CASES[state.idx].s;
 const BIND = {
-  m: { label: T_('chain', '<i>m</i>, segments'), unit: '', ...lin(0.8, 6, 0.01, 3), def: 1.5 },
-  sigma: { label: '<i>σ</i>', unit: 'Å', ...lin(2.5, 4.5, 0.01, 3), def: 3.5 },
-  eps: { label: T_('disp', '<i>ε</i>/<i>k</i>'), unit: 'K', ...lin(50, 500, 1, 1), def: 200 },
-  kappa: { label: T_('assoc', '<i>κ</i><sup>AB</sup>'), unit: '', ...lin(0, 0.1, 0.001, 4), def: 0.035 },
-  epsAB: { label: T_('assoc', '<i>ε</i><sup>AB</sup>/<i>k</i>'), unit: 'K', ...lin(0, 4000, 10, 0), def: 2500 },
-  Q: { label: T_('quad', '|<i>Q</i>|'), unit: 'DÅ', ...lin(0, 8, 0.01, 2), def: 0 },
-  mu: { label: T_('dip', '<i>μ</i>'), unit: 'D', ...lin(0, 4, 0.01, 2), def: 0 },
+  m: { label: T_('chain', '<i>m</i>, segments'), unit: '', ...lin(0.8, 6, 0.01, 3), info: PARAM_INFO.m, def: 1.5 },
+  sigma: { label: '<i>σ</i>', unit: 'Å', ...lin(2.5, 4.5, 0.01, 3), info: PARAM_INFO.sigma, def: 3.5 },
+  eps: { label: T_('disp', '<i>ε</i>/<i>k</i>'), unit: 'K', ...lin(50, 500, 1, 1), info: PARAM_INFO.eps, def: 200 },
+  kappa: { label: T_('assoc', '<i>κ</i><sup>AB</sup>'), unit: '', ...lin(0, 0.1, 0.001, 4), info: PARAM_INFO.kappa, def: 0.035 },
+  epsAB: { label: T_('assoc', '<i>ε</i><sup>AB</sup>/<i>k</i>'), unit: 'K', ...lin(0, 4000, 10, 0), info: PARAM_INFO.epsAB, def: 2500 },
+  Q: { label: T_('quad', '|<i>Q</i>|'), unit: 'DÅ', ...lin(0, 8, 0.01, 2), info: PARAM_INFO.Q, def: 0 },
+  mu: { label: T_('dip', '<i>μ</i>'), unit: 'D', ...lin(0, 4, 0.01, 2), info: PARAM_INFO.mu, def: 0 },
   T: { label: '<i>T</i>', unit: 'K', units: T_UNITS, unitStart: 1, ...lin(40, 1500, 1, 0), def: 300 },
   p: { label: '<i>p</i>', unit: 'bar', units: P_UNITS, ...log(0.001, 10000, 3), lo: 0.001, hi: 10000, def: 1 },
 };

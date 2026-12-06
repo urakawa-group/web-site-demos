@@ -15,7 +15,7 @@ import { TERMS, termsOf, molL, bar } from '../fluid.js';
 import { SOURCES, SUBSTANCES, setTitle } from '../parameters.js';
 import { drawMolecule, drawVapour, drawEnvelope, drawIsotherm, isoRange, TERM_COLOR, TOTAL, NOW, STATE } from '../draw.js';
 import { CASES, solve, changed } from './model.js';
-import { READING, VALUE_BOXES, T_ } from '../equations.js';
+import { READING, VALUE_BOXES, T_, factorInfo } from '../equations.js';
 import { T_UNITS, P_UNITS, valueRows, tipRow, tStr as tText, pStr as pText } from '../values.js';
 
 initShell({ page: 'demo', views: true });
@@ -113,9 +113,9 @@ function update() { compute(); draw(); page.markChanged(); }
    --------------------------------------------------------------------------- */
 const caseS = () => CASES[state.idx].s;
 const BIND = {
-  fm: { label: T_('chain', '<i>m</i>') + ' ×', unit: '', ...lin(0.8, 1.2, 0.01, 2), def: 1 },
-  fs: { label: '<i>σ</i> ×', unit: '', ...lin(0.8, 1.2, 0.01, 2), def: 1 },
-  fe: { label: T_('disp', '<i>ε</i>/<i>k</i>') + ' ×', unit: '', ...lin(0.8, 1.2, 0.01, 2), def: 1 },
+  fm: { label: T_('chain', '<i>m</i>') + ' ×', unit: '', ...lin(0.8, 1.2, 0.01, 2), info: factorInfo('m'), def: 1 },
+  fs: { label: '<i>σ</i> ×', unit: '', ...lin(0.8, 1.2, 0.01, 2), info: factorInfo('sigma'), def: 1 },
+  fe: { label: T_('disp', '<i>ε</i>/<i>k</i>') + ' ×', unit: '', ...lin(0.8, 1.2, 0.01, 2), info: factorInfo('eps'), def: 1 },
   T: { label: '<i>T</i>', unit: 'K', units: T_UNITS, unitStart: 1, ...lin(40, 1500, 1, 0), def: 300 },
   p: { label: '<i>p</i>', unit: 'bar', units: P_UNITS, ...log(0.001, 10000, 3), lo: 0.001, hi: 10000, def: 1 },
 };

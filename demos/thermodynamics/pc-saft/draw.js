@@ -83,7 +83,9 @@ export function drawMolecule(cv, sub, terms, sc, T) {
   // σ and d(T) share a line: σ, then d in green after it
   // m only with the chain term: before it the molecule is one sphere, sized by σ and d(T)
   const lines = [terms.chain && [`*m* = ${fmt(sub.m, 3)} segments`, TERM_COLOR.chain], [`*σ* = ${fmt(sub.sigma)} Å${T ? ',' : ''}`, C['ink-700'], T && [` *d*(*T*) = ${fmt(diameter(sub, T), 3)} Å`, NOW]]].filter(Boolean);
+  // ε is there before the dispersion: the step of 3ε in the potential softens the wall and so sets d(T)
   if (terms.disp) lines.push([`*ε*/*k* = ${fmt(sub.eps, 1)} K`, TERM_COLOR.disp]);
+  else if (terms.hs) lines.push([`*ε*/*k* = ${fmt(sub.eps, 1)} K, only in *d*(*T*)`, C['ink-700']]);
   if (terms.assoc && sub.kappa > 0) lines.push([`*κ*^AB^ = ${fmt(sub.kappa, 4)}, *ε*^AB^/*k* = ${fmt(sub.epsAB, 0)} K, ${sub.scheme ?? '2B'}`, TERM_COLOR.assoc]);
   if (terms.quad && sub.Q > 0) lines.push([`|*Q*| = ${fmt(sub.Q, 2)} DÅ`, TERM_COLOR.quad]);
   if (terms.dip && sub.mu > 0) lines.push([`*μ* = ${fmt(sub.mu, 2)} D`, TERM_COLOR.dip]);

@@ -23,6 +23,7 @@ import { CASES as PC_CASES, solve as pcSolve } from '../demos/thermodynamics/pc-
 import { CASES as PURE_CASES, solve as pureSolve } from '../demos/thermodynamics/pc-saft/pure/model.js';
 import { CASES as MIX_CASES, solve as mixSolve, ends as mixEnds } from '../demos/thermodynamics/pc-saft/mixtures/model.js';
 import { critical as pcCritical } from '../demos/thermodynamics/pc-saft/pcsaft.js';
+import { CASES as IF_CASES, solve as ifSolve } from '../demos/thermodynamics/pc-saft/interface/model.js';
 import { substance } from '../demos/thermodynamics/pc-saft/parameters.js';
 import { molL, bar, termsOf, compressibility, helmholtz, densityAt } from '../demos/thermodynamics/pc-saft/fluid.js';
 
@@ -466,6 +467,16 @@ const win = a => a.present.map(p => [p.indexOf(true), p.lastIndexOf(true)]);
     check('co2-n2', 'N₂ above its critical temperature; starts at CO₂, 20 bar; meet near 240 bar', `${tc}, ${E.pure}, ${b1(E.top.p)}`, tc[1] < T && E.pure[1] == null && Math.round(E.pure[0] / 1e5) === 20 && Math.abs(E.top.p / 1e5 - 240) < 3 && S.branches.flat().some(q => q.crit));
     check('co2-n2', 'at 50 bar liquid 96 % CO₂, vapour 51 %', `${S.tie.x}, ${S.tie.y}`, pct(S.tie.x) === 96 && pct(S.tie.y) === 51);
     check('co2-n2', 'CO₂ critical near 32 °C; above it no split', `${tc[0] - 273.15}`, C(tc[0]) === '32' && mx('co2-n2', { T: tc[0] + 1.5 }).branches.length === 0); } }
+
+{ const cache = new Map(), at = (id, change = {}) => ifSolve({ ...structuredClone(IF_CASES.find(c => c.id === id).s), ...change }, cache).at;
+  const C = T => (T - 273.15).toFixed(0), g1 = a => a.gamma.toFixed(1);
+  { const a = at('argon'); check('if-argon', '−183 °C; width about 7 Å, two diameters; 12.8 mN/m', `${C(a.T)}, ${a.width}, ${a.gamma}`, C(a.T) === '-183' && Math.round(a.width) === 7 && Math.abs(a.width / 3.4784 - 2) < 0.2 && g1(a) === '12.8'); }
+  { const g = set => at('co2', { set }).gamma.toFixed(1), q = g('gross2005'), qf = g('gross2005q'), n1 = g('gs2001'), n2 = g('esper');
+    check('if-co2', '−20 °C: 9.9 with Q, 8.9 fitted Q, 8.2 for both without', `${q}, ${qf}, ${n1}, ${n2}`, C(IF_CASES[1].s.T) === '-20' && q === '9.9' && qf === '8.9' && n1 === '8.2' && n2 === '8.2'); }
+  { const a = at('water'), b = at('water', { set: 'tsochantaris' });
+    check('if-water', '25 °C: 92 (2B) and 70 (4C) mN/m; X 4 % in the liquid, nearly all in the vapour', `${a.gamma}, ${b.gamma}, ${a.X.at(-1)}, ${a.X[0]}`, C(a.T) === '25' && Math.round(a.gamma) === 92 && Math.round(b.gamma) === 70 && Math.round(100 * a.X.at(-1)) === 4 && a.X[0] > 0.99); }
+  { const a = at('methanol'), w = at('water'), M = ifSolve(IF_CASES.find(c => c.id === 'methanol').s, cache).sub, W = ifSolve(IF_CASES.find(c => c.id === 'water').s, cache).sub;
+    check('if-methanol', '25 °C: 26.5 against 92; stronger bond; m 1.53; eps 189 against 367 K, about half', `${a.gamma}, ${w.gamma}, ${M.epsAB} > ${W.epsAB}, ${M.m}, ${M.eps}, ${W.eps}`, g1(a) === '26.5' && Math.round(w.gamma) === 92 && M.epsAB > W.epsAB && M.m.toFixed(2) === '1.53' && Math.round(M.eps) === 189 && Math.round(W.eps) === 367 && Math.abs(M.eps / W.eps - 0.5) < 0.05); } }
 
 assert.equal(failed, 0, `${failed} statement(s) of the case texts no longer hold`);
 console.log('claims: all case texts hold');

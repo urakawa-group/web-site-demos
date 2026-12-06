@@ -16,6 +16,7 @@ export const SOURCES = {
   gv2006: { key: 'Gross.EquationofstateContributionPolar.2006' },
   chapman: { key: 'Chapman.SAFTEquationofstateSolution.1989', lead: 'Gubbins' },
   roosta: { key: 'Roosta.TuningPCPSAFTEquation.2025' },
+  sauer2017: { key: 'Sauer.ClassicalDensityFunctional.2017', lead: 'Gross' },
 };
 
 /** The name of a source for a tooltip, where the citation markers are not rendered. */
