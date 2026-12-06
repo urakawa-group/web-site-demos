@@ -73,15 +73,15 @@ export function isotherm(sub, T, terms, etaMax = 0.55, n = 220) {
  * molecule and its share ρ ∂ã/∂ρ of the compressibility factor.
  */
 export function contributions(sub, T, terms, etaMax = 0.5, n = 120) {
-  const eta = [], a = {}, Z = {};
+  const eta = [], a = {}, Z = {}, off = [];   // off: where a polar term has left the range of its fit (pcsaft.js)
   for (const t of TERMS) { a[t] = []; Z[t] = []; }
     for (let i = 1; i <= n; i++) {
     const e = etaMax * i / n, r = densityAt(sub, T, e), h = 1e-4 * r;
     const lo = helmholtz(sub, T, r - h, terms), hi = helmholtz(sub, T, r + h, terms), at = helmholtz(sub, T, r, terms);
-    eta.push(e);
+    eta.push(e); off.push(at.polarOff);
     for (const t of TERMS) { a[t].push(terms[t] ? at[t] : 0); Z[t].push(terms[t] ? r * (hi[t] - lo[t]) / (2 * h) : 0); }
   }
-  return { eta, a, Z };
+  return { eta, a, Z, off };
 }
 
 /** The temperature at which the vapour pressure is p (Pa), between 0.35 Tc and Tc; null outside. */

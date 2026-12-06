@@ -149,7 +149,7 @@ function drawPanels() {
   const marks = S.sat ? [S.sat.etaV, S.sat.etaL] : [];
   drawTerms($('cTerms'), S.con, S.terms, st.view3, st.add3, S.newest, marks, sc);
   const what = st.view3 === 'Z' ? 'pressure: <i>Z</i> = <i>p</i>/(<i>ρkT</i>), the pressure over that of an ideal gas at the same density, 1 plus the share of each term' : 'the residual Helmholtz energy <i>ã</i>, one term at a time';
-  $('subTerms').innerHTML = `A representation of ${what}, at ${tStr(st.T)}. ${st.add3 === 'sum' ? 'Added up in the order of the model: each band is what one term adds, the last line the total.' : (st.view3 === 'Z' ? 'Each term by itself on top of the ideal gas, 1 plus its share; all of them together make the dashed line.' : 'Each term by itself; they add up to the dashed line.')} Over the packing fraction <i>η</i>, from no density to the closest packing of spheres.`;
+  $('subTerms').innerHTML = `A representation of ${what}, at ${tStr(st.T)}. ${st.add3 === 'sum' ? 'Added up in the order of the model: each band is what one term adds, the last line the total.' : (st.view3 === 'Z' ? 'Each term by itself on top of the ideal gas, 1 plus its share; all of them together make the dashed line.' : 'Each term by itself; they add up to the dashed line.')} Over the packing fraction <i>η</i>, from no density to the closest packing of spheres.${S.con.off.some(Boolean) ? ' Hatched: at this low temperature the fitted integral of the polar term turns negative and its Padé form passes through a pole; the model is not meant for this range.' : ''}`;
   legend($('legTerms'), termLegend(S.terms, st.view3));
 
   const before = S.newest === 'hs' ? 'ideal gas' : `without ${S.without.map(t => TERM_NAME[t]).join(' and ')}`;

@@ -107,7 +107,7 @@ export function helmholtz(sub, T, rho, terms = ALL) {
     assoc = 2 * n * (Math.log(X) - X / 2 + 0.5);
   }
   // the quadrupole, pure substance (Gross 2005: eqs 8 to 17, J3,ij = 0, n_Q = 1, the reduced moment of A14)
-  let quad = 0;
+  let quad = 0, polarOff = false;
   if (terms.quad && sub.Q > 0 && rho > 0) {
     const Q2 = sub.Q ** 2 * 1e-69 / (m * eps * 1.380658e-23 * sigma ** 5 * 1e-50), e = eps / T;
     const f1 = (m - 1) / m, f2 = f1 * (m - 2) / m;
@@ -119,6 +119,8 @@ export function helmholtz(sub, T, rho, terms = ALL) {
     const A2 = -Math.PI * 9 / 16 * rho * e * e * sigma ** 3 * Q2 * Q2 * J2;
     const A3 = 4 * Math.PI ** 2 / 3 * 27 / 64 * rho * rho * e ** 3 * sigma ** 6 * Q2 ** 3 * J3;
     quad = A2 / (1 - A3 / A2);
+    // both orders and their Padé sum must attract; far below its range J2 turns negative and the sum passes a pole
+    if (!(A2 < 0) || !(quad < 0)) polarOff = true;
   }
   // the dipole, pure substance (Gross and Vrabec 2006: eqs 7 to 16, one dipole per molecule, m capped at 2 as in
   // eqs 15 and 16, the reduced moment of the footnote to Table 2)
@@ -134,8 +136,9 @@ export function helmholtz(sub, T, rho, terms = ALL) {
     const A2 = -Math.PI * rho * e * e * sigma ** 3 * mu2 * mu2 * J2;
     const A3 = -4 * Math.PI ** 2 / 3 * rho * rho * e ** 3 * sigma ** 6 * mu2 ** 3 * J3;
     dip = A2 / (1 - A3 / A2);
+    if (!(A2 < 0) || !(dip < 0)) polarOff = true;
   }
-  return { hs, chain, disp, assoc, quad, dip, X, res: hs + chain + disp + assoc + quad + dip };
+  return { hs, chain, disp, assoc, quad, dip, X, polarOff, res: hs + chain + disp + assoc + quad + dip };
 }
 
 /** Z = 1 + ρ ∂ã/∂ρ (A.22). The slope is taken numerically: one formula to trust, not a second set to keep in step. */

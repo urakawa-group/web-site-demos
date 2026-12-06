@@ -268,6 +268,9 @@ export function drawTerms(cv, con, terms, what, mode, newest, mark, sc) {
   }
   const p = plot(cv, { x, y, xlabel: 'packing fraction *η* / –', ylabel: what === 'Z' ? '*Z* = *p*/(*ρkT*) / –' : '*ã* / –', xticks: ticks(0, 0.7, 7, v => v.toFixed(1)), yticks, scale: sc });
   const { ctx, X, Y, inner } = p;
+  // where a polar term has left the range of its fit: hatched over the curves (below), with a note
+  const offRuns = [];
+  con.off?.forEach((o, i) => { if (!o) return; const last = offRuns.at(-1); if (last && last[1] === con.eta[i - 1]) last[1] = con.eta[i]; else offRuns.push([con.eta[i], con.eta[i]]); });
   p.hline(base);
   if (mode === 'sum') {
     on.forEach((t, k) => {
@@ -289,6 +292,15 @@ export function drawTerms(cv, con, terms, what, mode, newest, mark, sc) {
   // the two ends of the axis: no density, and spheres packed as close as they go
   upright(p, 'ideal gas', 0, 14, C['ink-500']);
   upright(p, 'closest packing', 0.74, -6, C['ink-500']);
+  // over the curves, which mean nothing there
+  for (const [a, b] of offRuns) {
+    ctx.save(); ctx.beginPath(); ctx.rect(X(a), inner.t, X(b) - X(a), inner.b - inner.t); ctx.clip();
+    ctx.fillStyle = rgba(C.surface, 0.6); ctx.fillRect(X(a), inner.t, X(b) - X(a), inner.b - inner.t);
+    ctx.strokeStyle = rgba(C['ink-500'], 0.35); ctx.lineWidth = 1;
+    for (let k = X(a) - (inner.b - inner.t); k < X(b); k += 7) { ctx.beginPath(); ctx.moveTo(k, inner.b); ctx.lineTo(k + (inner.b - inner.t), inner.t); ctx.stroke(); }
+    ctx.restore();
+  }
+  if (offRuns.length) { const [a, b] = offRuns.reduce((u, v) => (v[1] - v[0] > u[1] - u[0] ? v : u)); p.text('polar term out of range at this T', (a + b) / 2, y[1] - 0.07 * (y[1] - y[0]), C['ink-700'], 'center'); }
   p.axes();
   return p;
 }

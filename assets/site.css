@@ -280,6 +280,8 @@ body.wb-locked { overflow: hidden; }
 table.readout.side { margin-top: 0; width: 100%; font-size: var(--t-table-size); }
 table.readout.side th, table.readout.side td { padding: 4px 3px; white-space: nowrap; }
 table.readout.side th { vertical-align: bottom; line-height: 1.15; }
+/* a heading over both columns may wrap, so a long one (the name of the model) never widens the table */
+table.readout.side th[colspan] { white-space: normal; text-align: left; }
 table.readout.side td:first-child { font-weight: var(--t-control-value-weight); max-width: 58px; overflow: hidden; text-overflow: ellipsis; }
 .th-sub { font-weight: var(--t-control-weight); color: var(--ink-300); font-size: var(--t-footer-size); }
 
