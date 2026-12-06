@@ -34,7 +34,7 @@ const esc = h => h.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 export function tipRow(label, value, what, title, eq) {
   const n = title && eq ? eq(title) : 0;
   const tip = `<div class="tip-title">${label}</div><p>${what}</p>${n ? `<p class="tip-hint">Eq. ${n}: ${title}</p>` : ''}`;
-  return `<tr data-tip="${esc(tip)}"><td>${label}</td><td>${value}</td></tr>`;
+  return `<tr data-tip="${esc(tip)}"><td><span class="row-i" aria-hidden="true">i</span>${label}</td><td>${value}</td></tr>`;
 }
 
 /**
