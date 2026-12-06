@@ -150,8 +150,8 @@ export function drawMolecule(cv, sub, terms, sc) {
 /**
  * Panel "Pair Potential": u(r)/k of two segments (Gross and Sadowski 2001, eq 1): a hard core to σ − s1 = 0.88σ, a
  * soft step of 3ε to σ, the well of depth ε beyond, which is where attraction begins. The hard-sphere term replaces
- * core and step by one sphere of diameter d(T) (eq 3): its wall at d and the plateau up to it are solid, the rest
- * of eq 1 (the core at 0.88σ, the plateau from d to σ, the drop at σ) dashed; below the step, d is the green line. The width λσ of the well is not a parameter of PC-SAFT, so
+ * core and step by one sphere of diameter d(T) (eq 3): eq 1 solid, the hard sphere's wall at d dashed down to the
+ * step, then along it to σ and down; below the step, d is the green line. The width λσ of the well is not a parameter of PC-SAFT, so
  * the well is drawn fading out. Dotted guides carry 0.88σ and σ down to the r axis, 3ε and −ε across to the u axis.
  */
 export function drawPotential(cv, sub, T, terms, sc) {
@@ -176,10 +176,10 @@ export function drawPotential(cv, sub, T, terms, sc) {
   if (terms.disp) guide(p, x[0], -e, s, -e);
   // eq 1 itself: the core at 0.88σ dashed above the step, because the model replaces it by the hard sphere of
   // diameter d(T): its wall, solid, is where the curve goes up to infinity
-  // solid, the hard sphere: its wall at d and the plateau up to it; dashed, the rest of eq 1 it replaces
-  p.line([wall, wall], [y[1], 3 * e], TOTAL, CHART.lineThin, CHART.dash);
-  p.line([d, s, s], [3 * e, 3 * e, bottom], TOTAL, CHART.lineThin, CHART.dash);
-  p.line([d, d, wall], [y[1], 3 * e, 3 * e], TOTAL, CHART.lineData);
+  // solid, eq 1 as it is; dashed, the hard sphere the model puts in its place: its wall at d down to the step, then
+  // along the step to σ and down (where it runs on the solid line)
+  p.line([wall, wall, s, s], [y[1], 3 * e, 3 * e, bottom], TOTAL, CHART.lineData);
+  p.line([d, d, s, s], [y[1], 3 * e, 3 * e, bottom], TOTAL, CHART.lineThin, CHART.dash);
   if (terms.disp) {
     p.line([s, 1.25 * s], [-e, -e], TERM_COLOR.disp, CHART.lineData);
     p.line([1.25 * s, 1.6 * s], [-e, -e], TERM_COLOR.disp, CHART.lineData, CHART.dash);

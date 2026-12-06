@@ -142,8 +142,8 @@ function drawPanels() {
     legend($('legPot'), [['at <i>T</i>', TOTAL, ''], ['at <i>T</i>/2 and 2<i>T</i>', C['ink-300'], 'dashed'], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
   } else {
     drawPotential($('cPot'), S.sub, st.T, S.terms, sc);
-    $('subPot').innerHTML = `Two segments at distance <i>r</i>, at ${tStr(st.T)}. Grey up to <i>d</i>(<i>T</i>), pale grey on to <i>σ</i>, blue where the well attracts. The model replaces the core at 0.88<i>σ</i> and the step of 3<i>ε</i> (dashed) by a hard sphere of diameter <i>d</i>(<i>T</i>): its wall is solid above the step and green below it.`;
-    legend($('legPot'), [['hard sphere, wall at <i>d</i>', TOTAL, ''], ['rest of Eq. 1', TOTAL, 'dashed'], S.terms.disp && ['well', TERM_COLOR.disp, ''], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
+    $('subPot').innerHTML = `Two segments at distance <i>r</i>, at ${tStr(st.T)}. Grey up to <i>d</i>(<i>T</i>), pale grey on to <i>σ</i>, blue where the well attracts. The model replaces the core at 0.88<i>σ</i> and the step of 3<i>ε</i> by a hard sphere of diameter <i>d</i>(<i>T</i>): its wall is dashed above the step and green below it.`;
+    legend($('legPot'), [['<i>u</i>(<i>r</i>), Eq. 1', TOTAL, ''], ['hard sphere, wall at <i>d</i>', TOTAL, 'dashed'], S.terms.disp && ['well', TERM_COLOR.disp, ''], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
   }
 
   const marks = S.sat ? [S.sat.etaV, S.sat.etaL] : [];
