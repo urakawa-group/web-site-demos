@@ -1178,7 +1178,7 @@
   ]
  },
  "interfaces": {
-  "_about": "Surface tension of the planar vapour-liquid interface, FeOs 0.11 HelmholtzEnergyFunctional.pcsaft (White Bear FMT; association_version YuWu for the associating rows), Interface.planar_from_tanh(vle, 2048 points, 120 \u00c5, 500 K).solve(); gamma in mN/m.",
+  "_about": "Surface tension of the planar vapour-liquid interface, FeOs 0.11 HelmholtzEnergyFunctional.pcsaft (White Bear FMT; association_version YuWu for the associating rows), Interface.planar_from_tanh(vle, 2048 points, 120 Å, 500 K).solve(); gamma in mN/m.",
   "rows": [
    {
     "name": "argon",
@@ -1283,6 +1283,137 @@
     "epsAB": 2899.5,
     "scheme": "2B",
     "gamma": 13.796353464591062
+   }
+  ]
+ },
+ "raju": {
+  "_about": "Bubble points read from the CSV files of Raju et al. 2026, SI zip (SI_CSV_DATA/SI_DATA), which they computed with FeOs. par as in fluids, with the full digits of FeOs esper2023.json and eller2022.json, the sets their Table S7 lists rounded; x and y the mole fraction of CO2, p in Pa.",
+  "rows": [
+   {
+    "a": "co2",
+    "b": "hydrogen",
+    "pa": [
+     2.53096,
+     2.57855,
+     153.31864,
+     0,
+     0,
+     0,
+     0
+    ],
+    "pb": [
+     1.0,
+     3.002,
+     51.343,
+     0,
+     0,
+     0,
+     0
+    ],
+    "T": 273.1,
+    "kij": 0.0538,
+    "file": "IP_CO2_H2_kij=0.0538_273K.csv",
+    "bubble": [
+     {
+      "x": 0.9900471653544826,
+      "p": 4779057.199449308,
+      "y": 0.808659170976854
+     },
+     {
+      "x": 0.9502358267724126,
+      "p": 9998196.348392807,
+      "y": 0.5186563325907465
+     },
+     {
+      "x": 0.8498026771676452,
+      "p": 23000958.427365944,
+      "y": 0.403323302567858
+     }
+    ]
+   },
+   {
+    "a": "co2",
+    "b": "hydrogen",
+    "pa": [
+     2.53096,
+     2.57855,
+     153.31864,
+     0,
+     0,
+     0,
+     0
+    ],
+    "pb": [
+     1.0,
+     3.002,
+     51.343,
+     0,
+     0,
+     0,
+     0
+    ],
+    "T": 250.0,
+    "kij": 0.0474,
+    "file": "IP_CO2_H2_kij=0.0474_250K.csv",
+    "bubble": [
+     {
+      "x": 0.9894646439510704,
+      "p": 3647091.410166636,
+      "y": 0.5640320901202546
+     },
+     {
+      "x": 0.9496644099884474,
+      "p": 10908722.750536233,
+      "y": 0.27292750916981395
+     },
+     {
+      "x": 0.8501638250818898,
+      "p": 30673182.486218575,
+      "y": 0.21667765066958675
+     }
+    ]
+   },
+   {
+    "a": "co2",
+    "b": "argon",
+    "pa": [
+     2.53096,
+     2.57855,
+     153.31864,
+     0,
+     0,
+     0,
+     0
+    ],
+    "pb": [
+     1.0,
+     3.37751,
+     117.80903,
+     0,
+     0,
+     0,
+     0
+    ],
+    "T": 273.26,
+    "kij": 0.024,
+    "file": "IP_CO2_Ar_kij=0.0240_273K.csv",
+    "bubble": [
+     {
+      "x": 0.9898904930065011,
+      "p": 3886429.475779176,
+      "y": 0.9256713502772742
+     },
+     {
+      "x": 0.9501745726748985,
+      "p": 5400116.879346497,
+      "y": 0.7414022173518547
+     },
+     {
+      "x": 0.8498016103823025,
+      "p": 8889383.47604683,
+      "y": 0.5805837580844536
+     }
+    ]
    }
   ]
  }

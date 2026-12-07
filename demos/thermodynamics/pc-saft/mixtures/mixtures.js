@@ -56,8 +56,8 @@ const EQUATIONS = [
 ];
 
 const GENERAL = `<h2>What This Page Shows</h2>
-  <p>Three binaries, each component with one of its published sets from Pure Substances. Panel 1 is the pair potential of each pair of segments, panel 2 the pressure over composition at one temperature, panel 3 the fugacity coefficients of the feed over pressure, panel 4 the vapour over the liquid it is in equilibrium with.</p>
-  <p>Nothing here is fitted to a mixture. The cross parameters come from combining rules [@gs2001, Eqs. 23 and 24, p. 1247; @gs2002, Eqs. 2 and 3, p. 5511], and <i>k</i><sub>12</sub> is 0 unless a case sets it.</p>
+  <p>Five binaries, each component with one of its published sets from Pure Substances. Panel 1 is the pair potential of each pair of segments, panel 2 the pressure over composition at one temperature, panel 3 the fugacity coefficients of the feed over pressure, panel 4 the vapour over the liquid it is in equilibrium with.</p>
+  <p>The cross parameters come from combining rules [@gs2001, Eqs. 23 and 24, p. 1247; @gs2002, Eqs. 2 and 3, p. 5511]. Only <i>k</i><sub>12</sub> is fitted to a mixture: for CO₂ with hydrogen and with argon the cases take it from Raju et al. [@raju, Table 1, p. 5218]; the others start at 0.</p>
   <h2>Using the Plots</h2>
   <p>Each case is one mixture; on the left pick the published set of each component, the source on hover. <i>T</i> sets the diagram, <i>p</i> the tie line (drag it in panel 2 or 3), <i>z</i> the feed. A branch of the diagram starts at every pure component that is below its critical temperature and steps along the composition up to the mixture critical point, where liquid and vapour become the same. Every value here is the model's, not a measurement.</p>`;
 
@@ -108,7 +108,7 @@ function drawTable() {
   if (a.Q > 0 || b.Q > 0) r += row('<i>Q</i> / DÅ', both(f(a.Q, 4), f(b.Q, 4)), `Quadrupole moment; the pair adds a cross term. ${pub}`, 'Polar Cross Terms');
   if (a.kappa > 0 || b.kappa > 0) r += row('<i>ε</i><sup>AB</sup>/<i>k</i> / K', both(f(a.epsAB, 1), f(b.epsAB, 1)), `Energy of a hydrogen bond. ${pub}`, null) + row('<i>κ</i><sup>AB</sup>', both(f(a.kappa, 6), f(b.kappa, 6)), `Effective volume of a hydrogen bond. ${pub}`, null);
   r += `<tr><th colspan="2">mix</th></tr>`;
-  r += row('<i>k</i><sub>12</sub>', f(st.kij, 3), 'Binary interaction parameter: makes the cross attraction weaker (above 0) or stronger (below 0) than the geometric mean.', CR);
+  r += row('<i>k</i><sub>12</sub>', f(st.kij, 4), 'Binary interaction parameter: makes the cross attraction weaker (above 0) or stronger (below 0) than the geometric mean.', CR);
   r += row('<i>σ</i><sub>12</sub> / Å', f(S.cross.sigma, 4), 'Diameter of a mixed pair, one segment of each kind: the mean of the two.', CR);
   r += row('<i>ε</i><sub>12</sub>/<i>k</i> / K', f(S.cross.eps, 2), 'Well depth of a mixed pair: the geometric mean, times 1 − <i>k</i><sub>12</sub>.', CR);
   if (S.cross.epsAB != null) r += row('<i>ε</i><sup>A<sub>1</sub>B<sub>2</sub></sup>/<i>k</i> / K', f(S.cross.epsAB, 1), 'Energy of the cross hydrogen bond: the mean of the two pure bonds.', XA) + row('<i>κ</i><sup>A<sub>1</sub>B<sub>2</sub></sup>', f(S.cross.kappa, 6), 'Volume of the cross hydrogen bond: the geometric mean, corrected for the two diameters.', XA);
@@ -140,7 +140,7 @@ function update() { compute(); draw(); page.markChanged(); }
    --------------------------------------------------------------------------- */
 const caseS = () => CASES[state.idx].s;
 const BIND = {
-  kij: { label: '<i>k</i><sub>12</sub>', unit: '', ...lin(-0.1, 0.1, 0.005, 3), def: 0, info: '<div class="tip-title"><i>k</i><sub>12</sub>, binary interaction parameter</div><p>The one number a mixture adds: it corrects the attraction between a segment of each kind, <i>ε</i><sub>12</sub> = √(<i>ε</i><sub>1</sub><i>ε</i><sub>2</sub>)(1 − <i>k</i><sub>12</sub>).</p><p>Above 0 the two kinds attract each other less than the mean: they separate more readily and the bubble pressure rises. Below 0 they attract more.</p><p class="tip-hint">Fitted to mixture data; 0 here, a prediction from the pure substances alone.</p>' },
+  kij: { label: '<i>k</i><sub>12</sub>', unit: '', ...lin(-0.1, 0.1, 0.0001, 4), def: 0, info: '<div class="tip-title"><i>k</i><sub>12</sub>, binary interaction parameter</div><p>The one number a mixture adds: it corrects the attraction between a segment of each kind, <i>ε</i><sub>12</sub> = √(<i>ε</i><sub>1</sub><i>ε</i><sub>2</sub>)(1 − <i>k</i><sub>12</sub>).</p><p>Above 0 the two kinds attract each other less than the mean: they separate more readily and the bubble pressure rises. Below 0 they attract more.</p><p class="tip-hint">Fitted to mixture data. The cases with hydrogen and argon take the fitted value from Raju et al.; the others start at 0, a prediction from the pure substances alone.</p>' },
   T: { label: '<i>T</i>', unit: 'K', units: T_UNITS, unitStart: 1, ...lin(150, 800, 1, 0), def: 300 },
   p: { label: '<i>p</i>', unit: 'bar', units: P_UNITS, ...log(0.001, 1000, 3), lo: 0.001, hi: 1000, def: 1 },
   z: { label: 'feed, <i>z</i><sub>1</sub>', unit: '', ...lin(0, 1, 0.01, 2), def: 0.5 },
@@ -155,7 +155,7 @@ const controls = valueControls({
 });
 const sums = foldingGroups(() => ({
   sets: S.C.map(c => c.par.label).join(' · '),
-  pair: `<i>k</i><sub>12</sub> = ${state.s.kij.toFixed(3)}`,
+  pair: `<i>k</i><sub>12</sub> = ${state.s.kij.toFixed(4)}`,
   state: `${tStr(state.s.T)}, ${pStr(state.s.p)}, feed <i>z</i><sub>1</sub> = ${state.s.z.toFixed(2)}`,
 }));
 /* the published sets of the two components of the pair, one row each: the source on hover */

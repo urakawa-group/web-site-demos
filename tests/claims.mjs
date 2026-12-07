@@ -23,6 +23,7 @@ import { CASES as PC_CASES, solve as pcSolve } from '../demos/thermodynamics/pc-
 import { CASES as PURE_CASES, solve as pureSolve } from '../demos/thermodynamics/pc-saft/pure/model.js';
 import { CASES as MIX_CASES, solve as mixSolve, ends as mixEnds } from '../demos/thermodynamics/pc-saft/mixtures/model.js';
 import { critical as pcCritical } from '../demos/thermodynamics/pc-saft/pcsaft.js';
+import { bubblePoint } from '../demos/thermodynamics/pc-saft/mixture.js';
 import { CASES as IF_CASES, solve as ifSolve } from '../demos/thermodynamics/pc-saft/interface/model.js';
 import { substance } from '../demos/thermodynamics/pc-saft/parameters.js';
 import { molL, bar, termsOf, compressibility, helmholtz, densityAt } from '../demos/thermodynamics/pc-saft/fluid.js';
@@ -466,7 +467,23 @@ const win = a => a.present.map(p => [p.indexOf(true), p.lastIndexOf(true)]);
   { const S = mx('co2-n2'), E = mixEnds(S.branches), tc = S.comps.map(c => pcCritical(c).T), T = MIX_CASES[2].s.T;
     check('co2-n2', 'N₂ above its critical temperature; starts at CO₂, 20 bar; meet near 240 bar', `${tc}, ${E.pure}, ${b1(E.top.p)}`, tc[1] < T && E.pure[1] == null && Math.round(E.pure[0] / 1e5) === 20 && Math.abs(E.top.p / 1e5 - 240) < 3 && S.branches.flat().some(q => q.crit));
     check('co2-n2', 'at 50 bar liquid 96 % CO₂, vapour 51 %', `${S.tie.x}, ${S.tie.y}`, pct(S.tie.x) === 96 && pct(S.tie.y) === 51);
-    check('co2-n2', 'CO₂ critical near 32 °C; above it no split', `${tc[0] - 273.15}`, C(tc[0]) === '32' && mx('co2-n2', { T: tc[0] + 1.5 }).branches.length === 0); } }
+    check('co2-n2', 'CO₂ critical near 32 °C; above it no split', `${tc[0] - 273.15}`, C(tc[0]) === '32' && mx('co2-n2', { T: tc[0] + 1.5 }).branches.length === 0); }
+  // Raju et al. 2026: Tc of H₂ 33.145 K (SI Table S8, p. S6), a bubble point 101.33 bar at x_CO₂ 0.9546 and 273.10 K (SI Table S20, p. S33)
+  const top = S => { const q = S.branches.flat().find(q => q.crit); return q ? q.p / 1e5 : NaN; }, vol = s => s.m * s.sigma ** 3;
+  { const S = mx('co2-h2'), E = mixEnds(S.branches), [c, h] = S.comps, tc = pcCritical(h).T, st = MIX_CASES.find(c => c.id === 'co2-h2').s;
+    check('co2-h2', 'H₂ ε/k 51 K against 153 K for CO₂', `${h.eps}, ${c.eps}`, Math.round(h.eps) === 51 && Math.round(c.eps) === 153);
+    check('co2-h2', 'model Tc 65 K, twice the measured 33 K', tc, Math.round(tc) === 65 && Math.abs(tc / 33.145 - 2) < 0.05);
+    check('co2-h2', '0 °C; starts at CO₂, 35 bar; meet near 500 bar', `${E.pure}, ${top(S)}`, C(st.T) === '0' && E.pure[1] == null && Math.round(E.pure[0] / 1e5) === 35 && Math.abs(top(S) - 500) < 5);
+    check('co2-h2', 'at 100 bar liquid 5 % H₂, vapour 48 %', `${S.tie.x}, ${S.tie.y}`, st.p === 100 && pct(1 - S.tie.x) === 5 && pct(1 - S.tie.y) === 48);
+    const k = [[0, st.kij], [st.kij, 0]], g = bubblePoint(S.comps, [0.9546, 0.0454], st.T, k, { p: 100e5, y: [0.5, 0.5] });
+    check('co2-h2', 'k12 0.0538; 4.5 % H₂ boils at 94 bar, measured 101 bar', `${st.kij}, ${g.p / 1e5}`, st.kij === 0.0538 && Math.round(g.p / 1e5) === 94 && Math.round(101.33) === 101);
+    check('co2-h2', 'k12 0: meet at 375 bar', top(mx('co2-h2', { kij: 0 })), Math.round(top(mx('co2-h2', { kij: 0 }))) === 375); }
+  { const S = mx('co2-ar'), E = mixEnds(S.branches), [c, a] = S.comps, tc = pcCritical(a).T, st = MIX_CASES.find(c => c.id === 'co2-ar').s, h = mx('co2-h2').comps[1];
+    check('co2-ar', 'argon Tc 150 K in the model, below 0 °C', tc, Math.round(tc) === 150 && tc < st.T);
+    check('co2-ar', '0 °C; starts at CO₂, 35 bar; meet near 131 bar, lower than with H₂', `${E.pure}, ${top(S)}`, C(st.T) === '0' && Math.round(E.pure[0] / 1e5) === 35 && Math.round(top(S)) === 131 && top(S) < top(mx('co2-h2')));
+    check('co2-ar', 'argon closer to CO₂ than H₂ in size (m σ³) and ε', `${vol(a)}, ${vol(h)}, ${vol(c)}`, Math.abs(vol(a) - vol(c)) < Math.abs(vol(h) - vol(c)) && Math.abs(a.eps - c.eps) < Math.abs(h.eps - c.eps));
+    check('co2-ar', 'at 60 bar liquid 7 % argon, vapour 31 %', `${S.tie.x}, ${S.tie.y}`, st.p === 60 && pct(1 - S.tie.x) === 7 && pct(1 - S.tie.y) === 31);
+    check('co2-ar', 'k12 0.0240; with 0 meet at 125 bar', `${st.kij}, ${top(mx('co2-ar', { kij: 0 }))}`, st.kij === 0.024 && Math.round(top(mx('co2-ar', { kij: 0 }))) === 125); } }
 
 { const cache = new Map(), at = (id, change = {}) => ifSolve({ ...structuredClone(IF_CASES.find(c => c.id === id).s), ...change }, cache).at;
   const C = T => (T - 273.15).toFixed(0), g1 = a => a.gamma.toFixed(1);

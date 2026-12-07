@@ -201,6 +201,21 @@ test('PC-SAFT mixtures: pressure, fugacity coefficients and bubble points match 
   }
 });
 
+test('PC-SAFT mixtures: CO₂ with H₂ and Ar match the published bubble points of Raju et al.', () => {
+  // their SI data files, computed with FeOs at their fitted k_ij: CO₂ + H₂ at 250 and 273.1 K, CO₂ + Ar at 273.26 K
+  const { raju } = JSON.parse(readFileSync(new URL('./pcsaft-feos.json', import.meta.url), 'utf8'));
+  const sub = p => ({ m: p[0], sigma: p[1], eps: p[2], kappa: p[3], epsAB: p[4], Q: p[5], mu: p[6] });
+  for (const r of raju.rows) {
+    const c = [sub(r.pa), sub(r.pb)], k = [[0, r.kij], [r.kij, 0]], name = `${r.a} + ${r.b} at ${r.T} K, k_ij ${r.kij}`;
+    for (const b of r.bubble) {
+      const g = bubblePoint(c, [b.x, 1 - b.x], r.T, k, { p: b.p * 1.2, y: [b.y, 1 - b.y] });
+      assert.ok(g, `${name}: bubble point at x ${b.x}`);
+      close(g.p / b.p, 1, 1e-4, `${name}: bubble p at x ${b.x}`);
+      close(g.y[0], b.y, 1e-4, `${name}: y at x ${b.x}`);
+    }
+  }
+});
+
 test('PC-SAFT interfaces: the surface tension from the density functional matches FeOs', () => {
   // argon, CO₂ with and without its quadrupole, N₂, acetone (dipole), methanol and water (2B and 4C, Yu and Wu association)
   const { interfaces } = JSON.parse(readFileSync(new URL('./pcsaft-feos.json', import.meta.url), 'utf8'));

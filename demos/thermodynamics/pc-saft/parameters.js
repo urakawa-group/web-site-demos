@@ -17,20 +17,31 @@ export const SOURCES = {
   chapman: { key: 'Chapman.SAFTEquationofstateSolution.1989', lead: 'Gubbins' },
   roosta: { key: 'Roosta.TuningPCPSAFTEquation.2025' },
   sauer2017: { key: 'Sauer.ClassicalDensityFunctional.2017', lead: 'Gross' },
+  raju: { key: 'Raju.VaporLiquidInterfacial.2026', lead: 'Vlugt' },
 };
 
 /** The name of a source for a tooltip, where the citation markers are not rendered. */
-export const SOURCE_NAME = { gs2001: 'Gross and Sadowski 2001', gs2002: 'Gross and Sadowski 2002', gross2005: 'Gross 2005', gv2006: 'Gross and Vrabec 2006', roosta: 'Roosta and Rezaei 2025' };
+export const SOURCE_NAME = { gs2001: 'Gross and Sadowski 2001', gs2002: 'Gross and Sadowski 2002', gross2005: 'Gross 2005', gv2006: 'Gross and Vrabec 2006', roosta: 'Roosta and Rezaei 2025', raju: 'Raju et al. 2026' };
 /** A set's tooltip: what sets it apart and where it is from. */
 export const setTitle = x => `${x.note}; ${x.from.replace(/\[@(\w+), (.*)\]/, (_, k, loc) => `${SOURCE_NAME[k]}, ${loc}`)}`;
 
 // Roosta and Rezaei list sets from three other papers in their Table 2: Esper et al. 2023 (their ref. 90),
 // Tsochantaris et al. 2020 (ref. 92) and Marshall 2020 (ref. 93). The numbers are read from that table.
 const ROOSTA = '[@roosta, Table 2, p. 4]';
+// Raju et al. list the sets of their CO₂ mixtures in Table S7 of their supporting information: Esper et al.
+// 2023 (their ref. 8) and, for hydrogen, Eller et al. 2022 (ref. 9). The numbers are read from that table.
+const RAJU = '[@raju, SI Table S7, p. S5]';
 
 export const SUBSTANCES = [
   { id: 'argon', name: 'argon', formula: 'Ar', M: 39.948, sets: [
-    { id: 'gs2001', label: 'Gross 2001', m: 0.9285, sigma: 3.4784, eps: 122.23, from: '[@gs2001, Table 2, p. 1248]', note: 'PC-SAFT; Esper et al. 2023 give the same numbers' },
+    { id: 'gs2001', label: 'Gross 2001', m: 0.9285, sigma: 3.4784, eps: 122.23, from: '[@gs2001, Table 2, p. 1248]', note: 'PC-SAFT' },
+    { id: 'esper', label: 'Esper 2023', m: 1.000, sigma: 3.378, eps: 117.8, from: RAJU, note: 'Esper et al. 2023, fitted to large databases' },
+  ] },
+  { id: 'methane', name: 'methane', formula: 'CH₄', M: 16.043, sets: [
+    { id: 'esper', label: 'Esper 2023', m: 1.000, sigma: 3.701, eps: 150.1, from: RAJU, note: 'Esper et al. 2023, fitted to large databases' },
+  ] },
+  { id: 'hydrogen', name: 'hydrogen', formula: 'H₂', M: 2.016, sets: [
+    { id: 'eller', label: 'Eller 2022', m: 1.000, sigma: 3.002, eps: 51.34, from: RAJU, note: 'Eller et al. 2022, made for hydrogen stored underground' },
   ] },
   { id: 'nitrogen', name: 'nitrogen', formula: 'N₂', M: 28.01, sets: [
     { id: 'gross2005', label: 'Gross 2005, Q measured', m: 1.1504, sigma: 3.3848, eps: 91.40, Q: 1.43, from: '[@gross2005, Table A1, p. 2567]', note: 'PCP-SAFT with the quadrupole moment from the literature' },

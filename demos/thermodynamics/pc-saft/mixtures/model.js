@@ -19,6 +19,8 @@ export const PAIRS = [
   { id: 'co2-meoh', a: 'co2', b: 'methanol', label: 'CO₂ + methanol' },
   { id: 'meoh-water', a: 'methanol', b: 'water', label: 'methanol + water' },
   { id: 'co2-n2', a: 'co2', b: 'nitrogen', label: 'CO₂ + N₂' },
+  { id: 'co2-h2', a: 'co2', b: 'hydrogen', label: 'CO₂ + H₂' },
+  { id: 'co2-ar', a: 'co2', b: 'argon', label: 'CO₂ + Ar' },
 ];
 export const pairOf = id => PAIRS.find(q => q.id === id);
 /** The substances of a pair, as in parameters.js, each with all its sets. */
@@ -43,6 +45,14 @@ export const CASES = [
   {
     id: 'co2-n2', title: 'Carbon Dioxide and Nitrogen', s: cs({ pair: 'co2-n2', T: 253.15, p: 50, z: 0.8 }),
     text: `<p>Nitrogen is above its critical temperature. The diagram starts at pure CO₂, at 20 bar, and the curves meet near 240 bar. Both molecules have a quadrupole; their cross term needs no parameter of its own. At 50 bar the liquid is 96 % CO₂, the vapour only 51 %.</p><p>Raise <i>T</i> above 32 °C, the critical temperature of CO₂: no pressure splits the mixture any more, and panel 3 shows the fugacity coefficients of the one phase.</p>`,
+  },
+  {
+    id: 'co2-h2', title: 'Carbon Dioxide and Hydrogen', s: cs({ pair: 'co2-h2', set1: 'esper', set2: 'eller', kij: 0.0538, T: 273.15, p: 100, z: 0.9 }),
+    text: `<p>Hydrogen attracts weakly, <i>ε</i>/<i>k</i> = 51 K against 153 K for CO₂. Its set puts the critical point at 65 K, twice the measured 33 K [@raju, SI Table S8, p. S6]. At 0 °C the diagram starts at pure CO₂, 35 bar, and the curves meet near 500 bar. At 100 bar the liquid holds 5 % H₂, the vapour 48 %.</p><p>Both sets and <i>k</i><sub>12</sub> = 0.0538 are from Raju et al., fitted to measured data [@raju, Table 1, p. 5218]. Even so, a liquid with 4.5 % H₂ boils at 94 bar here and at 101 bar in the measurement [@raju, SI Table S20, p. S33]. Set <i>k</i><sub>12</sub> to 0: the curves meet at 375 bar.</p>`,
+  },
+  {
+    id: 'co2-ar', title: 'Carbon Dioxide and Argon', s: cs({ pair: 'co2-ar', set1: 'esper', set2: 'esper', kij: 0.0240, T: 273.15, p: 60, z: 0.9 }),
+    text: `<p>Argon is well above its critical point, 150 K in the model. At 0 °C the diagram starts at pure CO₂, 35 bar, and the curves meet near 131 bar, far lower than with hydrogen: argon is closer to CO₂ in size and attraction. At 60 bar the liquid holds 7 % argon, the vapour 31 %.</p><p>Both sets and <i>k</i><sub>12</sub> = 0.0240, fitted at 273.26 K, are from Raju et al. [@raju, Table 1, p. 5218]. With 0 the curves meet at 125 bar.</p>`,
   },
 ];
 
