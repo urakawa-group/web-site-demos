@@ -33,7 +33,7 @@ const EQUATIONS = [
   callout({
     title: 'The Segment and Its Diameter', panel: 2,
     math: `<i>u</i>(<i>r</i>) = ∞, 3<i>ε</i>, −<i>ε</i>, 0 &emsp; for <i>r</i> &lt; <i>σ</i> − <i>s</i><sub>1</sub>, &lt; <i>σ</i>, &lt; <i>λσ</i>, beyond; &emsp; ${T_('hs', '<i>d</i>(<i>T</i>) = <i>σ</i> [1 − 0.12 exp(−3<i>ε</i>/<i>kT</i>)]')}`,
-    text: 'Two segments attract in a well of depth <i>ε</i>, and within <i>s</i><sub>1</sub> = 0.12<i>σ</i> of contact they repel by a step of 3<i>ε</i> [@gs2001, Eq. 1, p. 1245]. The step is part of the model, not a rough drawing: it stands for soft repulsion, since molecules meet at <i>σ</i> only when they collide infinitely slowly [@gs2001, p. 1245]. The hard-sphere term replaces it by a sphere of diameter <i>d</i>, smaller the hotter the fluid [@gs2001, Eq. 3, p. 1245]. The width <i>λ</i> of the well is not a parameter.',
+    text: 'Two segments attract in a well of depth <i>ε</i>, and within <i>s</i><sub>1</sub> = 0.12<i>σ</i> of contact they repel by a step of 3<i>ε</i> [@gs2001, Eq. 1, p. 1245]. The step is part of the model, not a rough drawing: it stands for soft repulsion, since molecules meet at <i>σ</i> only when they collide infinitely slowly [@gs2001, p. 1245]. The hard-sphere term replaces it by a sphere of diameter <i>d</i>, smaller the hotter the fluid [@gs2001, Eq. 3, p. 1245]. The well ends at <i>λσ</i>, but <i>λ</i> is given no value and is not a parameter [@gs2001, Eq. 1, p. 1245]. To fit the dispersion integrals, the authors assumed a Lennard-Jones potential instead [@gs2001, p. 1247].',
     symbols: [['<i>σ</i>', 'segment diameter'], ['<i>s</i><sub>1</sub>', 'width of the step, 0.12<i>σ</i>: it starts at 0.88<i>σ</i>'], ['<i>ε</i>', 'depth of the well, given as <i>ε</i>/<i>k</i> in K'], ['<i>d</i>', 'the temperature-dependent hard-sphere diameter']],
   }),
   callout({
@@ -147,8 +147,8 @@ function drawPanels() {
     legend($('legPot'), [['at <i>T</i>', TOTAL, ''], ['at <i>T</i>/2 and 2<i>T</i>', C['ink-300'], 'dashed'], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
   } else {
     drawPotential($('cPot'), S.sub, st.T, S.terms, sc);
-    $('subPot').innerHTML = `Two segments at distance <i>r</i>, at ${tStr(st.T)}. Grey up to <i>d</i>(<i>T</i>), pale grey on to <i>σ</i>, blue where the well attracts. The model replaces the core at 0.88<i>σ</i> and the step of 3<i>ε</i> by a hard sphere of diameter <i>d</i>(<i>T</i>), the green line.${S.terms.disp ? '' : ' Without dispersion there is no well yet: <i>ε</i> only sets the height of the step, and through it <i>d</i>(<i>T</i>).'}`;
-    legend($('legPot'), [[`<i>u</i>(<i>r</i>), Eq. ${eqNumber(EQUATIONS, 'The Segment and Its Diameter')}`, TOTAL, ''], S.terms.disp && ['well', TERM_COLOR.disp, ''], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
+    $('subPot').innerHTML = `Two segments at distance <i>r</i>, at ${tStr(st.T)}. Grey up to <i>d</i>(<i>T</i>), pale grey on to <i>σ</i>, blue where the well attracts. PC-SAFT sets no width <i>λσ</i>; the well is drawn to 1.5<i>σ</i>.${S.terms.disp ? ' In violet, for reference: a Lennard-Jones potential with the same <i>σ</i> and <i>ε</i>.' : ''} The model replaces the core at 0.88<i>σ</i> and the step of 3<i>ε</i> by a hard sphere of diameter <i>d</i>(<i>T</i>), the green line.${S.terms.disp ? '' : ' Without dispersion there is no well yet: <i>ε</i> only sets the height of the step, and through it <i>d</i>(<i>T</i>).'}`;
+    legend($('legPot'), [[`<i>u</i>(<i>r</i>), Eq. ${eqNumber(EQUATIONS, 'The Segment and Its Diameter')}`, TOTAL, ''], S.terms.disp && ['Lennard-Jones, same <i>σ</i>, <i>ε</i>', C['data-reference'], ''], S.terms.disp && ['<i>λσ</i>', TERM_COLOR.disp, 'dashed'], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
   }
 
   const marks = S.sat ? [S.sat.etaV, S.sat.etaL] : [];

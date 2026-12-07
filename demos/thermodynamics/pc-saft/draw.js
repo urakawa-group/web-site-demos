@@ -19,6 +19,7 @@ export const STATE = C['ink-900'];        // the state at the chosen temperature
 const SEG_FILL = rgba(C['ink-300'], 0.45), BACK_SEG = rgba(C['ink-300'], 0.28), SEG_EDGE = C['ink-700'];
 export const TWO_PHASE = rgba(C['ink-300'], 0.13);
 const GUIDE = [2, 3];
+const WELL_END = 1.5;   // λ: eq 1 gives it no value, so the well is drawn to 1.5σ and labelled as not set
 const fmt = (v, d = 2) => (+v).toFixed(d);
 
 const share = (v, top) => Math.max(0, Math.min(1, v / top));   // how strong a parameter is, 0 to 1, for shades and sizes
@@ -98,7 +99,7 @@ export function drawMolecule(cv, sub, terms, sc, T) {
   // without the chain term the molecule is one hard sphere (the model then has m = 1)
   const whole = Math.floor(sub.m + 1e-9), part = terms.chain ? sub.m - whole : 0, n = terms.chain ? whole + (part > 0.02 ? 1 : 0) || 1 : 1;
   const pxA = Math.min(W / 13, H / 11, 0.8 * W / ((n + 0.9) * sub.sigma)), r = sub.sigma * pxA / 2;
-  const step = 2 * r, len = (n - 1) * step, halo = 1.42 * r;
+  const step = 2 * r, len = (n - 1) * step, halo = WELL_END * r;   // the halo ends at λσ, as the well in panel 2
   // centred under the text where it fits there, otherwise to the right of it
   const below = (textEnd + H) / 2 - halo > textEnd + 4;
   const cx = below ? W / 2 : Math.max(W * 0.5, W - len / 2 - halo - 10), cy = below ? (textEnd + H) / 2 : H * 0.6;
@@ -165,48 +166,54 @@ export function drawMolecule(cv, sub, terms, sc, T) {
 
 /**
  * Panel "Pair Potential": u(r)/k of two segments (Gross and Sadowski 2001, eq 1): a hard core to σ − s1 = 0.88σ, a
- * soft step of 3ε to σ, the well of depth ε beyond, which is where attraction begins. The hard-sphere term replaces
- * core and step by one sphere of diameter d(T) (eq 3), the green line. The width λσ of the well is not a parameter of PC-SAFT, so
- * the well is drawn fading out. Dotted guides carry 0.88σ and σ down to the r axis, 3ε and −ε across to the u axis.
+ * soft step of 3ε to σ, the well of depth ε beyond, which is where attraction begins, and back to 0 at λσ. The hard-sphere
+ * term replaces core and step by one sphere of diameter d(T) (eq 3), the green line. λ is named in eq 1 but given no value;
+ * the well is drawn to 1.5σ and its guide labelled "not set". A Lennard-Jones potential with the same σ and ε, the shape
+ * assumed when the dispersion integrals were fitted (p. 1247), is drawn thinner for reference. Dotted guides carry 0.88σ,
+ * σ and λσ down to the r axis, 3ε and −ε across to the u axis.
  */
 export function drawPotential(cv, sub, T, terms, sc) {
   const s = sub.sigma, e = sub.eps, d = diameter(sub, T);
   const x = [0.5 * s, 2 * s], y = [-2.1 * e, 4 * e];
   const p = plot(cv, { x, y, xlabel: '*r* / Å', ylabel: '*u*(*r*)/*k* / K', xticks: ticks(x[0], x[1], 5, v => v.toFixed(1)), yticks: ticks(y[0], y[1], 5, v => v.toFixed(0)), scale: sc });
-  const wall = 0.88 * s, { ctx, X, inner } = p, ink = C['ink-700'], no = [undefined, false];
+  const wall = 0.88 * s, ls = WELL_END * s, { inner } = p, ink = C['ink-700'], no = [undefined, false];
   // the background as in panel 1: grey up to d(T), the hard sphere the model uses, pale grey on to σ where the pair
-  // still repels, sky blue where the well attracts
+  // still repels, sky blue over the whole height where the well attracts
   p.shadeX(x[0], d, BACK_SEG);
   p.shadeX(d, s, rgba(C['ink-300'], 0.12));
-  if (terms.disp) {
-    const g = ctx.createLinearGradient(X(s), 0, X(1.6 * s), 0);
-    g.addColorStop(0, rgba(TERM_COLOR.disp, 0.22)); g.addColorStop(0.55, rgba(TERM_COLOR.disp, 0.22)); g.addColorStop(1, rgba(TERM_COLOR.disp, 0));
-    ctx.fillStyle = g; ctx.fillRect(X(s), inner.t, X(1.6 * s) - X(s), inner.b - inner.t);
-  }
+  if (terms.disp) p.shadeX(s, ls, rgba(TERM_COLOR.disp, 0.22));
   p.hline(0);
   // the guides, under the curve
   guide(p, wall, 3 * e, wall, y[0]); guide(p, x[0], 3 * e, wall, 3 * e);
   const bottom = terms.disp ? -e : 0;
   guide(p, s, bottom, s, y[0]);
-  if (terms.disp) guide(p, x[0], -e, s, -e);
-  // eq 1 itself: the core at 0.88σ dashed above the step, because the model replaces it by the hard sphere of
-  // diameter d(T): its wall, solid, is where the curve goes up to infinity
-  p.line([wall, wall, s, s], [y[1], 3 * e, 3 * e, bottom], TOTAL, CHART.lineData);
   if (terms.disp) {
-    p.line([s, 1.25 * s], [-e, -e], TERM_COLOR.disp, CHART.lineData);
-    p.line([1.25 * s, 1.6 * s], [-e, -e], TERM_COLOR.disp, CHART.lineData, CHART.dash);
-    p.text('well, to *λσ*', 1.3 * s, -0.72 * e, TERM_COLOR.disp, 'left', ...no);
-    p.text('attraction', 1.42 * s, 0.45 * e, TERM_COLOR.disp, 'center', ...no);
+    guide(p, x[0], -e, s, -e);
+    // λσ as the dashed blue line of panel 1, where the attraction halo ends, over the whole height
+    p.vline(ls, TERM_COLOR.disp, 1.5, [5, 4]);
+  }
+  if (terms.disp) {
+    // the Lennard-Jones reference, under eq 1
+    const rs = Array.from({ length: 160 }, (_, i) => 0.9 * s + i * (1.1 * s) / 159);
+    p.line(rs, rs.map(r => 4 * e * ((s / r) ** 12 - (s / r) ** 6)), C['data-reference'], CHART.lineThin);
+  }
+  // eq 1 itself, one line: the core at 0.88σ, the step of 3ε, the well to λσ, then 0
+  const ex = terms.disp ? [wall, wall, s, s, ls, ls, x[1]] : [wall, wall, s, s, x[1]];
+  const ey = terms.disp ? [y[1], 3 * e, 3 * e, -e, -e, 0, 0] : [y[1], 3 * e, 3 * e, 0, 0];
+  p.line(ex, ey, TOTAL, CHART.lineData);
+  if (terms.disp) {
+    p.text('attraction', (s + ls) / 2, 1.5 * e, TERM_COLOR.disp, 'center', ...no);
     p.text('−*ε*', x[0] + 0.02 * s, -e + 0.12 * e, ink, 'left', ...no);
-  } else p.line([s, x[1]], [0, 0], TOTAL, CHART.lineData);
+  }
   p.text('3*ε*', x[0] + 0.02 * s, 3.12 * e, ink, 'left', ...no);
   p.text('segment', (x[0] + wall) / 2, 1.5 * e, ink, 'center', ...no);
   // d(T), the diameter of the hard sphere that replaces core and step: a green line over the whole height
   p.vline(d, NOW, 1.5, [4, 3]);
-  p.text(`*d*(*T*) = ${fmt(d, 3)} Å`, 1.06 * s, 2 * e, NOW, 'left', ...no);
+  p.text(`*d*(*T*) = ${fmt(d, 3)} Å`, 1.06 * s, terms.disp ? 2.6 * e : 2 * e, NOW, 'left', ...no);
   const yb = y[0] + 0.04 * (y[1] - y[0]);
   p.text('0.88*σ*', wall - 0.02 * s, yb, ink, 'right', ...no);
   p.text('*σ*', s + 0.02 * s, yb, ink, 'left', ...no);
+  if (terms.disp) p.text('*λσ*, not set', ls + 0.02 * s, yb, ink, 'left', ...no);
   p.axes();
   return p;
 }
