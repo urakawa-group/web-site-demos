@@ -164,27 +164,31 @@ export function drawMolecule(cv, sub, terms, sc, T) {
   return p;
 }
 
-/** The three steps of panel 2, each with its colour; the current one is drawn thick, the ones before it thin. */
-export const POT_STEP = { lj: C['data-reference'], eq1: C['ink-500'], u: TOTAL };
+/** Panel 2 in steps: the step shown is drawn solid black and thick, the steps before it thin and grey. */
+export const POT_LINE = { now: TOTAL, before: C['ink-500'] };
 
 /**
  * Panel "Pair Potential", built in three steps (stage 'lj', 'eq1', 'u'):
  *   1 a Lennard-Jones potential with the same σ and ε, the shape assumed when the dispersion integrals were fitted
- *     (Gross and Sadowski 2001, p. 1247), not part of the model;
- *   2 eq 1: a hard core to σ − s1 = 0.88σ, a soft step of 3ε to σ, the well of depth ε to λσ, then 0;
- *   3 what the model computes: a hard sphere of diameter d(T) (eqs 2 and 3) in place of core and step, nothing between
- *     d and σ, and the well from σ on, which the dispersion term integrates (eqs 11 and 12, from x = 1).
- * The background always shows step 3: grey up to d(T), white to σ, sky blue over the whole height where the well
- * attracts. λ has no value in eq 1, so the well is drawn to WELL_END·σ and its guide labelled "not set".
+ *     (Gross and Sadowski 2001, p. 1247), not part of the model. Segment up to σ, attraction wherever u < 0;
+ *   2 u(r), eq 1: a hard core to σ − s1 = 0.88σ, a soft shell (the step of 3ε) to σ, the well of depth ε to λσ, then 0;
+ *   3 the model: one hard wall at d(T) (eqs 2 and 3), the segment to its left, the attraction to its right up to λσ.
+ *     d(T) is the strongest line. (Strictly the dispersion integrals start at σ, eqs 11 and 12; the shell between d and σ
+ *     is at most 0.12σ wide and is drawn as part of the attraction, for one clear boundary.)
+ * The background follows the step. λ has no value in eq 1, so the well is drawn to WELL_END·σ, its guide "not set".
  */
 export function drawPotential(cv, sub, T, terms, sc, stage = 'u') {
   const s = sub.sigma, e = sub.eps, d = diameter(sub, T), disp = terms.disp;
   const x = [0.5 * s, 2 * s], y = [-2.1 * e, 4 * e];
   const p = plot(cv, { x, y, xlabel: '*r* / Å', ylabel: '*u*(*r*)/*k* / K', xticks: ticks(x[0], x[1], 5, v => v.toFixed(1)), yticks: ticks(y[0], y[1], 5, v => v.toFixed(0)), scale: sc });
-  const wall = 0.88 * s, ls = WELL_END * s, ink = C['ink-700'], no = [undefined, false];
-  const at = { lj: 1, eq1: 2, u: 3 }[stage] ?? 3, width = n => (n === at ? CHART.lineData : CHART.lineThin);
-  p.shadeX(x[0], d, BACK_SEG);
-  if (disp) p.shadeX(s, ls, rgba(TERM_COLOR.disp, 0.22));
+  const wall = 0.88 * s, ls = WELL_END * s, ink = C['ink-700'], no = [undefined, false], { ctx, X } = p;
+  const at = { lj: 1, eq1: 2, u: 3 }[stage] ?? 3;
+  const style = n => (n === at ? [POT_LINE.now, CHART.lineData + 0.5] : [POT_LINE.before, CHART.lineThin]);
+  // the background of this step: the segment, a soft shell in step 2, the attraction
+  const edge = [s, wall, d][at - 1], aEnd = at === 1 ? x[1] : ls, aStart = at === 3 ? d : s;
+  p.shadeX(x[0], edge, BACK_SEG);
+  if (at === 2) p.shadeX(wall, s, rgba(C['ink-300'], 0.14));
+  if (disp) p.shadeX(aStart, aEnd, rgba(TERM_COLOR.disp, 0.22));
   p.hline(0);
   // the guides, under the curves
   if (at >= 2) { guide(p, wall, 3 * e, wall, y[0]); guide(p, x[0], 3 * e, wall, 3 * e); }
@@ -192,28 +196,29 @@ export function drawPotential(cv, sub, T, terms, sc, stage = 'u') {
   if (disp || at === 1) guide(p, x[0], -e, at === 1 ? 2 ** (1 / 6) * s : s, -e);
   // λσ as the dashed blue line of panel 1, where the attraction halo ends, over the whole height
   if (disp && at >= 2) p.vline(ls, TERM_COLOR.disp, 1.5, [5, 4]);
-  // 1: Lennard-Jones
-  const rs = Array.from({ length: 160 }, (_, i) => 0.9 * s + i * (1.1 * s) / 159);
-  p.line(rs, rs.map(r => 4 * e * ((s / r) ** 12 - (s / r) ** 6)), POT_STEP.lj, width(1));
-  // 2: eq 1, the core, the step of 3ε, the well to λσ, then 0
+  // 1: Lennard-Jones, dashed once it is a step behind
+  const rs = Array.from({ length: 160 }, (_, i) => 0.9 * s + i * (1.1 * s) / 159), [c1, w1] = style(1);
+  p.line(rs, rs.map(r => 4 * e * ((s / r) ** 12 - (s / r) ** 6)), c1, w1, at > 1 ? CHART.dash : []);
+  // 2: u(r), eq 1: the core, the step of 3ε, the well to λσ, then 0
   if (at >= 2) {
     const ex = disp ? [wall, wall, s, s, ls, ls, x[1]] : [wall, wall, s, s, x[1]];
     const ey = disp ? [y[1], 3 * e, 3 * e, -e, -e, 0, 0] : [y[1], 3 * e, 3 * e, 0, 0];
-    p.line(ex, ey, POT_STEP.eq1, width(2));
+    p.line(ex, ey, ...style(2));
   }
-  // 3: the model, a hard wall at d(T), nothing to σ, the well from σ
+  // 3: the model, one wall at d(T), the strongest line
   if (at === 3) {
-    const ex = disp ? [d, d, s, s, ls, ls, x[1]] : [d, d, x[1]];
-    const ey = disp ? [y[1], 0, 0, -e, -e, 0, 0] : [y[1], 0, 0];
-    p.line(ex, ey, POT_STEP.u, width(3));
-    // d(T), the one size the model uses: the strongest line, on top
-    p.vline(d, NOW, CHART.lineData + 1, [6, 3]);
+    p.vline(d, NOW, CHART.lineData + 1.5, []);
     p.text(`*d*(*T*) = ${fmt(d, 3)} Å`, 1.06 * s, disp ? 2.6 * e : 2 * e, NOW, 'left', ...no);
   }
-  if (disp) p.text('attraction', (s + ls) / 2, 1.5 * e, TERM_COLOR.disp, 'center', ...no);
+  if (disp) p.text('attraction', (aStart + Math.min(aEnd, x[1])) / 2, 1.5 * e, TERM_COLOR.disp, 'center', ...no);
+  if (at === 2) {
+    // the soft shell is narrow: its name upright, inside it
+    ctx.save(); ctx.translate(X((wall + s) / 2), p.Y(1.4 * e)); ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = ink; richText(ctx, 'soft shell', 0, 4 * sc, p.font('annotation'), 'center'); ctx.restore();
+  }
   if (disp || at === 1) p.text('−*ε*', x[0] + 0.02 * s, -e + 0.12 * e, ink, 'left', ...no);
   if (at >= 2) p.text('3*ε*', x[0] + 0.02 * s, 3.12 * e, ink, 'left', ...no);
-  p.text('segment', (x[0] + wall) / 2, 1.5 * e, ink, 'center', ...no);
+  p.text('segment', (x[0] + Math.min(edge, wall)) / 2, 1.5 * e, ink, 'center', ...no);
   const yb = y[0] + 0.04 * (y[1] - y[0]);
   if (at >= 2) p.text('0.88*σ*', wall - 0.02 * s, yb, ink, 'right', ...no);
   p.text('*σ*', s + 0.02 * s, yb, ink, 'left', ...no);

@@ -125,7 +125,6 @@ export const COLOR_GROUPS = [
       'data-static':    { value: SCHEME.grey.line, usage: 'Static signal: support, spectators, anything that does not follow the stimulus' },
       'data-stimulus':  { value: SCHEME.grey.dark, usage: 'The stimulus trace itself, drawn dashed' },
       'data-highlight': { value: OKABE_ITO.green, usage: 'Green, kept for this and never a species. The one trace the reader should look at: the phase-resolved spectrum at the chosen angle' },
-      'data-reference': { value: SCHEME.purple.line, usage: 'A reference curve from outside the model on the plot, drawn thinner, e.g. a Lennard-Jones potential beside the PC-SAFT pair potential. Violet, a hue no term, species or highlight uses' },
       'data-faint':     { value: 'rgba(94,101,112,0.28)', usage: 'Many traces at once (grey dark at 28 %): the spectra of one period, the other phase angles' },
       'shade-on':       { value: 'rgba(196,64,54,0.08)', usage: 'Background of the stimulus-on half in a time plot (red line at 8 %)' },
       'shade-off':      { value: 'rgba(1,134,174,0.08)', usage: 'Background of the stimulus-off half (blue line at 8 %)' },

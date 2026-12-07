@@ -12,7 +12,7 @@ import { legend } from '../../../../assets/plot.js';
 import { valueControls, rowTips, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp, tooltip, dragRuler, localIn, log } from '../../../../assets/workbench.js';
 import { TERMS, TERM_NAME, NEEDS, switchTerm, modelName, molL, bar } from '../fluid.js';
 import { SOURCES } from '../parameters.js';
-import { drawMolecule, drawPotential, POT_STEP, drawNoPotential, drawDiameter, drawTerms, drawEnvelope, drawIsotherm, isoRange, TERM_COLOR, TOTAL, NOW, STATE } from '../draw.js';
+import { drawMolecule, drawPotential, POT_LINE, drawNoPotential, drawDiameter, drawTerms, drawEnvelope, drawIsotherm, isoRange, TERM_COLOR, TOTAL, NOW, STATE } from '../draw.js';
 import { helmholtz } from '../pcsaft.js';
 import { CASES, solve } from './model.js';
 import { READING, VALUE_BOXES, T_, PARAM_INFO } from '../equations.js';
@@ -149,17 +149,16 @@ function drawPanels() {
     const stage = st.view2, at = { lj: 1, eq1: 2, u: 3 }[stage] ?? 3, D = S.terms.disp, eq1 = eqNumber(EQUATIONS, 'The Segment and Its Diameter');
     drawPotential($('cPot'), S.sub, st.T, S.terms, sc, stage);
     const step = [
-      'Step 1, a familiar shape: a Lennard-Jones potential with the same <i>σ</i> and <i>ε</i>. It is not part of PC-SAFT, but the shape assumed when its dispersion integrals were fitted. Steep repulsion below <i>σ</i>, the deepest point, −<i>ε</i>, at 1.12<i>σ</i>, and a slow fade.',
-      `Step 2, Eq. ${eq1}, the potential PC-SAFT starts from: a hard core to 0.88<i>σ</i>, a soft step of 3<i>ε</i> to <i>σ</i>${D ? ', and a well of depth <i>ε</i> to <i>λσ</i>. PC-SAFT gives <i>λ</i> no value; the well is drawn to 1.5<i>σ</i>' : ''}.`,
-      `Step 3, what the model computes, at ${tStr(st.T)}: a hard sphere of diameter <i>d</i>(<i>T</i>) in place of core and step, nothing between <i>d</i> and <i>σ</i>${D ? ', and the well from <i>σ</i> on, through the dispersion term' : ''}. The step of 3<i>ε</i> only makes <i>d</i> smaller than <i>σ</i>, more so the hotter.${D ? '' : ' Without dispersion there is no well yet: <i>ε</i> only sets the height of the step, and through it <i>d</i>(<i>T</i>).'}`,
+      `Step 1, a familiar shape: a Lennard-Jones potential with the same <i>σ</i> and <i>ε</i>. It is not part of PC-SAFT, but the shape assumed when its dispersion integrals were fitted. Steep repulsion below <i>σ</i>, the deepest point, −<i>ε</i>, at 1.12<i>σ</i>${D ? ', and attraction wherever <i>u</i> is negative, from <i>σ</i> on' : ''}.`,
+      `Step 2, <i>u</i>(<i>r</i>) of Eq. ${eq1}, the potential PC-SAFT starts from: a hard core to 0.88<i>σ</i>, a soft shell of 3<i>ε</i> to <i>σ</i>${D ? ', and a well of depth <i>ε</i> to <i>λσ</i>. PC-SAFT gives <i>λ</i> no value; the well is drawn to 1.5<i>σ</i>' : ''}.`,
+      `Step 3, the model at ${tStr(st.T)}: core and soft shell become one hard sphere of diameter <i>d</i>(<i>T</i>), the green line, smaller than <i>σ</i> the hotter it is.${D ? ' To its right the attraction, up to <i>λσ</i>.' : ' Without dispersion there is no well yet: <i>ε</i> only sets the height of the step, and through it <i>d</i>(<i>T</i>).'}`,
     ][at - 1];
-    $('subPot').innerHTML = `${step} The background shows step 3: grey up to <i>d</i>(<i>T</i>)${D ? ', blue where the well attracts' : ''}.`;
+    $('subPot').innerHTML = step;
     legend($('legPot'), [
-      ['1 Lennard-Jones', POT_STEP.lj, ''],
-      at >= 2 && [`2 Eq. ${eq1}`, POT_STEP.eq1, ''],
-      at >= 3 && ['3 model', POT_STEP.u, ''],
+      ['Lennard-Jones', at === 1 ? POT_LINE.now : POT_LINE.before, at === 1 ? '' : 'dashed'],
+      at >= 2 && ['<i>u</i>(<i>r</i>)', at === 2 ? POT_LINE.now : POT_LINE.before, ''],
       D && at >= 2 && ['<i>λσ</i>', TERM_COLOR.disp, 'dashed'],
-      at >= 3 && ['<i>d</i>(<i>T</i>)', NOW, 'dashed'],
+      at >= 3 && ['<i>d</i>(<i>T</i>)', NOW, ''],
     ]);
   }
 
