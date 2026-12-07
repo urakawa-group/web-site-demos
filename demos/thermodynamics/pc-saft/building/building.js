@@ -12,7 +12,7 @@ import { legend } from '../../../../assets/plot.js';
 import { valueControls, rowTips, foldingGroups, setSeg, rail, layout, casePage, segClick, SC, $, lin, clamp, tooltip, dragRuler, localIn, log } from '../../../../assets/workbench.js';
 import { TERMS, TERM_NAME, NEEDS, switchTerm, modelName, molL, bar } from '../fluid.js';
 import { SOURCES } from '../parameters.js';
-import { drawMolecule, drawPotential, drawNoPotential, drawDiameter, drawTerms, drawEnvelope, drawIsotherm, isoRange, TERM_COLOR, TOTAL, NOW, STATE } from '../draw.js';
+import { drawMolecule, drawPotential, POT_STEP, drawNoPotential, drawDiameter, drawTerms, drawEnvelope, drawIsotherm, isoRange, TERM_COLOR, TOTAL, NOW, STATE } from '../draw.js';
 import { helmholtz } from '../pcsaft.js';
 import { CASES, solve } from './model.js';
 import { READING, VALUE_BOXES, T_, PARAM_INFO } from '../equations.js';
@@ -146,9 +146,21 @@ function drawPanels() {
     $('subPot').innerHTML = `How <i>d</i>(<i>T</i>) comes from the potential, at ${tStr(st.T)}: <i>d</i> is the area under 1 − exp(−<i>u</i>/<i>kT</i>) up to <i>σ</i>. Hotter, more pairs get over the step of 3<i>ε</i> and <i>d</i> shrinks; the same at half and twice <i>T</i> is dashed.`;
     legend($('legPot'), [['at <i>T</i>', TOTAL, ''], ['at <i>T</i>/2 and 2<i>T</i>', C['ink-300'], 'dashed'], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
   } else {
-    drawPotential($('cPot'), S.sub, st.T, S.terms, sc);
-    $('subPot').innerHTML = `Two segments at distance <i>r</i>, at ${tStr(st.T)}. Grey up to <i>d</i>(<i>T</i>), pale grey on to <i>σ</i>, blue where the well attracts. PC-SAFT sets no width <i>λσ</i>; the well is drawn to 1.5<i>σ</i>.${S.terms.disp ? ' In violet, for reference: a Lennard-Jones potential with the same <i>σ</i> and <i>ε</i>.' : ''} The model replaces the core at 0.88<i>σ</i> and the step of 3<i>ε</i> by a hard sphere of diameter <i>d</i>(<i>T</i>), the green line.${S.terms.disp ? '' : ' Without dispersion there is no well yet: <i>ε</i> only sets the height of the step, and through it <i>d</i>(<i>T</i>).'}`;
-    legend($('legPot'), [[`<i>u</i>(<i>r</i>), Eq. ${eqNumber(EQUATIONS, 'The Segment and Its Diameter')}`, TOTAL, ''], S.terms.disp && ['Lennard-Jones, same <i>σ</i>, <i>ε</i>', C['data-reference'], ''], S.terms.disp && ['<i>λσ</i>', TERM_COLOR.disp, 'dashed'], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
+    const stage = st.view2, at = { lj: 1, eq1: 2, u: 3 }[stage] ?? 3, D = S.terms.disp, eq1 = eqNumber(EQUATIONS, 'The Segment and Its Diameter');
+    drawPotential($('cPot'), S.sub, st.T, S.terms, sc, stage);
+    const step = [
+      'Step 1, a familiar shape: a Lennard-Jones potential with the same <i>σ</i> and <i>ε</i>. It is not part of PC-SAFT, but the shape assumed when its dispersion integrals were fitted. Steep repulsion below <i>σ</i>, the deepest point, −<i>ε</i>, at 1.12<i>σ</i>, and a slow fade.',
+      `Step 2, Eq. ${eq1}, the potential PC-SAFT starts from: a hard core to 0.88<i>σ</i>, a soft step of 3<i>ε</i> to <i>σ</i>${D ? ', and a well of depth <i>ε</i> to <i>λσ</i>. PC-SAFT gives <i>λ</i> no value; the well is drawn to 1.5<i>σ</i>' : ''}.`,
+      `Step 3, what the model computes, at ${tStr(st.T)}: a hard sphere of diameter <i>d</i>(<i>T</i>) in place of core and step, nothing between <i>d</i> and <i>σ</i>${D ? ', and the well from <i>σ</i> on, through the dispersion term' : ''}. The step of 3<i>ε</i> only makes <i>d</i> smaller than <i>σ</i>, more so the hotter.${D ? '' : ' Without dispersion there is no well yet: <i>ε</i> only sets the height of the step, and through it <i>d</i>(<i>T</i>).'}`,
+    ][at - 1];
+    $('subPot').innerHTML = `${step} The background shows step 3: grey up to <i>d</i>(<i>T</i>)${D ? ', blue where the well attracts' : ''}.`;
+    legend($('legPot'), [
+      ['1 Lennard-Jones', POT_STEP.lj, ''],
+      at >= 2 && [`2 Eq. ${eq1}`, POT_STEP.eq1, ''],
+      at >= 3 && ['3 model', POT_STEP.u, ''],
+      D && at >= 2 && ['<i>λσ</i>', TERM_COLOR.disp, 'dashed'],
+      at >= 3 && ['<i>d</i>(<i>T</i>)', NOW, 'dashed'],
+    ]);
   }
 
   const marks = S.sat ? [S.sat.etaV, S.sat.etaL] : [];

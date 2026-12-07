@@ -7,7 +7,7 @@
  *   hs, chain, disp, assoc, quad, dip   which terms are on (fluid.js: what each needs)
  *   m, sigma, eps, kappa, epsAB, Q, mu   the molecule (pcsaft.js); without the chain term m is 1, one sphere
  *   T, p     the state, K and bar: panels 2, 3, the isotherm, the values on the right
- *   view2    'u' | 'd': the pair potential, or how d(T) comes from it
+ *   view2    'lj' | 'eq1' | 'u' | 'd': the pair potential in three steps (Lennard-Jones, eq 1, the model), or how d(T) comes from it
  *   view3    'a' | 'Z', and add3 'each' | 'sum': every term by itself, or added up one after the other
  *   view4    'envelope' | 'isotherm'
  */
