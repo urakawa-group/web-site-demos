@@ -172,7 +172,7 @@ export const POT_LINE = { now: TOTAL, before: C['ink-500'] };
  *   1 a Lennard-Jones potential with the same σ and ε, the shape assumed when the dispersion integrals were fitted
  *     (Gross and Sadowski 2001, p. 1247), not part of the model. Segment up to σ, attraction wherever u < 0;
  *   2 u(r), eq 1: a hard core to σ − s1 = 0.88σ, a soft shell (the step of 3ε) to σ, the well of depth ε to λσ, then 0;
- *   3 the model: one hard wall at d(T) (eqs 2 and 3), the segment to its left, the attraction to its right up to λσ.
+ *   3 PCP-SAFT: one hard wall at d(T) (eqs 2 and 3), the segment to its left, the attraction to its right up to λσ.
  *     d(T) is the strongest line. (Strictly the dispersion integrals start at σ, eqs 11 and 12; the shell between d and σ
  *     is at most 0.12σ wide and is drawn as part of the attraction, for one clear boundary.)
  * The background follows the step. λ has no value in eq 1, so the well is drawn to WELL_END·σ, its guide "not set".
@@ -205,7 +205,7 @@ export function drawPotential(cv, sub, T, terms, sc, stage = 'u') {
     const ey = disp ? [y[1], 3 * e, 3 * e, -e, -e, 0, 0] : [y[1], 3 * e, 3 * e, 0, 0];
     p.line(ex, ey, ...style(2));
   }
-  // 3: the model, one wall at d(T), the strongest line
+  // 3: PCP-SAFT, one wall at d(T), the strongest line
   if (at === 3) {
     p.vline(d, NOW, CHART.lineData + 1.5, []);
     p.text(`*d*(*T*) = ${fmt(d, 3)} Å`, 1.06 * s, disp ? 2.6 * e : 2 * e, NOW, 'left', ...no);

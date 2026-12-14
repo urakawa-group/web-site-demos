@@ -7,7 +7,7 @@
  *   hs, chain, disp, assoc, quad, dip   which terms are on (fluid.js: what each needs)
  *   m, sigma, eps, kappa, epsAB, Q, mu   the molecule (pcsaft.js); without the chain term m is 1, one sphere
  *   T, p     the state, K and bar: panels 2, 3, the isotherm, the values on the right
- *   view2    'lj' | 'eq1' | 'u' | 'd': the pair potential in three steps (Lennard-Jones, eq 1, the model), or how d(T) comes from it
+ *   view2    'lj' | 'eq1' | 'u' | 'd': the pair potential in three steps (Lennard-Jones, eq 1, PCP-SAFT), or how d(T) comes from it
  *   view3    'a' | 'Z', and add3 'each' | 'sum': every term by itself, or added up one after the other
  *   view4    'envelope' | 'isotherm'
  */
@@ -26,8 +26,8 @@ export const CASES = [
     text: `<p>Methanol with no residual term at all: molecules as points that never meet. <i>Z</i> = 1 at every density and the pressure rises in a straight line, <i>p</i> = <i>ρkT</i>.</p><p>There is no liquid at any temperature, so panel 4 has no envelope. Every term that follows is a correction to this line.</p>`,
   },
   {
-    id: 'spheres', title: 'Hard Spheres', s: cs({ ...termsOf(1), T: 400, view3: 'Z', view4: 'isotherm' }),
-    text: `<p>Methanol as one hard sphere: only <i>σ</i> and its temperature-dependent diameter <i>d</i>(<i>T</i>) count, the number of segments enters with the chain. Repulsion only: at a packing fraction of 0.3, <i>Z</i> is already 4.0, and it diverges as the spheres fill space.</p><p>Repulsion alone gives no liquid. Raise <i>T</i>: <i>d</i> shrinks a little (panel 2), so the same density packs less.</p>`,
+    id: 'spheres', title: 'Hard Spheres, d(T)', s: cs({ ...termsOf(1), T: 400, view3: 'Z', view4: 'isotherm' }),
+    text: `<p>Methanol as one hard sphere: only <i>σ</i> counts, and <i>ε</i> through <i>d</i>(<i>T</i>); the number of segments enters with the chain. The repulsion of <i>u</i>(<i>r</i>) is soft, a hard core with a soft shell; the model replaces it by a hard sphere whose diameter <i>d</i>(<i>T</i>) shrinks with <i>T</i> [@gs2001, Eqs. 2 and 3, p. 1245]. Repulsion only: at a packing fraction of 0.3, <i>Z</i> is already 4.0, and it diverges as the spheres fill space.</p><p>Repulsion alone gives no liquid. Raise <i>T</i>: <i>d</i> shrinks a little (panel 2), so the same density packs less.</p>`,
   },
   {
     id: 'chains', title: 'Spheres into Chains', s: cs({ ...termsOf(2), T: 400, view3: 'Z', view4: 'isotherm' }),

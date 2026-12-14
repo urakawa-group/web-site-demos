@@ -22,7 +22,7 @@ import { CASES as EFA_CASES, solve as efaSolve } from '../demos/spectroscopy/ran
 import { CASES as PC_CASES, solve as pcSolve } from '../demos/thermodynamics/pc-saft/building/model.js';
 import { CASES as PURE_CASES, solve as pureSolve } from '../demos/thermodynamics/pc-saft/pure/model.js';
 import { CASES as MIX_CASES, solve as mixSolve, ends as mixEnds } from '../demos/thermodynamics/pc-saft/mixtures/model.js';
-import { critical as pcCritical } from '../demos/thermodynamics/pc-saft/pcsaft.js';
+import { critical as pcCritical, diameter } from '../demos/thermodynamics/pc-saft/pcsaft.js';
 import { bubblePoint } from '../demos/thermodynamics/pc-saft/mixture.js';
 import { CASES as IF_CASES, solve as ifSolve } from '../demos/thermodynamics/pc-saft/interface/model.js';
 import { substance } from '../demos/thermodynamics/pc-saft/parameters.js';
@@ -415,6 +415,7 @@ const win = a => a.present.map(p => [p.indexOf(true), p.lastIndexOf(true)]);
   const near = (x, v, digits) => Math.abs(x - v) <= 0.5 * 10 ** -digits;
   { const z = Zat('ideal', 0.3); check('ideal', 'Z = 1, no envelope', z, near(z, 1, 9) && !pc('ideal').env); }
   { const z = Zat('spheres', 0.3), D = pc('spheres'); check('spheres', 'one sphere (m 1), Z 4.0 at η 0.3, no envelope', `${D.sub.m}, ${z}`, D.sub.m === 1 && near(z, 4.0, 1) && !D.env); }
+  { const D = pc('spheres'), T = pcs('spheres').T, d = t => diameter(D.sub, t); check('spheres', 'd(T) below σ and shrinks with T', `${d(T)}, ${d(2 * T)}, ${D.sub.sigma}`, d(T) < D.sub.sigma && d(2 * T) < d(T) && d(T / 2) > d(T)); }
   { const z = Zat('chains', 0.3), D = pc('chains'), st = pcs('chains'), free = compressibility(D.sub, st.T, densityAt(D.sub, st.T, 0.3), { hs: true });
     check('chains', 'm 1.53; Z 5.0 at η 0.3, 5.5 unbonded, no envelope', `${D.sub.m}, ${z}, ${free}`, D.sub.m.toFixed(2) === '1.53' && near(z, 5.0, 1) && near(free, 5.5, 1) && !D.env); }
   { const t = pc('dispersion').env?.crit?.T; check('dispersion', 'Tc 297 K', t, near(t, 297, 0)); }

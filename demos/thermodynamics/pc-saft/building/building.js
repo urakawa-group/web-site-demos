@@ -23,6 +23,15 @@ layout();
 
 const DISPLAY_ONLY = ['view2', 'view3', 'add3', 'view4'];
 const tStr = T => tText(T, controls.unit('T')), pStr = p => pText(p, controls.unit('p'));
+/* equations that a callout and a panel subtitle both show: written once, so they read the same in both */
+const EQ_U = '<i>u</i>(<i>r</i>) = ∞, 3<i>ε</i>, −<i>ε</i>, 0 &emsp; for <i>r</i> &lt; <i>σ</i> − <i>s</i><sub>1</sub>, &lt; <i>σ</i>, &lt; <i>λσ</i>, beyond';
+const EQ_D = '<i>d</i>(<i>T</i>) = <i>σ</i> [1 − 0.12 exp(−3<i>ε</i>/<i>kT</i>)]';
+const EQ_ETA = `<i>η</i> = ${frac('π', '6')} <i>ρ m d</i>³`;
+const EQ_Z = `<i>Z</i> = 1 + <i>ρ</i> ${frac('∂<i>ã</i><sup>res</sup>', '∂<i>ρ</i>')}`;
+const EQ_P = '<i>p</i> = <i>Z k T ρ</i>';
+const EQ_COEX = '<i>p</i><sup>V</sup> = <i>p</i><sup>L</sup>, ln <i>φ</i><sup>V</sup> = ln <i>φ</i><sup>L</sup>';
+/** An equation on one line of running text: without the break marks of a callout. */
+const inline = eq => eq.replace(/\s*&emsp;\s*/g, ' ');
 const EQUATIONS = [
   callout({
     title: 'The Residual Helmholtz Energy', panel: 3,
@@ -32,13 +41,13 @@ const EQUATIONS = [
   }),
   callout({
     title: 'The Segment and Its Diameter', panel: 2,
-    math: `<i>u</i>(<i>r</i>) = ∞, 3<i>ε</i>, −<i>ε</i>, 0 &emsp; for <i>r</i> &lt; <i>σ</i> − <i>s</i><sub>1</sub>, &lt; <i>σ</i>, &lt; <i>λσ</i>, beyond; &emsp; ${T_('hs', '<i>d</i>(<i>T</i>) = <i>σ</i> [1 − 0.12 exp(−3<i>ε</i>/<i>kT</i>)]')}`,
+    math: `${EQ_U}; &emsp; ${T_('hs', EQ_D)}`,
     text: 'Two segments attract in a well of depth <i>ε</i>, and within <i>s</i><sub>1</sub> = 0.12<i>σ</i> of contact they repel by a step of 3<i>ε</i> [@gs2001, Eq. 1, p. 1245]. The step is part of the model, not a rough drawing: it stands for soft repulsion, since molecules meet at <i>σ</i> only when they collide infinitely slowly [@gs2001, p. 1245]. The hard-sphere term replaces it by a sphere of diameter <i>d</i>, smaller the hotter the fluid [@gs2001, Eq. 3, p. 1245]. The well ends at <i>λσ</i>, but <i>λ</i> is given no value and is not a parameter [@gs2001, Eq. 1, p. 1245]. To fit the dispersion integrals, the authors assumed a Lennard-Jones potential instead [@gs2001, p. 1247].',
     symbols: [['<i>σ</i>', 'segment diameter'], ['<i>s</i><sub>1</sub>', 'width of the step, 0.12<i>σ</i>: it starts at 0.88<i>σ</i>'], ['<i>ε</i>', 'depth of the well, given as <i>ε</i>/<i>k</i> in K'], ['<i>d</i>', 'the temperature-dependent hard-sphere diameter']],
   }),
   callout({
     title: 'The Packing Fraction', panel: 3,
-    math: `<i>η</i> = ${frac('π', '6')} <i>ρ m d</i>³`,
+    math: EQ_ETA,
     text: 'The share of space the segments fill: the number density of molecules times the volume of their <i>m</i> hard spheres [@gs2001, Eq. 9, p. 1245], a reduced segment density; with the hard-sphere term alone the page takes <i>m</i> = 1, one sphere per molecule. It runs from 0 for an ideal gas to 0.74 for the closest packing of spheres [@gs2001, p. 1246]. Panel 3 uses it as its axis, so molecules of any size can be compared.',
     symbols: [['<i>ρ</i>', 'number density of molecules'], ['<i>d</i>', 'the hard-sphere diameter at <i>T</i>']],
   }),
@@ -74,7 +83,7 @@ const EQUATIONS = [
   }),
   callout({
     title: 'Pressure and Coexistence', panel: 4,
-    math: `<i>Z</i> = 1 + <i>ρ</i> ${frac('∂<i>ã</i><sup>res</sup>', '∂<i>ρ</i>')}, &emsp; <i>p</i> = <i>Z k T ρ</i>; &emsp; <i>p</i><sup>V</sup> = <i>p</i><sup>L</sup>, ln <i>φ</i><sup>V</sup> = ln <i>φ</i><sup>L</sup>, &emsp; ln <i>φ</i> = <i>ã</i><sup>res</sup> + <i>Z</i> − 1 − ln <i>Z</i>`,
+    math: `${EQ_Z}, &emsp; ${EQ_P}; &emsp; ${EQ_COEX}, &emsp; ln <i>φ</i> = <i>ã</i><sup>res</sup> + <i>Z</i> − 1 − ln <i>Z</i>`,
     text: 'Pressure is the slope of the Helmholtz energy over density [@gs2001, Eqs. A.22 and A.23, p. 1257]. Vapour and liquid coexist where both have the same pressure and the same fugacity [@gs2001, Eqs. A.32 and A.33, p. 1258]. The critical point is where the isotherm\'s loop has shrunk to a point of zero slope.',
     symbols: [['<i>Z</i>', 'compressibility factor'], ['<i>φ</i>', 'fugacity coefficient']],
   }),
@@ -90,13 +99,15 @@ const GENERAL = `<h2>What This Page Shows</h2>
 
 /** What each term does, for its "i": the parameters it uses and what it needs. */
 const TERM_INFO = {
-  hs: ['Hard Spheres', 'Repulsion. Each segment is a hard sphere of diameter <i>d</i>(<i>T</i>), and spheres cannot overlap: the pressure climbs steeply as they fill space. On its own a molecule is one sphere; the number of segments <i>m</i> comes with the chain.', 'uses <i>σ</i>, and <i>ε</i>/<i>k</i> through <i>d</i>(<i>T</i>)'],
+  hs: ['Hard Spheres, <i>d</i>(<i>T</i>)', 'Repulsion. The repulsion of <i>u</i>(<i>r</i>) is soft, a hard core with a soft shell; the model replaces it by a hard sphere of diameter <i>d</i>(<i>T</i>), smaller the hotter. Hard spheres cannot overlap: the pressure climbs steeply as they fill space. On its own a molecule is one sphere; the number of segments <i>m</i> comes with the chain.', 'uses <i>σ</i>, and <i>ε</i>/<i>k</i> through <i>d</i>(<i>T</i>)'],
   chain: ['Chain', 'The <i>m</i> segments bonded into one molecule. A chain has fewer free particles than loose spheres, so the pressure is lower.', 'uses <i>m</i> and <i>d</i>(<i>T</i>)'],
   disp: ['Dispersion', 'Attraction between segments, a well of depth <i>ε</i>, as a perturbation around the hard chain. The term that makes a liquid.', 'uses <i>m</i>, <i>σ</i>, <i>ε</i>/<i>k</i>'],
   assoc: ['Association', 'Hydrogen bonds between a donor and an acceptor site on each molecule (2B). A bond forms only where two sites meet, so its share depends on density and temperature.', 'uses <i>κ</i><sup>AB</sup>, <i>ε</i><sup>AB</sup>/<i>k</i>'],
   quad: ['Quadrupole', 'The electrostatic attraction between molecules with a quadrupole moment, such as CO₂ and N₂. <i>Q</i> is measured, not fitted.', 'uses |<i>Q</i>|'],
   dip: ['Dipole', 'The electrostatic attraction between molecules with a dipole moment, such as acetone or dimethyl ether. <i>μ</i> is taken from the literature, not fitted.', 'uses <i>μ</i>'],
 };
+/** The name on a switch where it says more than the term's name: the hard sphere stands in for a soft repulsion. */
+const SWITCH_NAME = { hs: 'hard sphere, <i>d</i>(<i>T</i>)' };
 const NEEDED_BY = Object.fromEntries(TERMS.map(t => [t, TERMS.filter(u => NEEDS[u].includes(t))]));
 const names = ts => ts.map(t => TERM_NAME[t]).join(', ');
 function termTip(t) {
@@ -125,9 +136,11 @@ const termLegend = (terms, what) => [
   S.sat && ['coexisting at <i>T</i>', NOW, 'label'],
 ];
 function drawPanels() {
-  const st = state.s, sc = SC(), T = S.terms, tu = controls.unit('T');
+  const st = state.s, sc = SC(), T = S.terms, tu = controls.unit('T'), eq = t => eqNumber(EQUATIONS, t);
+  // what panel 1 draws at a place the model does not define
+  const placed = [T.assoc && S.sub.kappa > 0 && 'association sites', T.quad && S.sub.Q > 0 && 'quadrupole charges', T.dip && S.sub.mu > 0 && 'dipole charges'].filter(Boolean);
   drawMolecule($('cMol'), S.sub, S.terms, sc, st.T);
-  $('subMol').innerHTML = `${modelName(T)}: ${!T.hs ? 'the sphere only marks a molecule; it has no size and feels no forces' : !T.chain ? 'one hard sphere per molecule, sized by <i>σ</i> and <i>d</i>(<i>T</i>); <i>ε</i> enters only through <i>d</i>(<i>T</i>), <i>m</i> with the chain' : 'one chain of <i>m</i> segments'}.`;
+  $('subMol').innerHTML = `${modelName(T)}: ${!T.hs ? 'point particles without volume or interaction; the circle only marks the position of a molecule' : !T.chain ? 'one hard sphere per molecule (<i>m</i> = 1) with the effective diameter <i>d</i>(<i>T</i>), dashed green, inside the segment diameter <i>σ</i>' : 'a chain of <i>m</i> tangent spherical segments of diameter <i>σ</i> at a fixed scale; the fractional part of <i>m</i> is the paler last segment'}.${T.disp ? ' The halo is the range of the dispersion attraction, to <i>λσ</i> as in panel 2.' : ''}${placed.length ? ` The positions of the ${placed.join(', ')} are illustrative: the model assigns them none.` : ''}`;
   legend($('legMol'), [
     T.hs && ['segment', C['ink-500'], 'dot'], T.hs && ['<i>d</i>(<i>T</i>)', NOW, 'dashed'],
     S.terms.disp && ['dispersion', TERM_COLOR.disp, 'dashed'],
@@ -139,19 +152,19 @@ function drawPanels() {
   if (!S.terms.hs) {
     // the ideal gas: no potential to draw, in either view
     drawNoPotential($('cPot'), S.sub, sc);
-    $('subPot').innerHTML = 'The ideal gas: molecules are points that never meet, so there is no pair potential and no diameter. Switch on the hard sphere to give them one.';
+    $('subPot').innerHTML = 'Ideal gas: <i>u</i>(<i>r</i>) = 0 at every distance. There is no segment diameter and no <i>d</i>(<i>T</i>) until the hard-sphere term is on.';
     legend($('legPot'), [['<i>u</i>(<i>r</i>) = 0', TOTAL, '']]);
   } else if (st.view2 === 'd') {
     drawDiameter($('cPot'), S.sub, st.T, sc, tu);
-    $('subPot').innerHTML = `How <i>d</i>(<i>T</i>) comes from the potential, at ${tStr(st.T)}: <i>d</i> is the area under 1 − exp(−<i>u</i>/<i>kT</i>) up to <i>σ</i>. Hotter, more pairs get over the step of 3<i>ε</i> and <i>d</i> shrinks; the same at half and twice <i>T</i> is dashed.`;
+    $('subPot').innerHTML = `The integrand of the effective hard-sphere diameter at ${tStr(st.T)}, <i>d</i>(<i>T</i>) = ∫<sub>0</sub><sup><i>σ</i></sup> [1 − exp(−<i>u</i>(<i>r</i>)/<i>kT</i>)] d<i>r</i>. It is 1 in the hard core (<i>r</i> &lt; 0.88<i>σ</i>), 1 − exp(−3<i>ε</i>/<i>kT</i>) on the step and 0 from <i>σ</i> on, so the shaded area is ${EQ_D} (Eq. ${eq('The Segment and Its Diameter')}). Dashed: the integrand at <i>T</i>/2 and 2<i>T</i>.`;
     legend($('legPot'), [['at <i>T</i>', TOTAL, ''], ['at <i>T</i>/2 and 2<i>T</i>', C['ink-300'], 'dashed'], ['<i>d</i>(<i>T</i>)', NOW, 'dashed']]);
   } else {
-    const stage = st.view2, at = { lj: 1, eq1: 2, u: 3 }[stage] ?? 3, D = S.terms.disp, eq1 = eqNumber(EQUATIONS, 'The Segment and Its Diameter');
+    const stage = st.view2, at = { lj: 1, eq1: 2, u: 3 }[stage] ?? 3, D = S.terms.disp, eq1 = eq('The Segment and Its Diameter');
     drawPotential($('cPot'), S.sub, st.T, S.terms, sc, stage);
     const step = [
-      `Step 1, a familiar shape: a Lennard-Jones potential with the same <i>σ</i> and <i>ε</i>. It is not part of PC-SAFT, but the shape assumed when its dispersion integrals were fitted. Steep repulsion below <i>σ</i>, the deepest point, −<i>ε</i>, at 1.12<i>σ</i>${D ? ', and attraction wherever <i>u</i> is negative, from <i>σ</i> on' : ''}.`,
-      `Step 2, <i>u</i>(<i>r</i>) of Eq. ${eq1}, the potential PC-SAFT starts from: a hard core to 0.88<i>σ</i>, a soft shell of 3<i>ε</i> to <i>σ</i>${D ? ', and a well of depth <i>ε</i> to <i>λσ</i>. PC-SAFT gives <i>λ</i> no value; the well is drawn to 1.5<i>σ</i>' : ''}.`,
-      `Step 3, the model at ${tStr(st.T)}: core and soft shell become one hard sphere of diameter <i>d</i>(<i>T</i>), the green line, smaller than <i>σ</i> the hotter it is.${D ? ' To its right the attraction, up to <i>λσ</i>.' : ' Without dispersion there is no well yet: <i>ε</i> only sets the height of the step, and through it <i>d</i>(<i>T</i>).'}`,
+      `Step 1, the Lennard-Jones potential with the same <i>σ</i> and <i>ε</i>: <i>u</i>(<i>r</i>) = 4<i>ε</i> [(<i>σ</i>/<i>r</i>)¹² − (<i>σ</i>/<i>r</i>)⁶]. It is zero at <i>r</i> = <i>σ</i> and has its minimum, −<i>ε</i>, at <i>r</i> = 2<sup>1/6</sup><i>σ</i> ≈ 1.12<i>σ</i>. The dispersion integrals of PC-SAFT were fitted with this form; the equation of state itself starts from <i>u</i>(<i>r</i>) of step 2.${D ? ' Shaded blue: the attractive range, <i>u</i> &lt; 0 for <i>r</i> &gt; <i>σ</i>.' : ''}`,
+      `Step 2, the modified square-well potential of a segment (Eq. ${eq1}): ${inline(EQ_U)}, with <i>s</i><sub>1</sub> = 0.12<i>σ</i>. A hard core to 0.88<i>σ</i> and a repulsive step of 3<i>ε</i> (the soft shell) to <i>σ</i>.${D ? ' The well of depth <i>ε</i> runs to <i>λσ</i>; PC-SAFT assigns <i>λ</i> no value, and the well is drawn to 1.5<i>σ</i>.' : ' The dispersion term is off, so no well is drawn.'}`,
+      `Step 3, the reference fluid of PCP-SAFT at ${tStr(st.T)}: the hard core and the soft shell of <i>u</i>(<i>r</i>) are replaced by one hard sphere with the effective diameter ${EQ_D} (Eq. ${eq1}), the green line; 0.88<i>σ</i> &lt; <i>d</i>(<i>T</i>) &lt; <i>σ</i>, and <i>d</i> decreases with <i>T</i>.${D ? ' Shaded blue: the attractive well, treated as a perturbation of this reference, to <i>λσ</i>.' : ' The dispersion term is off, so no well is drawn; <i>ε</i> enters only through <i>d</i>(<i>T</i>).'}`,
     ][at - 1];
     $('subPot').innerHTML = step;
     legend($('legPot'), [
@@ -164,22 +177,26 @@ function drawPanels() {
 
   const marks = S.sat ? [S.sat.etaV, S.sat.etaL] : [];
   drawTerms($('cTerms'), S.con, S.terms, st.view3, st.add3, S.newest, marks, sc);
-  const what = st.view3 === 'Z' ? 'pressure: <i>Z</i> = <i>p</i>/(<i>ρkT</i>), the pressure over that of an ideal gas at the same density, 1 plus the share of each term' : 'the residual Helmholtz energy <i>ã</i>, one term at a time';
-  $('subTerms').innerHTML = `A representation of ${what}, at ${tStr(st.T)}. ${st.add3 === 'sum' ? 'Added up in the order of the model: each band is what one term adds, the last line the total.' : (st.view3 === 'Z' ? 'Each term by itself on top of the ideal gas, 1 plus its share; all of them together make the dashed line.' : 'Each term by itself; they add up to the dashed line.')} Over the packing fraction <i>η</i>, from no density to the closest packing of spheres.${S.con.off.some(Boolean) ? ' Hatched: at this low temperature the fitted integral of the polar term turns negative and its Padé form passes through a pole; the model is not meant for this range.' : ''}`;
+  const what = st.view3 === 'Z'
+    ? `The contributions to the compressibility factor, ${EQ_Z} = <i>p</i>/(<i>ρkT</i>) (Eq. ${eq('Pressure and Coexistence')})`
+    : `The terms of the residual Helmholtz energy <i>ã</i><sup>res</sup> (Eq. ${eq('The Residual Helmholtz Energy')}), in units of <i>kT</i> per molecule`;
+  const how = st.add3 === 'sum' ? 'Cumulative, in the order of the list on the left: each band is the contribution of one term, the uppermost line the total.'
+    : st.view3 === 'Z' ? 'Each line is 1, the ideal gas, plus the contribution of one term; dashed, <i>Z</i> with all terms.' : 'Each line is one term; dashed, their sum.';
+  $('subTerms').innerHTML = `${what}, at ${tStr(st.T)}. ${how} The axis is the packing fraction ${EQ_ETA} (Eq. ${eq('The Packing Fraction')}), from 0, the ideal gas, to 0.74, the closest packing of equal spheres.${S.con.off.some(Boolean) ? ' Hatched: at this temperature the fitted integral of the polar term is negative and its Padé approximant passes through a pole; the term is outside its range of validity there.' : ''}`;
   legend($('legTerms'), termLegend(S.terms, st.view3));
 
   const before = S.newest === 'hs' ? 'ideal gas' : `without ${S.without.map(t => TERM_NAME[t]).join(' and ')}`;
   P4 = null;
   if (st.view4 === 'isotherm') {
     drawIsotherm($('cPhase'), { iso: S.iso, ghost: S.ghostIso, env: S.env, state: S.state, pBar: st.p, pr: isoRange(S.iso, S.env, st.p), label: !S.env ? 'gas at every density' : st.T > S.env.crit.T ? 'above the critical point: one phase' : '' }, sc);
-    $('subPhase').innerHTML = `The isotherm: pressure over density at ${tStr(st.T)}. Shaded, where vapour and liquid coexist at some temperature. Below <i>T</i><sub>c</sub> the isotherm loops; the fluid instead splits at <i>p</i><sup>sat</sup> (green), the densities of the two phases dropped to the axis. The ring is the fluid at ${pStr(st.p)}.`;
+    $('subPhase').innerHTML = `The isotherm ${EQ_P} over density at ${tStr(st.T)} (Eq. ${eq('Pressure and Coexistence')}). Below <i>T</i><sub>c</sub> the equation of state has a van der Waals loop, dashed; at equilibrium the fluid splits along the green tie line at <i>p</i><sup>sat</sup>, where ${EQ_COEX}, and the two coexisting densities are dropped to the axis. Shaded: the two-phase region at all temperatures, with its critical point. Ring: the stable state at ${pStr(st.p)}.`;
     legend($('legPhase'), [['model', TOTAL, ''], S.ghostIso && [before, C['ink-300'], 'dashed'], S.sat && ['coexistence', NOW, ''], S.state && ['state', STATE, 'ring']]);
   } else {
     const Ts = [S.env, S.ghost].filter(Boolean).map(e => e.crit.T), top = Math.max(st.T, ...Ts, 100) * 1.18;
     // from where the lowest curve starts, so every curve runs into the frame
     const Tr = [Math.min(st.T * 0.95, ...[S.env, S.ghost].filter(Boolean).map(e => e.pts[0].T)), top];
     P4 = drawEnvelope($('cPhase'), { env: S.env, ghost: S.ghost, T: st.T, sat: S.sat, state: S.state, Tr, tu }, sc);
-    $('subPhase').innerHTML = S.env ? `The phase envelope: the densities of vapour and liquid that coexist at each temperature, up to the critical point; shaded, the two-phase region. The ring is the fluid at ${pStr(st.p)}. Drag the green line to change <i>T</i>, or click the critical point to go there.` : 'No liquid: nothing holds the molecules together. Drag the green line to change <i>T</i>.';
+    $('subPhase').innerHTML = S.env ? `The phase envelope: the coexisting vapour and liquid densities <i>ρ</i><sup>V</sup>(<i>T</i>) and <i>ρ</i><sup>L</sup>(<i>T</i>), from ${EQ_COEX} (Eq. ${eq('Pressure and Coexistence')}), which meet at the critical point; shaded, the two-phase region. Green line: <i>T</i>, which can be dragged; a click on the critical point sets <i>T</i> = <i>T</i><sub>c</sub>. Ring: the stable state at ${pStr(st.p)}.` : 'No vapour-liquid coexistence is found with these terms and parameters. Green line: <i>T</i>, which can be dragged.';
     legend($('legPhase'), [S.env && ['model', TOTAL, ''], S.ghost && [before, C['ink-300'], 'dashed'], ['<i>T</i>', NOW, 'dashed'], S.state && ['state', STATE, 'ring']]);
   }
 }
@@ -231,7 +248,7 @@ const sums = foldingGroups(() => ({
 }));
 
 /* the terms: one switch each, with its colour and an "i" */
-$('termList').innerHTML = TERMS.map(t => `<label class="term-row" data-t="${t}"><span class="switch"><input type="checkbox" data-t="${t}"><span></span></span><span class="term-name" style="color: ${TERM_COLOR[t]}">${TERM_NAME[t]}</span><button type="button" class="term-i" data-tip="${t}" aria-label="about ${TERM_NAME[t]}">i</button></label>`).join('');
+$('termList').innerHTML = TERMS.map(t => `<label class="term-row" data-t="${t}"><span class="switch"><input type="checkbox" data-t="${t}"><span></span></span><span class="term-name" style="color: ${TERM_COLOR[t]}">${SWITCH_NAME[t] ?? TERM_NAME[t]}</span><button type="button" class="term-i" data-tip="${t}" aria-label="about ${TERM_NAME[t]}">i</button></label>`).join('');
 function markTerms() {
   for (const row of $('termList').children) { const on = !!state.s[row.dataset.t]; row.classList.toggle('on', on); row.querySelector('input').checked = on; }
 }
