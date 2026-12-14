@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<!--
+  PC-SAFT · Confinement: a pure fluid in a pore that is open to a bulk fluid at T and p, from the density
+  functional of Sauer and Gross 2017 with a wall potential. Three geometries (slit, cylinder, sphere) and three
+  walls (hard, Lennard-Jones 9-3, Steele 10-4-3). Four panels: the pore to scale with the fluid in it, the wall
+  potential over the distance from the wall, the density across the pore (the stable state, and the metastable one
+  inside the hysteresis loop), and the mean density over the pressure outside, filling and emptying. The density
+  functional runs in a worker.
+
+  Sources: Sauer and Gross, Ind. Eng. Chem. Res. 2017 (Eqs. 1, 4, 11, 13; the graphite parameters, p. 4122); the
+  wall potentials in the forms of FeOs 0.11; the fluid parameters as on Pure Substances. The engine (pore.js) is
+  checked against FeOs in tests/engines.mjs.
+
+  URL parameters: ?case=<id> picks the case, ?present=1 (or 1.25 to 2) opens the presentation view.
+
+  Author: Julius Sommer, 2026-12-15.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PC-SAFT: Confinement</title>
+<link rel="stylesheet" href="../../../../assets/site.css">
+<link rel="modulepreload" href="../../../../assets/shell.js">
+<link rel="modulepreload" href="../../../../assets/tokens.js">
+<link rel="modulepreload" href="../../../../assets/formulas.js">
+<link rel="modulepreload" href="../../../../assets/plot.js">
+<link rel="modulepreload" href="../../../../assets/workbench.js">
+<link rel="modulepreload" href="../../../../assets/cite.js">
+<link rel="modulepreload" href="../../../../assets/util.js">
+<link rel="modulepreload" href="../fluid.js">
+<link rel="modulepreload" href="../pcsaft.js">
+<link rel="modulepreload" href="../parameters.js">
+<link rel="modulepreload" href="../draw.js">
+<link rel="modulepreload" href="../dft.js">
+<link rel="modulepreload" href="../pore.js">
+<link rel="modulepreload" href="plots.js">
+<link rel="modulepreload" href="../values.js">
+<link rel="modulepreload" href="model.js">
+<link rel="modulepreload" href="../equations.js">
+</head>
+<body>
+<main class="page-wb" data-word="case">
+  <div class="wb-head">
+    <p class="crumbs"><a href="../index.html">PC-SAFT</a> · Confinement</p>
+    <h1>PC-SAFT: Confinement</h1>
+    <p class="lead">A fluid between walls a few molecules apart: it stands in layers, and it condenses below its vapour pressure. Change the geometry of the pore and its wall, and see how much it holds.</p>
+    <div class="wb-banner" role="status"><button type="button" class="term-i" aria-label="what takes the time" aria-describedby="whyI">i</button><span><b>Not instant: about half a second per state.</b></span><span class="wb-busy" id="busy"></span><progress id="bar" max="1" value="0" aria-label="states computed"></progress><span class="wb-more" id="whyI" hidden><span class="tip-title">What takes the time</span><p>Every state is a density profile on a grid of 0.1 Å, solved by 50 to 300 rounds of iteration, and each round averages the density over spheres around every grid point. At each pressure the pore is solved twice, from the gas and from the liquid: 2 states for the pressure on the left and 26 for the isotherm of panel 4. A change of a setting stops the running state and starts over with the new one.</p></span></div>
+  </div>
+
+  <div class="side-open">
+    <section class="sgroup" data-g="pore">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The geometry of the pore and its width from wall to wall: the width of the slit, the diameter of the cylinder or sphere. Click to fold"><span class="sg-name">pore</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl"><span class="seg" id="geo"><button type="button" data-v="slit" title="two flat walls">slit</button><button type="button" data-v="cylinder" title="a round channel">cylinder</button><button type="button" data-v="sphere" title="a closed round cage">sphere</button></span></div>
+        <div class="ctl vctl" data-k="width"></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="wall">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The wall: its potential, and the size, the energy and the density of the solid behind it. A hard wall has a size only. Click to fold"><span class="sg-name">wall</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl"><span class="seg ladder" id="wallSeg"><button type="button" data-v="hard" title="closed within σ_sf, no force beyond">hard wall</button><button type="button" data-v="lj93" title="a Lennard-Jones solid, summed over the half-space behind the wall">Lennard-Jones 9-3</button><button type="button" data-v="steele" title="lattice planes 3.35 Å apart, as in graphite">Steele 10-4-3</button></span></div>
+        <div class="ctl vctl" data-k="sigmaS"></div>
+        <div class="ctl vctl" data-k="epsS"></div>
+        <div class="ctl vctl" data-k="rhoS"></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="state">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The bulk fluid outside the pore: its temperature and its pressure. Click to fold"><span class="sg-name">state</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl vctl" data-k="T"></div>
+        <div class="ctl vctl" data-k="p"></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="fluid">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The fluid and its published parameter sets; hover a set for its source. Click to fold"><span class="sg-name">fluid</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <label class="ctl"><span>substance</span><select id="subSel"></select></label>
+        <div class="ctl"><span class="seg ladder" id="setSeg"></span></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="wb-center">
+    <section class="panel">
+      <h3>1 · The Pore</h3>
+      <p class="sub" id="subPore"></p>
+      <div class="legend" id="legPore"></div>
+      <canvas id="cPore"></canvas>
+    </section>
+    <section class="panel">
+      <h3>2 · Wall Potential</h3>
+      <p class="sub" id="subWall"></p>
+      <div class="legend" id="legWall"></div>
+      <canvas id="cWall"></canvas>
+    </section>
+    <section class="panel">
+      <h3>3 · Density in the Pore</h3>
+      <p class="sub" id="subRho"></p>
+      <div class="legend" id="legRho"></div>
+      <canvas id="cRho"></canvas>
+    </section>
+    <section class="panel">
+      <h3>4 · How Much the Pore Holds</h3>
+      <p class="sub" id="subIso"></p>
+      <div class="legend" id="legIso"></div>
+      <canvas id="cIso"></canvas>
+    </section>
+  </div>
+
+  <aside class="wb-side wb-right" aria-label="Values">
+    <span class="side-title">values</span>
+    <div class="readout-wrap"><table class="readout side" id="readout"></table></div>
+    <p class="side-note" id="sideNote"></p>
+  </aside>
+
+  <p class="note">The fluid parameters are published ones; the wall parameters are illustrative unless a case names their source. Every value on this page is the model's, not a measurement.</p>
+</main>
+<script type="module" src="confinement.js"></script>
+</body>
+</html>

@@ -38,6 +38,14 @@ export const RESPONSES = callout({
 });
 export const VALUE_BOXES = [CRITICAL, STATE_AT, PROPERTIES, RESPONSES];
 
+/** The density functional, term by term: the same box on Interfaces and on Confinement. */
+export const FUNCTIONAL = callout({
+    title: 'The Functional',
+    math: `<i>F</i><sup>res</sup> = ${T_('hs', '<i>F</i><sup>hs</sup>')} + ${T_('chain', '<i>F</i><sup>hc</sup>')} + ${T_('disp', '<i>F</i><sup>disp</sup>')} + ${T_('assoc', '<i>F</i><sup>assoc</sup>')}`,
+    text: 'The same terms as the equation of state [@sauer2017, Eq. 13, p. 4122], each written for a density that varies in space. Hard spheres by fundamental measure theory in its White Bear form, whose bulk limit is the hard-sphere term of PC-SAFT [@sauer2017, p. 4122]. The chain by the functional of Tripathi and Chapman, written for the ideal gas of whole molecules [@sauer2017, Eq. 14, p. 4122]. In a uniform fluid every term returns the bulk PC-SAFT.',
+    symbols: [['hs, hc', 'hard spheres, hard chain']],
+  });
+
 /** What the isotherm and the envelope show and what can be read from them; panel names where they are drawn. */
 export const READING = panel => callout({
   title: 'Reading the Isotherm and the Envelope', panel,

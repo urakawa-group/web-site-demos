@@ -16,6 +16,8 @@ import { rotate, relativeError as relErrTwo } from '../demos/spectroscopy/mcr-al
 import { run, lsC, lsS, relativeError, unimodalFit, chain, congruence, match } from '../demos/spectroscopy/mcr-als/als.js';
 import { bandTest } from '../demos/spectroscopy/mcr-als/bands.js';
 import { readFileSync } from 'node:fs';
+import { poreAt, wallPotential, sphereShell, sphereBall, sphereNormal, cylinderMatrix } from '../demos/thermodynamics/pc-saft/pore.js';
+import { K_B } from '../demos/thermodynamics/pc-saft/pcsaft.js';
 import { saturation, critical, pressure, densityTP, residual, lnPhi, secondVirial, responses, helmholtz, bonding, SCHEMES, schemeName, pairedSites, N_A } from '../demos/thermodynamics/pc-saft/pcsaft.js';
 import { interfaceAt } from '../demos/thermodynamics/pc-saft/dft.js';
 import { pressureMix, lnPhiMix, densityMix, bubblePoint, pxy, tieLine, leverRule } from '../demos/thermodynamics/pc-saft/mixture.js';
@@ -250,6 +252,58 @@ test('PC-SAFT interfaces: the surface tension from the density functional matche
     const I = interfaceAt({ m: r.m, sigma: r.sigma, eps: r.eps, Q: r.Q ?? 0, mu: r.mu ?? 0, kappa: r.kappa ?? 0, epsAB: r.epsAB ?? 0, scheme: r.scheme }, r.T);
     close(I.gamma / r.gamma, 1, 2e-4, `${r.name} at ${r.T} K: γ`);
   }
+});
+
+test('PC-SAFT in a pore: kernels, wall potentials and profiles; a slit matches FeOs', () => {
+  // the curved kernels on profiles whose averages are known: level, and ρ = r²
+  const n = 120, dr = 0.1, R = 1.7, V = 4 / 3 * Math.PI * R ** 3, A = 4 * Math.PI * R * R;
+  const row = (M, i, f) => { let s = 0; for (let j = 0; j < n; j++) s += M[i * n + j] * f((j + 0.5) * dr); return s; };
+  const sq = x => x * x, one = () => 1;
+  const S = { shell: sphereShell(n, dr, R), ball: sphereBall(n, dr, R), normal: sphereNormal(n, dr, R) };
+  const Cy = { shell: cylinderMatrix(n, dr, R, 'shell'), ball: cylinderMatrix(n, dr, R, 'ball'), normal: cylinderMatrix(n, dr, R, 'normal') };
+  for (const i of [0, 5, 30, 60]) {
+    const r = (i + 0.5) * dr;
+    for (const [name, K] of [['sphere', S], ['cylinder', Cy]]) {
+      close(row(K.shell, i, one) / A, 1, 1e-9, `${name}: a level density over the shell`);
+      close(row(K.ball, i, one) / V, 1, 1e-9, `${name}: a level density over the ball`);
+      close(row(K.normal, i, one), 0, 1e-9, `${name}: a level density has no normal part`);
+    }
+    // ρ = r²: over the ball V (r² + 3R²/5) in a sphere and V (r² + 2R²/5) in a cylinder; the normal part is −2 r V in both
+    close(row(S.ball, i, sq) / (V * (r * r + 0.6 * R * R)), 1, 1e-3, 'sphere: r² over the ball');
+    close(row(S.shell, i, sq) / (A * (r * r + R * R)), 1, 2e-3, 'sphere: r² over the shell');
+    close(row(Cy.ball, i, sq) / (V * (r * r + 0.4 * R * R)), 1, 3e-3, 'cylinder: r² over the ball');
+    close(row(Cy.shell, i, sq) / (A * (r * r + 2 / 3 * R * R)), 1, 3e-3, 'cylinder: r² over the shell');
+    if (i >= 30) { close(row(S.normal, i, sq) / (-2 * r * V), 1, 2e-3, 'sphere: the normal part of r²'); close(row(Cy.normal, i, sq) / (-2 * r * V), 1, 2e-3, 'cylinder: the normal part of r²'); }
+  }
+  // reference values in tests/pore-feos.json: every wall potential in every geometry, then the profiles
+  const ref = JSON.parse(readFileSync(new URL('./pore-feos.json', import.meta.url), 'utf8'));
+  const at = (xs, ys, x) => { let i = 0; while (i < xs.length - 2 && xs[i + 1] < x) i++; return ys[i] + (ys[i + 1] - ys[i]) * (x - xs[i]) / (xs[i + 1] - xs[i]); };
+  for (const c of ref.cases) {
+    const [m, sigma, eps] = c.par, sub = { m, sigma, eps }, pore = { geo: c.geo, size: c.size, wall: { kind: c.pot, ...ref.wall } }, name = `${c.fluid}, ${c.geo}, ${c.pot}, ${(c.p / 1e5).toFixed(2)} bar`;
+    c.r.forEach((r, k) => { if (c.V[k] < 30) close(wallPotential(c.geo, c.size, pore.wall, sub, r) / c.T, c.V[k], 2e-4 * (1 + Math.abs(c.V[k])), `${name}: V at ${r}`); });
+    // FeOs holds half of a slit; its curved grids end at the wall, where the two codes part for a strongly
+    // adsorbing wall (up to 15 % in the amount), so a curved pore is compared for the hard wall only
+    const soft = c.pot !== 'hard';
+    if (c.geo !== 'slit' && soft) continue;
+    const P = poreAt(sub, c.T, c.p, pore), half = c.geo === 'slit' ? 2 : 1;
+    assert.ok(P.converged, `${name}: converged`);
+    const tol = c.geo === 'slit' && soft ? 5e-4 : 1.2e-2;   // a hard wall sits on a grid point: 0.1 Å here, another grid in FeOs
+    close(P.amount / N_A / c.moles / half, 1, tol, `${name}: amount`);
+    close(P.omega * K_B * c.T / c.omega / half, 1, tol, `${name}: grand potential`);
+    if (c.geo === 'slit' && soft) { const top = Math.max(...c.rho); c.r.forEach((r, k) => close(at(Array.from(P.x), Array.from(P.rho), r) / (N_A * 1e-30) / top, c.rho[k] / top, 5e-2, `${name}: ρ at ${r}`)); }
+  }
+  // a state is a stationary point of the grand potential in every geometry: dΩ/d ln ρ vanishes at each point
+  { const sub = { m: 2.0729, sigma: 2.7852, eps: 169.21 }, wall = { kind: 'lj93', ...ref.wall };
+    for (const geo of ['slit', 'cylinder', 'sphere']) {
+      const pore = { geo, size: geo === 'slit' ? 30 : 15, wall }, P = poreAt(sub, 250, 365500, pore), h = 1e-4;
+      const om = x => poreAt(sub, 250, 365500, pore, { start: x, maxIter: 1 }).omega;
+      for (const f of [0.3, 0.8, 0.95]) {
+        const k = Math.floor(f * P.lnRho.length), a = Float64Array.from(P.lnRho), b = Float64Array.from(P.lnRho);
+        a[k] += h; b[k] -= h;
+        const w = geo === 'slit' ? 0.1 : geo === 'cylinder' ? 2 * Math.PI * P.x[k] * 0.1 : 4 * Math.PI * P.x[k] ** 2 * 0.1;
+        close((om(a) - om(b)) / (2 * h) / (w * P.rho[k]), 0, 1e-6, `${geo}: stationary at point ${k}`);
+      }
+    } }
 });
 
 console.log('engines: all checks hold');

@@ -281,6 +281,8 @@ const tipOn = (el, html) => {
 };
 for (const b of $('termList').querySelectorAll('.term-i')) tipOn(b, () => termTip(b.dataset.tip));
 tipOn($('modelInfo'), () => MODEL_TIP);
+// the controls of one term stand together: each set takes the colour of its term
+for (const set of document.querySelectorAll('.ctl-set')) set.style.setProperty('--set', TERM_COLOR[set.dataset.t]);
 // a bonding type sets the three numbers of sites; they can then be changed one by one
 $('scheme').innerHTML = Object.keys(SCHEMES).map(k => `<button type="button" data-v="${k}" title="${schemeTitle(k)}">${k}</button>`).join('');
 segClick('scheme', k => { const t = SCHEMES[k]; Object.assign(state.s, { nD: t.d, nA: t.a, nS: t.s }); update(); });

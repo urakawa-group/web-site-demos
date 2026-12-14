@@ -25,6 +25,8 @@ import { CASES as MIX_CASES, solve as mixSolve, ends as mixEnds } from '../demos
 import { critical as pcCritical, diameter } from '../demos/thermodynamics/pc-saft/pcsaft.js';
 import { bubblePoint } from '../demos/thermodynamics/pc-saft/mixture.js';
 import { CASES as IF_CASES, solve as ifSolve } from '../demos/thermodynamics/pc-saft/interface/model.js';
+import { CASES as PORE_CASES, solve as poreSolve, poreOf, moleculeOf } from '../demos/thermodynamics/pc-saft/confinement/model.js';
+import { wallPotential } from '../demos/thermodynamics/pc-saft/pore.js';
 import { substance } from '../demos/thermodynamics/pc-saft/parameters.js';
 import { molL, bar, termsOf, compressibility, helmholtz, densityAt } from '../demos/thermodynamics/pc-saft/fluid.js';
 
@@ -498,6 +500,33 @@ const win = a => a.present.map(p => [p.indexOf(true), p.lastIndexOf(true)]);
     check('if-water', '25 °C: 92 (2B) and 70 (4C) mN/m; X 4 % in the liquid, nearly all in the vapour', `${a.gamma}, ${b.gamma}, ${a.X.at(-1)}, ${a.X[0]}`, C(a.T) === '25' && Math.round(a.gamma) === 92 && Math.round(b.gamma) === 70 && Math.round(100 * a.X.at(-1)) === 4 && a.X[0] > 0.99); }
   { const a = at('methanol'), w = at('water'), M = ifSolve(IF_CASES.find(c => c.id === 'methanol').s, cache).sub, W = ifSolve(IF_CASES.find(c => c.id === 'water').s, cache).sub;
     check('if-methanol', '25 °C: 26.5 against 92; stronger bond; m 1.53; eps 189 against 367 K, about half', `${a.gamma}, ${w.gamma}, ${M.epsAB} > ${W.epsAB}, ${M.m}, ${M.eps}, ${W.eps}`, g1(a) === '26.5' && Math.round(w.gamma) === 92 && M.epsAB > W.epsAB && M.m.toFixed(2) === '1.53' && Math.round(M.eps) === 189 && Math.round(W.eps) === 367 && Math.abs(M.eps / W.eps - 0.5) < 0.05); } }
+
+// PC-SAFT · Confinement
+{ const cache = new Map(), cs = id => structuredClone(PORE_CASES.find(c => c.id === id).s), at = (id, change = {}) => poreSolve({ ...cs(id), ...change }, cache);
+  const mol = v => v * 1e30 / 6.02214076e23 / 1000, r1 = v => mol(v).toFixed(1), near = (a, b, tol) => Math.abs(a / b - 1) <= tol;
+  { const s = cs('liquid'), D = at('liquid'), a = D.stable, pkT = s.p * 1e5 / (1.380649e-23 * s.T) * 1e-30, wallAt = 1.5 * a.rho[0] - 0.5 * a.rho[1];
+    check('pore-liquid', '−183 °C, σ_sf 3.24 Å; 34 mol/L in the middle; at the wall about p/kT = 2.7 mol/L', `${D.sub.sigma}, ${mol(a.rho[a.rho.length >> 1])}, ${mol(wallAt)}, ${mol(pkT)}`,
+      (s.T - 273.15).toFixed(0) === '-183' && ((D.sub.sigma + s.sigmaS) / 2).toFixed(2) === '3.24' && Math.round(mol(a.rho[a.rho.length >> 1])) === 34 && r1(pkT) === '2.7' && near(wallAt, pkT, 0.05));
+    const H = at('liquid', { p: 1000 }).stable; check('pore-liquid', 'at 1000 bar the liquid stands in layers', mol(Math.max(...H.rho)), Math.max(...H.rho) > 2 * H.bulk); }
+  { const s = cs('film'), D = at('film');
+    check('pore-film', '0.3 bar is 22 % of p_sat; 0.040 mol/L outside; film 5.9, full 28.7 mol/L; the film is stable', `${s.p / D.psat}, ${mol(D.stable.bulk)}, ${mol(D.stable.mean)}, ${mol(D.other?.mean)}`,
+      Math.round(100 * s.p / D.psat) === 22 && mol(D.stable.bulk).toFixed(3) === '0.040' && r1(D.stable.mean) === '5.9' && D.other && r1(D.other.mean) === '28.7' && D.full === false); }
+  { const s = cs('condense'), D = at('condense'), two = f => !!at('condense', { p: +(f * D.psat).toPrecision(4) }).other;
+    check('pore-condense', '0.8 bar is 60 % of p_sat; 0.11 mol/L outside; full 31.4, film 9.1 mol/L; full is stable', `${s.p / D.psat}, ${mol(D.stable.bulk)}, ${mol(D.stable.mean)}, ${mol(D.other?.mean)}`,
+      Math.round(100 * s.p / D.psat) === 60 && mol(D.stable.bulk).toFixed(2) === '0.11' && r1(D.stable.mean) === '31.4' && D.other && r1(D.other.mean) === '9.1' && D.full === true);
+    check('pore-condense', 'two states from 20 to 60 % of p_sat, one at 15 and at 65 %', [0.15, 0.2, 0.6, 0.65].map(two).join(', '), !two(0.15) && two(0.2) && two(0.6) && !two(0.65)); }
+  { const C = at('cylinder'), Sl = at('film'), Sp = at('sphere'), deep = id => { const s = cs(id), P = poreOf(s), u = moleculeOf(s).sub; let lo = 0; for (let x = 0.01; x < 15; x += 0.01) lo = Math.min(lo, wallPotential(P.geo, P.size, P.wall, u, x) / s.T); return lo; };
+    check('pore-cylinder', 'same width and pressure as the film: cylinder full at 28.2, slit 5.9 mol/L; wells −8.4 and −6.9 kT', `${mol(C.stable.mean)}, ${mol(Sl.stable.mean)}, ${deep('cylinder')}, ${deep('film')}`,
+      !C.other && r1(C.stable.mean) === '28.2' && r1(Sl.stable.mean) === '5.9' && deep('cylinder').toFixed(1) === '-8.4' && deep('film').toFixed(1) === '-6.9' && cs('cylinder').width === cs('film').width && cs('cylinder').p === cs('film').p);
+    check('pore-sphere', '26.6 mol/L; the deepest well of the three; sphere and cylinder full, slit a film', `${mol(Sp.stable.mean)}, ${deep('sphere')}`,
+      r1(Sp.stable.mean) === '26.6' && deep('sphere') < deep('cylinder') && deep('cylinder') < deep('film') && Sp.stable.mean > 4 * Sl.stable.mean && C.stable.mean > 4 * Sl.stable.mean); }
+  { const s = cs('graphite'), D = at('graphite');
+    check('pore-graphite', '7 °C, 20 bar about half of p_sat; graphite 3.40 Å, 28.0 K, 0.114 Å⁻³; 0.99 outside, 9.3 mol/L in the pore, nine times', `${s.p / D.psat}, ${mol(D.stable.bulk)}, ${mol(D.stable.mean)}`,
+      (s.T - 273.15).toFixed(0) === '7' && Math.abs(s.p / D.psat - 0.5) < 0.05 && s.sigmaS === 3.4 && s.epsS === 28 && s.rhoS === 0.114 && mol(D.stable.bulk).toFixed(2) === '0.99' && r1(D.stable.mean) === '9.3' && Math.round(D.stable.mean / D.stable.bulk) === 9); }
+  { const s = cs('supercritical'), D = at('supercritical');
+    check('pore-supercritical', '47 °C above Tc 305 K; one state; 17.3 against 10.0 mol/L', `${D.Tc}, ${mol(D.stable.mean)}, ${mol(D.stable.bulk)}`,
+      (s.T - 273.15).toFixed(0) === '47' && Math.round(D.Tc) === 305 && s.T > D.Tc && !D.psat && !D.other && r1(D.stable.mean) === '17.3' && r1(D.stable.bulk) === '10.0'); }
+}
 
 assert.equal(failed, 0, `${failed} statement(s) of the case texts no longer hold`);
 console.log('claims: all case texts hold');

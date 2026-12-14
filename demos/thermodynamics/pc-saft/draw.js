@@ -147,21 +147,20 @@ export function drawMolecule(cv, sub, terms, sc, T) {
     charge([a0[0] - 0.55 * r, a0[1]], '−', TERM_COLOR.quad, f); charge(mid, '+', TERM_COLOR.quad, f); charge([end[0] + 0.55 * r, end[1]], '−', TERM_COLOR.quad, f);
   }
   if (terms.assoc && sub.kappa > 0) {
-    // on the first segment, facing out and a little down, clear of the radius arrow: donors (filled) and acceptors
-    // (rings) in turn, then the sites that bond with their like (pale); closer and smaller the more there are
-    const { d = 0, a = 0, s = 0 } = sitesOf(sub), kinds = [];
-    for (let i = 0; i < Math.max(d, a); i++) { if (i < d) kinds.push('d'); if (i < a) kinds.push('a'); }
-    for (let i = 0; i < s; i++) kinds.push('s');
-    const n = kinds.length, gap = Math.min(1.2, 2.9 / Math.max(n - 1, 1)), rad = Math.min(0.18, 0.42 * gap) * r;
-    kinds.forEach((k, i) => {
-      const ang = Math.PI - 0.3 + (i - (n - 1) / 2) * gap, q = [a0[0] + r * Math.cos(ang), a0[1] + r * Math.sin(ang)];
-      if (k === 'd') dot(q, TERM_COLOR.assoc, SEG_EDGE, rad); else if (k === 'a') dot(q, C.surface, TERM_COLOR.assoc, rad); else dot(q, SITE_LIKE, TERM_COLOR.assoc, rad);
-    });
+    // on the half of the first segment that faces out, each site in a place of its own that does not move when
+    // the numbers change: donors (filled) above the axis of the chain, acceptors (rings) below it, the k-th of a
+    // kind always at the same angle, counted from the axis; sites that bond with their like (pale) around the axis
+    // where they are alone, and below the far end of the segment where there are donors or acceptors too
+    const { d = 0, a = 0, s = 0 } = sitesOf(sub), rad = 0.16 * r, SLOT = 0.42, FIRST = 0.3;
+    const put = (ang, fill, edge) => dot([a0[0] + r * Math.cos(ang), a0[1] + r * Math.sin(ang)], fill, edge, rad);
+    for (let k = 0; k < d; k++) put(Math.PI + FIRST + k * SLOT, TERM_COLOR.assoc, SEG_EDGE);
+    for (let k = 0; k < a; k++) put(Math.PI - FIRST - k * SLOT, C.surface, TERM_COLOR.assoc);
+    for (let k = 0; k < s; k++) put(d || a ? 0.55 + k * SLOT : Math.PI + (k - (s - 1) / 2) * SLOT, SITE_LIKE, TERM_COLOR.assoc);
   }
-  // the radius: from the centre of the first segment upward, turned 21° to the left, where nothing else is drawn;
+  // the radius: from the centre of the first segment upward, turned 21° to the right, clear of the sites on the left;
   // its name to the right of its middle
   {
-    const [x, y] = a0, a = -Math.PI / 2 - 21 * Math.PI / 180, ex = x + r * Math.cos(a), ey = y + r * Math.sin(a);
+    const [x, y] = a0, a = -Math.PI / 2 + 21 * Math.PI / 180, ex = x + r * Math.cos(a), ey = y + r * Math.sin(a);
     arrow(ctx, x, y, ex, ey, C['ink-700'], 1.2 * sc, 6 * sc);
     ctx.fillStyle = C['ink-700']; circle([x, y], 1.8 * sc); ctx.fill();
     p.text('*σ*/2', ((x + ex) / 2 + 6 * sc) / W, 1 - ((y + ey) / 2 + 4 * sc) / H, C['ink-700'], 'left', undefined, false);

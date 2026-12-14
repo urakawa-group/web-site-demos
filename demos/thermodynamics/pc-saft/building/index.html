@@ -52,6 +52,14 @@
   </div>
 
   <div class="side-open">
+    <section class="sgroup" data-g="state">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The state: the temperature of panels 2 and 3, of the isotherm and of the line in the envelope, and the pressure of the ring in panel 4 and of the values on the right. Click to fold"><span class="sg-name">state</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl vctl" data-k="T"></div>
+        <div class="ctl vctl" data-k="p"></div>
+      </div>
+    </section>
+
     <section class="sgroup" data-g="model">
       <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Which terms of the model are on. Click to fold"><span class="sg-name">model</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
@@ -63,25 +71,19 @@
     <section class="sgroup" data-g="molecule">
       <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The pure-component parameters: segments, their size, their attraction, the hydrogen bond and its sites, the quadrupole and the dipole, each in the colour of its term. A parameter is grey while its term is off. Click to fold"><span class="sg-name">molecule</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
-        <div class="ctl vctl" data-k="m"></div>
-        <div class="ctl vctl" data-k="sigma"></div>
-        <div class="ctl vctl" data-k="eps"></div>
-        <div class="ctl vctl" data-k="kappa"></div>
-        <div class="ctl vctl" data-k="epsAB"></div>
-        <div class="ctl"><span class="term-head">bonding type</span><span class="seg tight" id="scheme"></span></div>
-        <div class="ctl vctl" data-k="nD"></div>
-        <div class="ctl vctl" data-k="nA"></div>
-        <div class="ctl vctl" data-k="nS"></div>
-        <div class="ctl vctl" data-k="Q"></div>
-        <div class="ctl vctl" data-k="mu"></div>
-      </div>
-    </section>
-
-    <section class="sgroup" data-g="state">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The state: the temperature of panels 2 and 3, of the isotherm and of the line in the envelope, and the pressure of the ring in panel 4 and of the values on the right. Click to fold"><span class="sg-name">state</span><span class="sg-sum"></span></button></div>
-      <div class="sg-body">
-        <div class="ctl vctl" data-k="T"></div>
-        <div class="ctl vctl" data-k="p"></div>
+        <div class="ctl-set" data-t="chain"><div class="ctl vctl" data-k="m"></div></div>
+        <div class="ctl-set" data-t="hs"><div class="ctl vctl" data-k="sigma"></div></div>
+        <div class="ctl-set" data-t="disp"><div class="ctl vctl" data-k="eps"></div></div>
+        <div class="ctl-set" data-t="assoc">
+          <div class="ctl vctl" data-k="kappa"></div>
+          <div class="ctl vctl" data-k="epsAB"></div>
+          <div class="ctl"><span class="term-head set-name">bonding type</span><span class="seg tight" id="scheme"></span></div>
+          <div class="ctl vctl" data-k="nD"></div>
+          <div class="ctl vctl" data-k="nA"></div>
+          <div class="ctl vctl" data-k="nS"></div>
+        </div>
+        <div class="ctl-set" data-t="quad"><div class="ctl vctl" data-k="Q"></div></div>
+        <div class="ctl-set" data-t="dip"><div class="ctl vctl" data-k="mu"></div></div>
       </div>
     </section>
   </div>

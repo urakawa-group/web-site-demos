@@ -14,7 +14,7 @@ import { molL, bar } from '../fluid.js';
 import { SOURCES, SUBSTANCES, setTitle } from '../parameters.js';
 import { TERM_COLOR, TOTAL, NOW } from '../draw.js';
 import { T_UNITS, tipRow, num, tStr as tText } from '../values.js';
-import { T_ } from '../equations.js';
+import { FUNCTIONAL } from '../equations.js';
 import { CASES, moleculeOf, criticalT, curveTs } from './model.js';
 import { drawDensity, drawOmega, drawProfiles, drawGamma, drawWaiting } from './plots.js';
 
@@ -37,12 +37,7 @@ const EQUATIONS = [
     text: 'Setting the derivative of the grand potential to zero gives the profile [@sauer2017, Eq. 4, p. 4121]. The residual functional holds the ideal-gas part of the chain term, (<i>m</i> − 1) <i>ρ</i>(ln <i>ρ</i> − 1) [@sauer2017, Eq. 14, p. 4122]; moved to the left, the page solves <i>m</i> ln <i>ρ</i>(<i>z</i>) = <i>m</i> ln <i>ρ</i><sup>b</sup> − (<i>c</i>(<i>z</i>) − <i>c</i><sup>b</sup>), with <i>c</i> the derivative of the rest, by Picard steps with Anderson mixing from a tanh between the two bulk densities.',
     symbols: [['b', 'bulk, vapour or liquid at coexistence'], ['<i>c</i>', 'δ<i>F</i><sup>res</sup>/δ<i>ρ</i> without the ideal part of the chain']],
   }),
-  callout({
-    title: 'The Functional',
-    math: `<i>F</i><sup>res</sup> = ${T_('hs', '<i>F</i><sup>hs</sup>')} + ${T_('chain', '<i>F</i><sup>hc</sup>')} + ${T_('disp', '<i>F</i><sup>disp</sup>')} + ${T_('assoc', '<i>F</i><sup>assoc</sup>')}`,
-    text: 'The same terms as the equation of state [@sauer2017, Eq. 13, p. 4122], each written for a density that varies in space. Hard spheres by fundamental measure theory in its White Bear form, whose bulk limit is the hard-sphere term of PC-SAFT [@sauer2017, p. 4122]. The chain by the functional of Tripathi and Chapman, written for the ideal gas of whole molecules [@sauer2017, Eq. 14, p. 4122]. In a uniform fluid every term returns the bulk PC-SAFT.',
-    symbols: [['hs, hc', 'hard spheres, hard chain']],
-  }),
+  FUNCTIONAL,
   callout({
     title: 'Dispersion at a Weighted Density',
     math: `${S_('<i>ρ̄</i>', '')}(<b>r</b>) = ${frac('3', '4π<i>ψ</i>³<i>d</i>³')} ∫ <i>ρ</i>(<b>r</b>′) Θ(<i>ψd</i> − |<b>r</b> − <b>r</b>′|) d<b>r</b>′, &emsp; ${frac('<i>F</i><sup>disp</sup>', '<i>kT</i>')} = ∫ <i>ρ̄</i> <i>ã</i><sup>disp</sup>(<i>ρ̄</i>) d<b>r</b>`,

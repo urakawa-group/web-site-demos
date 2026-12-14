@@ -40,8 +40,13 @@ const shell = (R, dz) => kernel(s => 2 * Math.PI * R * s, R, dz);
 const ball = (R, dz) => kernel(s => Math.PI * (R * R * s - s ** 3 / 3), R, dz);
 const normal = (R, dz) => kernel(s => Math.PI * s * s, R, dz);
 
+/** The kernels of the functional for hard-sphere diameter d on a grid of spacing dz, by name. */
+export const kernelsFor = (d, dz) => ({ shell: shell(d / 2, dz), ball: ball(d / 2, dz), normal: normal(d / 2, dz), cshell: shell(d, dz), cball: ball(d, dz), att: ball(PSI * d, dz) });
+/** The widest kernel, in grid points: how far a profile has to be padded. */
+export const reach = K => Math.max(...Object.values(K).map(k => k.K));
+
 /** n_i = Σ_k ρ_{i−k} W_k on the inner points; ext holds the profile with K padding points on each side. */
-function conv(ext, pad, n, { W, K }) {
+export function conv(ext, pad, n, { W, K }) {
   const out = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     let s = 0;
@@ -51,7 +56,7 @@ function conv(ext, pad, n, { W, K }) {
   return out;
 }
 /** The transposed sum, c_j = Σ_k g_{j+k} W_k, for the functional derivative; g also padded. */
-function convT(ext, pad, n, { W, K }) {
+export function convT(ext, pad, n, { W, K }) {
   const out = new Float64Array(n);
   for (let j = 0; j < n; j++) {
     let s = 0;
@@ -69,14 +74,24 @@ function f3(n3) {
 }
 
 /**
- * The functional on a padded profile: the local residual Helmholtz energy density Φ (in kT per Å³) on the inner
- * points and its functional derivative c = δF_res/δρ (in kT), for all of ext that is inner. ext: the density with
- * pad bulk points on each side.
+ * The operators of a planar profile: ext holds the density with pad points on each side (the bulk, or nothing
+ * beyond a wall); the weighted densities are sums over the kernels K, the functional derivative the transposed sums.
+ * edge 'hold' repeats the end values of a derivative into the padding (bulk on both sides), 'zero' leaves it empty.
  */
-function functional(sub, T, ext, pad, n, K, memo = {}) {
-  const m = sub.m, d = diameter(sub, T), R = d / 2, PI = Math.PI;
+export function planarOps(ext, pad, n, K, edge = 'hold') {
+  return { conv: name => conv(ext, pad, n, K[name]), back: (g, name) => convT(edge === 'zero' ? zeroPadded(g, pad) : padded(g, pad), pad, n, K[name]) };
+}
+
+/**
+ * The functional of a density profile: the local residual Helmholtz energy density Φ (in kT per Å³) on its n points
+ * and the functional derivative c = δF_res/δρ (in kT). dens: the density on the points. ops: how this geometry
+ * averages, { conv(name): the weighted density of kernel `name`, back(g, name): the transposed average of g }, with
+ * the names of kernelsFor ('normal' is the component of the shell's normal along the coordinate).
+ */
+export function functional(sub, T, dens, ops, memo = {}) {
+  const m = sub.m, d = diameter(sub, T), R = d / 2, PI = Math.PI, n = dens.length;
   // hard spheres
-  const n2 = conv(ext, pad, n, K.shell).map(v => m * v), n3 = conv(ext, pad, n, K.ball).map(v => m * v), nv = conv(ext, pad, n, K.normal).map(v => m * v);
+  const n2 = ops.conv('shell').map(v => m * v), n3 = ops.conv('ball').map(v => m * v), nv = ops.conv('normal').map(v => m * v);
   const phi = new Float64Array(n), g2 = new Float64Array(n), g3 = new Float64Array(n), gv = new Float64Array(n);
   const a0 = 1 / (4 * PI * R * R), a1 = 1 / (4 * PI * R), c36 = 1 / (36 * PI);
   for (let i = 0; i < n; i++) {
@@ -87,16 +102,15 @@ function functional(sub, T, ext, pad, n, K, memo = {}) {
     g3[i] = a0 * x2 / u + a1 * (x2 * x2 - xv * xv) / (u * u) + (x2 ** 3 - 3 * x2 * xv * xv) * dF * c36;
     gv[i] = -2 * a1 * xv / u - 6 * x2 * xv * F * c36;
   }
-  const back = (g, k) => convT(padded(g, pad), pad, n, k);
   const c = new Float64Array(n);
-  const ch2 = back(g2, K.shell), ch3 = back(g3, K.ball), chv = back(gv, K.normal);
+  const ch2 = ops.back(g2, 'shell'), ch3 = ops.back(g3, 'ball'), chv = ops.back(gv, 'normal');
   for (let j = 0; j < n; j++) c[j] = m * (ch2[j] + ch3[j] + chv[j]);
   // chain, for every m but 1 (below 1 it adds back what the m spheres overcount)
   if (m !== 1) {
-    const vb = conv(ext, pad, n, K.cball), lam = conv(ext, pad, n, K.cshell).map(v => v / (4 * PI * d * d));
+    const vb = ops.conv('cball'), lam = ops.conv('cshell').map(v => v / (4 * PI * d * d));
     const gl = new Float64Array(n), gz = new Float64Array(n), loc = new Float64Array(n);
     for (let i = 0; i < n; i++) {
-      const z2 = m / (8 * d) * vb[i], z3 = m / 8 * vb[i], u = 1 / (1 - z3), q = d * z2, rho = ext[pad + i], L = Math.abs(lam[i]) + 1e-300;
+      const z2 = m / (8 * d) * vb[i], z3 = m / 8 * vb[i], u = 1 / (1 - z3), q = d * z2, rho = dens[i], L = Math.abs(lam[i]) + 1e-300;
       const y = u + 1.5 * q * u * u + 0.5 * q * q * u ** 3;
       const y2 = 1.5 * d * u * u + d * q * u ** 3, y3 = u * u + 3 * q * u ** 3 + 1.5 * q * q * u ** 4;
       phi[i] += -(m - 1) * rho * (Math.log(y * L) - 1);
@@ -104,21 +118,21 @@ function functional(sub, T, ext, pad, n, K, memo = {}) {
       gl[i] = -(m - 1) * rho / L / (4 * PI * d * d);
       gz[i] = -(m - 1) * rho * (y2 / y * m / (8 * d) + y3 / y * m / 8);
     }
-    const cl = back(gl, K.cshell), cz = back(gz, K.cball);
+    const cl = ops.back(gl, 'cshell'), cz = ops.back(gz, 'cball');
     for (let j = 0; j < n; j++) c[j] += loc[j] + cl[j] + cz[j];
   }
   // dispersion and the polar terms, at the density averaged over a sphere of radius ψd
-  const V = 4 / 3 * PI * (PSI * d) ** 3, rb = conv(ext, pad, n, K.att).map(v => v / V);
+  const V = 4 / 3 * PI * (PSI * d) ** 3, rb = ops.conv('att').map(v => v / V);
   const att = r => (r > 0 ? r * sumAtt(helmholtz(sub, T, r, ATT)) : 0);
   const ga = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     const r = rb[i], h = 1e-6 * r;
     phi[i] += att(r);
-    ga[i] = (att(r + h) - att(r - h)) / (2 * h) / V;
+    ga[i] = r > 0 ? (att(r + h) - att(r - h)) / (2 * h) / V : 0;   // no fluid within reach: nothing to attract
   }
-  const ca = back(ga, K.att);
+  const ca = ops.back(ga, 'att');
   for (let j = 0; j < n; j++) c[j] += ca[j];
-  if (sub.kappa > 0) memo.X = association(sub, T, ext, pad, n, K, phi, c, back);
+  if (sub.kappa > 0) memo.X = association(sub, T, ops, n, phi, c);
   return { phi, c };
 }
 
@@ -130,10 +144,10 @@ function functional(sub, T, ext, pad, n, K, memo = {}) {
  *   Φ = 2nA (ln X − X + 1) − c y n² A² X²,  ∂Φ/∂A = 2n ln X,  ∂Φ/∂y = −c n² A² X²  (at the X of the mass action).
  * Adds to phi and c in place and returns X.
  */
-function association(sub, T, ext, pad, n, K, phi, c, back) {
+function association(sub, T, ops, n, phi, c) {
   const m = sub.m, d = diameter(sub, T), R = d / 2, ns = pairedSites(sub), cs = sub.kappa * sub.sigma ** 3 * Math.expm1(sub.epsAB / T);
   const P = m * Math.PI * d * d;   // n2 = P n0
-  const n0 = conv(ext, pad, n, K.shell).map(v => v / (4 * Math.PI * R * R)), nv = conv(ext, pad, n, K.normal).map(v => m * v), n3 = conv(ext, pad, n, K.ball).map(v => m * v);
+  const n0 = ops.conv('shell').map(v => v / (4 * Math.PI * R * R)), nv = ops.conv('normal').map(v => m * v), n3 = ops.conv('ball').map(v => m * v);
   const g0 = new Float64Array(n), gv = new Float64Array(n), g3 = new Float64Array(n), Xs = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     const x0 = n0[i], v = nv[i], u = 1 / (1 - n3[i]);
@@ -153,11 +167,17 @@ function association(sub, T, ext, pad, n, K, phi, c, back) {
     gv[i] = qA * dAv + qy * dyxi * dxiv;
     g3[i] = qy * dy3;
   }
-  const c0 = back(g0, K.shell), cv = back(gv, K.normal), c3 = back(g3, K.ball);
+  const c0 = ops.back(g0, 'shell'), cv = ops.back(gv, 'normal'), c3 = ops.back(g3, 'ball');
   for (let j = 0; j < n; j++) c[j] += c0[j] / (4 * Math.PI * R * R) + m * (cv[j] + c3[j]);
   return Xs;
 }
 const sumAtt = a => a.disp + a.quad + a.dip;
+/** g with pad empty points on each side: beyond a wall there is nothing. */
+function zeroPadded(g, pad) {
+  const out = new Float64Array(g.length + 2 * pad);
+  out.set(g, pad);
+  return out;
+}
 /** g with pad copies of its end values on each side, for the transposed sums. */
 function padded(g, pad) {
   const n = g.length, out = new Float64Array(n + 2 * pad);
@@ -179,21 +199,21 @@ export function interfaceAt(sub, T, opts = {}) {
   const L = opts.L ?? Math.min(Math.max(14 * diameter(sub, T) / Math.sqrt(Math.max(1 - T / Tc, 1e-4)), 60), 240);
   const { n = Math.round(L / 0.1), tol = 1e-10, maxIter = 1000 } = opts;
   const dz = L / n, d = diameter(sub, T);
-  const K = { shell: shell(d / 2, dz), ball: ball(d / 2, dz), normal: normal(d / 2, dz), cshell: shell(d, dz), cball: ball(d, dz), att: ball(PSI * d, dz) };
-  const pad = Math.max(...Object.values(K).map(k => k.K)) + 2;
+  const K = kernelsFor(d, dz), pad = reach(K) + 2;
   const z = Float64Array.from({ length: n }, (_, i) => (i + 0.5) * dz);
   const { rhoV, rhoL } = sat;
   const ext = new Float64Array(n + 2 * pad);
   const fill = rho => { for (let i = 0; i < ext.length; i++) ext[i] = i < pad ? rhoV : i >= pad + n ? rhoL : rho[i - pad]; };
   // the bulk on both sides through the same discrete functional, so the two ends are consistent with the box
-  const bulk = r => { const e = new Float64Array(n + 2 * pad).fill(r); return functional(sub, T, e, pad, n, K, {}); };
+  const memo = {};
+  const on = e => functional(sub, T, e.subarray(pad, pad + n), planarOps(e, pad, n, K), memo);
+  const bulk = r => on(new Float64Array(n + 2 * pad).fill(r));
   const bV = bulk(rhoV), bL = bulk(rhoL), cV = bV.c[n >> 1], cL = bL.c[n >> 1];
   const mu = (sub.m * Math.log(rhoL) + cL + sub.m * Math.log(rhoV) + cV) / 2;   // μ/kT; both ends agree to the engine's accuracy
   // start from a tanh between the two densities
   let x = Float64Array.from(z, v => Math.log(rhoV + (rhoL - rhoV) * 0.5 * (1 + Math.tanh((v - L / 2) / (0.6 * d))))) ;
   // Picard steps on ln ρ with Anderson mixing of the last few
-  const memo = {};
-  const G = xs => { fill(xs.map(Math.exp)); const { c } = functional(sub, T, ext, pad, n, K, memo); return Float64Array.from(c, (cj, j) => (mu - cj) / sub.m); };
+  const G = xs => { fill(xs.map(Math.exp)); const { c } = on(ext); return Float64Array.from(c, (cj, j) => (mu - cj) / sub.m); };
   const hist = [], M = opts.M ?? 6, beta = opts.beta ?? 0.15, trace = opts.trace;
   // Anderson mixing reaches a floor of rounding noise; keep the best profile and stop when it no longer improves
   let err = Infinity, it = 0, best = { err: Infinity, x }, stall = 0;
@@ -210,7 +230,7 @@ export function interfaceAt(sub, T, opts = {}) {
   x = best.x; err = best.err;
   const rho = x.map(Math.exp);
   fill(rho);
-  const { phi } = functional(sub, T, ext, pad, n, K, memo);
+  const { phi } = on(ext);
   // the surface tension: the grand potential per area above the bulk, ∫ (ω + p) dz, ω/kT = mρ(ln ρ − 1) + Φ − μρ
   const pkT = sat.p / (K_B * T * 1e30);
   const omega = new Float64Array(n);   // ω + p, in MPa: the integrand of the surface tension
@@ -220,7 +240,7 @@ export function interfaceAt(sub, T, opts = {}) {
 }
 
 /** One Anderson step from the history of { x, r }: the mix that minimises the residual, damped by beta. */
-function anderson(hist, beta) {
+export function anderson(hist, beta) {
   const k = hist.length, last = hist[k - 1];
   if (k === 1) return Float64Array.from(last.x, (v, i) => v + beta * last.r[i]);
   // minimise |r_k + Σ γ_j (r_j − r_k)|
