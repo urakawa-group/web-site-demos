@@ -15,6 +15,7 @@ export const SOURCES = {
   gross2005: { key: 'Gross.EquationofstateContributionPolar.2005' },
   gv2006: { key: 'Gross.EquationofstateContributionPolar.2006' },
   chapman: { key: 'Chapman.SAFTEquationofstateSolution.1989', lead: 'Gubbins' },
+  hr1990: { key: 'Huang.EquationStateSmall.1990', lead: 'Radosz' },
   roosta: { key: 'Roosta.TuningPCPSAFTEquation.2025' },
   sauer2017: { key: 'Sauer.ClassicalDensityFunctional.2017', lead: 'Gross' },
   raju: { key: 'Raju.VaporLiquidInterfacial.2026', lead: 'Vlugt' },

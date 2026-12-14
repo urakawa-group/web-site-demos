@@ -12,7 +12,7 @@
  * comps: a list of substances as in pcsaft.js ({ m, sigma, eps, kappa, epsAB, scheme, Q, mu }); x: mole
  * fractions; T in K; rho the number density of molecules in Å⁻³; kij a symmetric matrix (kij[i][j]).
  */
-import { CONSTANTS as K, saturation } from './pcsaft.js';
+import { CONSTANTS as K, saturation, pairedSites } from './pcsaft.js';
 
 export const K_B = 1.380649e-23;
 const ALL = { hs: true, chain: true, disp: true, assoc: true, quad: true, dip: true };
@@ -66,7 +66,7 @@ export function helmholtzMix(comps, x, T, rho, kij, terms = ALL) {
   // association: every component's donors and acceptors share one X (2B: one of each, 4C: two of each); the cross
   // energy and volume by eqs 2 and 3 of Gross and Sadowski 2002; Δ with σij³ and the contact value g_ij
   let assoc = 0, X = comps.map(() => 1);
-  const sites = comps.map(c => (c.kappa > 0 ? (c.scheme === '4C' ? 2 : 1) : 0));
+  const sites = comps.map(c => (c.kappa > 0 ? pairedSites(c) : 0));
   if (terms.assoc && sites.some(s => s) && rho > 0) {
     const D = comps.map((ci, i) => comps.map((cj, j) => {
       if (!sites[i] || !sites[j]) return 0;

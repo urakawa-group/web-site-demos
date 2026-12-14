@@ -26,8 +26,8 @@ export function drawWaiting(cv, text, sc, xlabel = '', ylabel = '') {
 
 /**
  * Panel 1: the density across the interface, the equimolar surface at z = 0, the bulk densities dashed, the
- * 10 to 90 % width shaded. For an associating substance also the fraction X of non-bonded sites, on the right
- * axis from 0 to 1.
+ * 10 to 90 % width shaded. For an associating substance also the fraction X of non-bonded sites, on a scale of
+ * its own from 0 to 1, ticked at the right edge.
  */
 export function drawDensity(cv, { at }, sc) {
   const x = zRange(at), rL = molL(at.sat.rhoL), rV = molL(at.sat.rhoV), y = [0, 1.18 * rL];
@@ -41,10 +41,14 @@ export function drawDensity(cv, { at }, sc) {
   p.line(x, [rV, rV], C['ink-300'], CHART.lineThin, CHART.dash);
   p.line([0, 0], y, C['ink-300'], CHART.lineThin, [2, 3]);
   if (at.X) {
-    const sx = v => v * y[1];   // X from 0 to 1 on the right axis
+    const sx = v => v * 1.1 * rL;   // X from 0 to 1 on a scale of its own: 1 a little above the liquid, inside the frame
     p.line(zs, idx.map(i => sx(at.X[i])), TERM_COLOR.assoc, CHART.lineData, CHART.dash);
-    // its scale inside the right edge, in its colour: X = 0, 0.5, 1
-    for (const v of [0.5, 1]) p.text(`*X* = ${v}`, x[1] - 0.02 * (x[1] - x[0]), sx(v) - 0.035 * y[1], TERM_COLOR.assoc, 'right', ...no);
+    // its scale at the right edge, in its colour: a tick and its value at X = 0.5 and 1
+    const dx = x[1] - x[0];
+    for (const v of [0.5, 1]) {
+      p.line([x[1] - 0.025 * dx, x[1]], [sx(v), sx(v)], TERM_COLOR.assoc, CHART.lineData);
+      p.text(`*X* = ${v}`, x[1] - 0.035 * dx, sx(v) - 0.02 * y[1], TERM_COLOR.assoc, 'right', ...no);
+    }
   }
   p.line(zs, idx.map(i => molL(at.rho[i])), TOTAL, CHART.lineData);
   p.text('vapour', x[0] + 0.03 * (x[1] - x[0]), rV + 0.05 * y[1], C['ink-500'], 'left', ...no);

@@ -15,7 +15,7 @@
  * sub as in pcsaft.js, T in K. Lengths in Å, densities in molecules per Å³. tests/engines.mjs checks the surface
  * tension against FeOs.
  */
-import { helmholtz, diameter, saturation, critical, K_B } from './pcsaft.js';
+import { helmholtz, diameter, saturation, critical, pairedSites, K_B } from './pcsaft.js';
 
 export const PSI = 1.3862;
 const ATT = { disp: true, quad: true, dip: true };
@@ -131,7 +131,7 @@ function functional(sub, T, ext, pad, n, K, memo = {}) {
  * Adds to phi and c in place and returns X.
  */
 function association(sub, T, ext, pad, n, K, phi, c, back) {
-  const m = sub.m, d = diameter(sub, T), R = d / 2, ns = sub.scheme === '4C' ? 2 : 1, cs = sub.kappa * sub.sigma ** 3 * Math.expm1(sub.epsAB / T);
+  const m = sub.m, d = diameter(sub, T), R = d / 2, ns = pairedSites(sub), cs = sub.kappa * sub.sigma ** 3 * Math.expm1(sub.epsAB / T);
   const P = m * Math.PI * d * d;   // n2 = P n0
   const n0 = conv(ext, pad, n, K.shell).map(v => v / (4 * Math.PI * R * R)), nv = conv(ext, pad, n, K.normal).map(v => m * v), n3 = conv(ext, pad, n, K.ball).map(v => m * v);
   const g0 = new Float64Array(n), gv = new Float64Array(n), g3 = new Float64Array(n), Xs = new Float64Array(n);

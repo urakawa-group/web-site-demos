@@ -6,8 +6,9 @@
  * Settings:
  *   hs, chain, disp, assoc, quad, dip   which terms are on (fluid.js: what each needs)
  *   m, sigma, eps, kappa, epsAB, Q, mu   the molecule (pcsaft.js); without the chain term m is 1, one sphere
+ *   nD, nA, nS   its association sites: donors, acceptors, and sites that bond with their like (pcsaft.js: SCHEMES)
  *   T, p     the state, K and bar: panels 2, 3, the isotherm, the values on the right
- *   view2    'lj' | 'eq1' | 'u' | 'd': the pair potential in three steps (Lennard-Jones, eq 1, PCP-SAFT), or how d(T) comes from it
+ *   view2    'lj' | 'eq1' | 'u' | 'd': the pair potential in three steps (Lennard-Jones, eq 1, PC-SAFT), or how d(T) comes from it
  *   view3    'a' | 'Z', and add3 'each' | 'sum': every term by itself, or added up one after the other
  *   view4    'envelope' | 'isotherm'
  */
@@ -17,7 +18,9 @@ import { substance } from '../parameters.js';
 const pick = (id, ...keys) => Object.fromEntries(keys.map(k => [k, substance(id)[k] ?? 0]));
 export const MOLECULE = ['m', 'sigma', 'eps', 'kappa', 'epsAB', 'Q', 'mu'];
 const methanol = pick('methanol', ...MOLECULE), co2 = pick('co2', ...MOLECULE), acetone = pick('acetone', ...MOLECULE);
-export const base = { ...termsOf(4), ...methanol, T: 300, p: 1, view2: 'u', view3: 'a', add3: 'each', view4: 'envelope' };
+// water with four sites: the 4C set of Tsochantaris et al. 2020, as on Pure Substances
+const W4 = substance('water', 'tsochantaris'), water4C = { ...Object.fromEntries(MOLECULE.map(k => [k, W4[k] ?? 0])), nD: 2, nA: 2, nS: 0 };
+export const base = { ...termsOf(4), ...methanol, nD: 1, nA: 1, nS: 0, T: 300, p: 1, view2: 'u', view3: 'a', add3: 'each', view4: 'envelope' };
 const cs = o => ({ ...base, ...o });
 
 export const CASES = [
@@ -40,6 +43,10 @@ export const CASES = [
   {
     id: 'association', title: 'Hydrogen Bonds', s: cs({ ...termsOf(4), T: 300, view4: 'envelope' }),
     text: `<p>Two sites per molecule, a donor and an acceptor (2B). The critical temperature jumps from 297 K (dashed, without the bonds) to 532 K, and the model boils at 338 K under one atmosphere.</p><p>At 300 K only 3 % of the sites in the liquid are free, against 92 % in the vapour. The bonds hold the liquid together, which dispersion of this strength cannot.</p>`,
+  },
+  {
+    id: 'water', title: 'Water with Four Sites', s: cs({ ...termsOf(4), ...water4C, T: 300, view4: 'envelope' }),
+    text: `<p>Water with two donor and two acceptor sites, the bonding type 4C [@hr1990, Table VIII, p. 2291], and the parameters of Tsochantaris et al. 2020 [@roosta, Table 2, p. 4]. The model boils at 373 K under one atmosphere and is critical at 702 K. At 300 K, 7 % of the sites in the liquid are free.</p><p>Set the bonding type to 2B with the same parameters: the critical temperature falls to 458 K and the boiling temperature to 261 K. The parameters were fitted for 4C; another type needs its own fit.</p>`,
   },
   {
     id: 'quadrupole', title: 'A Quadrupole', s: cs({ ...termsOf(3), quad: true, ...co2, T: 250, view4: 'envelope' }),

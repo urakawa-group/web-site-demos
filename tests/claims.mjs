@@ -419,6 +419,9 @@ const win = a => a.present.map(p => [p.indexOf(true), p.lastIndexOf(true)]);
   { const z = Zat('chains', 0.3), D = pc('chains'), st = pcs('chains'), free = compressibility(D.sub, st.T, densityAt(D.sub, st.T, 0.3), { hs: true });
     check('chains', 'm 1.53; Z 5.0 at η 0.3, 5.5 unbonded, no envelope', `${D.sub.m}, ${z}, ${free}`, D.sub.m.toFixed(2) === '1.53' && near(z, 5.0, 1) && near(free, 5.5, 1) && !D.env); }
   { const t = pc('dispersion').env?.crit?.T; check('dispersion', 'Tc 297 K', t, near(t, 297, 0)); }
+  { const D = pc('water'), st = pcs('water'), X = helmholtz(D.sub, st.T, D.sat.rhoL, D.terms).X, B = pcSolve({ ...st, nD: 1, nA: 1 }, cache);
+    check('water (building)', '4C: boils at 373 K, critical 702 K, 7 % of the sites free in the liquid at 300 K', `${D.boil}, ${D.env.crit.T}, ${X}`, Math.round(D.boil) === 373 && near(D.env.crit.T, 702, 0) && st.T === 300 && Math.round(100 * X) === 7);
+    check('water (building)', '2B with the same parameters: critical 458 K, boils at 261 K', `${B.env.crit.T}, ${B.boil}`, near(B.env.crit.T, 458, 0) && Math.round(B.boil) === 261); }
   { const D = pc('association'), st = pcs('association'), X = rho => helmholtz(D.sub, st.T, rho, D.terms).X;
     check('association', 'Tc 297 K before, 532 K now', `${D.ghost.crit.T}, ${D.env.crit.T}`, near(D.ghost.crit.T, 297, 0) && near(D.env.crit.T, 532, 0));
     check('association', 'boils at 338 K', D.boil.toFixed(3), Math.round(D.boil) === 338);

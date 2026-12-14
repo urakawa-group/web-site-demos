@@ -102,11 +102,11 @@ function drawPanels() {
   const curve = S.curve.map(c => ({ T: c.T, at: results.get(c.key) }));
   const wait = above ? `above the critical point, ${tStr(S.Tc)}: no interface` : 'computing …';
   if (at) drawDensity($('cRho'), { at }, sc); else drawWaiting($('cRho'), wait, sc, 'z / Å', 'ρ / mol L⁻¹');
-  $('subRho').innerHTML = `The density from vapour to liquid at ${tStr(st.T)}, centred on the equimolar surface, where a sharp step would hold the same amount.${S.sub.kappa > 0 ? ' Dashed, the fraction of sites not hydrogen-bonded, on the right axis.' : ''}`;
+  $('subRho').innerHTML = `The density from vapour to liquid at ${tStr(st.T)}, centred on the equimolar surface, where a sharp step would hold the same amount.${S.sub.kappa > 0 ? ' Dashed, the fraction of sites not hydrogen-bonded, on the scale ticked at the right edge.' : ''}`;
   legend($('legRho'), [['<i>ρ</i>(<i>z</i>)', TOTAL, ''], ['bulk', C['ink-300'], 'dashed'], S.sub.kappa > 0 && ['<i>X</i>, non-bonded sites', TERM_COLOR.assoc, 'dashed']]);
   if (at) drawOmega($('cOm'), { at }, sc); else drawWaiting($('cOm'), wait, sc, 'z / Å', 'ω + p / MPa');
   $('subOm').innerHTML = 'The grand potential density above its bulk value −<i>p</i>: zero in vapour and liquid, positive in between. The shaded area is the surface tension.';
-  legend($('legOm'), [['<i>ω</i> + <i>p</i>', TOTAL, ''], ['area = <i>γ</i>', NOW, '']]);
+  legend($('legOm'), [['<i>ω</i> + <i>p</i>', TOTAL, '']]);
   drawProfiles($('cProf'), { curve, at }, sc);
   $('subProf').innerHTML = 'The profiles of panel 4, scaled from vapour to liquid: the closer to the critical point, the paler and the wider. Green, the profile at <i>T</i>.';
   legend($('legProf'), [['from 0.5 <i>T</i><sub>c</sub> to 0.98 <i>T</i><sub>c</sub>', C['ink-500'], ''], ['at <i>T</i>', NOW, '']]);

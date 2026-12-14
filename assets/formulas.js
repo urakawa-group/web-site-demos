@@ -21,6 +21,11 @@ export const callout = ({ title, math, text, symbols, panel }) => `<div class="e
 /** The number a box gets on its page, (1), (2), …: its place in the page's list of boxes, found by its title. For
  * running text that points to another box as "Eq. n"; an equation from a paper is cited, not numbered. */
 export const eqNumber = (boxes, title) => boxes.findIndex(b => b.includes(`<div class="eq-head">${title}</div>`)) + 1;
+/**
+ * An equation for a panel subtitle: on a line of its own, led by "Eq. n", a link down to its box. math is the string
+ * the box itself shows, so the two read the same; the break marks of a callout are dropped.
+ */
+export const eqLine = (boxes, title, math) => `<span class="sub-eq"><button type="button" class="sub-eq-go" data-eq="${title}" title="Go to this equation">Eq. ${eqNumber(boxes, title)}</button> ${math.replace(/\s*&emsp;\s*/g, ' ')}</span>`;
 export const integral = (lo, hi) => `<span class="int">∫<span class="lims"><span>${hi}</span><span>${lo}</span></span></span>`;
 /** A ready-made box (EQ_BILINEAR) tied to a panel of this page. */
 export const onPanel = (box, panel) => box.replace('<div class="eq-callout"', `<div class="eq-callout" data-panel="${[].concat(panel).join(' ')}"`);

@@ -599,3 +599,6 @@ table.sg-type td:nth-child(2) { width: 22%; }
 .eq-list-title { font-size: var(--t-footer-size); color: var(--ink-300); padding: 2px 12px 4px; }
 .eq-list button { font: inherit; font-size: var(--t-control-size); text-align: left; padding: 4px 12px; background: none; border: 0; cursor: pointer; color: var(--t-control-color); }
 .eq-list button:hover, .eq-list button:focus-visible { background: var(--surface-hover); color: var(--accent); outline: none; }
+/* an equation in a panel subtitle: a line of its own, its number a link to the box below */
+.sub-eq { display: block; margin-top: var(--space-1); color: var(--t-formula-color); }
+.sub-eq-go { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; margin-right: var(--space-2); cursor: pointer; text-decoration: underline; }

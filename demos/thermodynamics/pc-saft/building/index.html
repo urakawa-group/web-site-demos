@@ -2,7 +2,7 @@
 <!--
   PC-SAFT · Building the Model: the equation of state put together one term at
   a time on one molecule. Ideal gas, hard spheres, the chain, dispersion, then
-  hydrogen bonds (methanol), a quadrupole (carbon dioxide) and a
+  hydrogen bonds (methanol; water with four sites), a quadrupole (carbon dioxide) and a
   dipole (acetone). Four panels: the
   molecule as the model sees it, the pair potential of a segment with its
   temperature-dependent diameter, every term of the Helmholtz energy (or of Z)
@@ -11,7 +11,8 @@
 
   Sources: Gross and Sadowski, Ind. Eng. Chem. Res. 2001 (Eqs. 1, 3 and
   Appendix A, Table 1); Gross and Sadowski, Ind. Eng. Chem. Res. 2002
-  (association, Table 1); Gross, AIChE J. 2005 (quadrupole, Tables 2 and A1);
+  (association, Table 1); Huang and Radosz, Ind. Eng. Chem. Res. 1990 (bonding
+  types, Table VII); Gross, AIChE J. 2005 (quadrupole, Tables 2 and A1);
   Gross and Vrabec, AIChE J. 2006 (dipole, Table 1);
   Chapman et al., Fluid Phase Equilib. 1989 (Eqs. 2, 3, 6). The engine is
   checked against FeOs in tests/engines.mjs.
@@ -60,13 +61,17 @@
     </section>
 
     <section class="sgroup" data-g="molecule">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The pure-component parameters: segments, their size, their attraction, the hydrogen bond, the quadrupole and the dipole, each in the colour of its term. A parameter is grey while its term is off. Click to fold"><span class="sg-name">molecule</span><span class="sg-sum"></span></button></div>
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The pure-component parameters: segments, their size, their attraction, the hydrogen bond and its sites, the quadrupole and the dipole, each in the colour of its term. A parameter is grey while its term is off. Click to fold"><span class="sg-name">molecule</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
         <div class="ctl vctl" data-k="m"></div>
         <div class="ctl vctl" data-k="sigma"></div>
         <div class="ctl vctl" data-k="eps"></div>
         <div class="ctl vctl" data-k="kappa"></div>
         <div class="ctl vctl" data-k="epsAB"></div>
+        <div class="ctl"><span class="term-head">bonding type</span><span class="seg tight" id="scheme"></span></div>
+        <div class="ctl vctl" data-k="nD"></div>
+        <div class="ctl vctl" data-k="nA"></div>
+        <div class="ctl vctl" data-k="nS"></div>
         <div class="ctl vctl" data-k="Q"></div>
         <div class="ctl vctl" data-k="mu"></div>
       </div>
@@ -89,7 +94,7 @@
       <canvas id="cMol"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>2 · Pair Potential</h3><span class="seg view-seg" id="view2"><button type="button" data-v="lj" title="step 1: the Lennard-Jones potential with the same σ and ε">1 · LJ</button><button type="button" data-v="eq1" title="step 2: the modified square-well potential u(r) of a segment">2 · u(r)</button><button type="button" data-v="u" title="step 3: the hard-sphere reference of PCP-SAFT with the effective diameter d(T), and the attractive well">3 · PCP-SAFT</button><button type="button" data-v="d" title="the integral over u(r) that defines the effective hard-sphere diameter d(T)">d(T)</button></span></div>
+      <div class="title-row"><h3>2 · Pair Potential</h3><span class="seg view-seg" id="view2"><button type="button" data-v="lj" title="step 1: the Lennard-Jones potential with the same σ and ε">1 · LJ</button><button type="button" data-v="eq1" title="step 2: the modified square-well potential u(r) of a segment">2 · u(r)</button><button type="button" data-v="u" title="step 3: the hard-sphere reference of PC-SAFT with the effective diameter d(T), and the attractive well">3 · PC-SAFT</button><button type="button" data-v="d" title="the integral over u(r) that defines the effective hard-sphere diameter d(T)">d(T)</button></span></div>
       <p class="sub" id="subPot"></p>
       <div class="legend" id="legPot"></div>
       <canvas id="cPot"></canvas>

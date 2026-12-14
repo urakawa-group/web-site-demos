@@ -6,10 +6,12 @@
  *
  * A substance is { m, sigma, eps }: the number of segments, their diameter in
  * Å and the depth of the well ε/k in K. One that forms hydrogen bonds also has
- * { kappa, epsAB }: the volume and the energy (as ε/k, in K) of a bond between
- * its two sites, one donor and one acceptor (the 2B scheme of Gross and
- * Sadowski, Ind. Eng. Chem. Res. 2002, 41, 5510), or scheme: '4C', two donors and
- * two acceptors (as Tsochantaris et al. use for water). A state is a temperature T in K and a
+ * { kappa, epsAB }: the volume and the energy (as ε/k, in K) of one bond, and
+ * its association sites: scheme, a bonding type of Huang and Radosz, Ind. Eng.
+ * Chem. Res. 1990, 29, 2284, Table VII ('2B' by default, as Gross and Sadowski,
+ * Ind. Eng. Chem. Res. 2002, 41, 5510, use it; '4C' as Tsochantaris et al. use
+ * for water), or sites: { d, a, s }, the numbers of donor sites, of acceptor
+ * sites and of sites that bond with their like. A state is a temperature T in K and a
  * number density rho of molecules in Å⁻³. `terms` says how much of the model
  * is switched on, which is how the pages build it up step by step:
  *   { hs: false, ... all false }    the ideal gas: no residual part at all
@@ -24,8 +26,10 @@
  * dipole moment in D (Gross and Vrabec, AIChE J. 2006, 52, 1194); { dip: true }
  * switches that term on.
  *
- *   helmholtz(sub, T, rho, terms)   { hs, chain, disp, assoc, quad, res, X }: ã per molecule, in units of kT; hs is m ã_hs,
- *                                   chain the bonding term, so hs + chain is the hard chain of A.4
+ *   helmholtz(sub, T, rho, terms)   { hs, chain, disp, assoc, quad, res, X, Xs }: ã per molecule, in units of kT; hs is
+ *                                   m ã_hs, chain the bonding term, so hs + chain is the hard chain of A.4; X is the
+ *                                   fraction of sites not bonded, over all sites, Xs the same per kind { d, a, s }
+ *   bonding(sites, q)               the association of sites { d, a, s } at q = ρΔ: { X: { d, a, s }, a }
  *   compressibility(...)            Z = 1 + ρ ∂ã/∂ρ (A.22)
  *   pressure(...)                   in Pa (A.23)
  *   lnPhi(...)                      ln of the fugacity coefficient (A.32 and A.33 for one substance)
@@ -69,6 +73,50 @@ export const K_B = 1.380649e-23;   // J/K
 export const N_A = 6.02214076e23;  // 1/mol
 const ALL = { hs: true, chain: true, disp: true, assoc: true, quad: true, dip: true };
 
+/**
+ * The bonding types of Huang and Radosz 1990, Table VII, as numbers of sites: d donors and a acceptors, which bond
+ * donor to acceptor only, and s sites that bond with every site of their kind (the types named A). Their 3B and 4B
+ * say two (three) alike and one of the other kind; here the single site is the donor in 3B (an alkanol: one H, two
+ * lone pairs) and the acceptor in 4B (ammonia: three H, one lone pair), as in their Table VIII.
+ */
+export const SCHEMES = {
+  '1A': { d: 0, a: 0, s: 1 }, '2A': { d: 0, a: 0, s: 2 }, '3A': { d: 0, a: 0, s: 3 }, '4A': { d: 0, a: 0, s: 4 },
+  '2B': { d: 1, a: 1, s: 0 }, '3B': { d: 1, a: 2, s: 0 }, '4B': { d: 3, a: 1, s: 0 }, '4C': { d: 2, a: 2, s: 0 },
+};
+/** The sites of a substance: its own { d, a, s } where it has them, otherwise those of its scheme (2B by default). */
+export const sitesOf = sub => sub.sites ?? SCHEMES[sub.scheme ?? '2B'];
+/** The name of a set of sites: the bonding type of Huang and Radosz where it is one, otherwise its counts. */
+export function schemeName({ d = 0, a = 0, s = 0 }) {
+  const hit = Object.keys(SCHEMES).find(k => { const t = SCHEMES[k]; return t.s === s && ((t.d === d && t.a === a) || (t.d === a && t.a === d)); });
+  return hit ?? ([d && `${d} donor`, a && `${a} acceptor`, s && `${s} like`].filter(Boolean).join(', ') || 'no sites');
+}
+/** For the modules that treat donors and acceptors as one kind (mixtures, the density functional): n of each. */
+export function pairedSites(sub) {
+  const { d = 0, a = 0, s = 0 } = sitesOf(sub);
+  if (d !== a || s) throw new Error(`association with ${schemeName({ d, a, s })} sites is only in pcsaft.js: here donors and acceptors must be equal in number`);
+  return d;
+}
+
+/**
+ * Association of one substance at q = ρΔ: the fraction of sites not bonded for each kind, X: { d, a, s }, and
+ * ã^assoc = Σ over sites of (ln X − X/2 + 1/2) (Chapman et al. 1989, eq 2). The mass action of eq 3 there,
+ * X_A = 1/(1 + ρ Σ_B X_B Δ), has a closed solution for these sites:
+ *   donors and acceptors, n of one kind facing k of the other:  q n X² + (1 + q (k − n)) X − 1 = 0
+ *   s sites that bond with their like:                          q s X² + X − 1 = 0
+ * which are the X of Huang and Radosz 1990, Table VII. The roots are written so they stay exact for small q.
+ */
+export function bonding(sites, q) {
+  const { d = 0, a = 0, s = 0 } = sites;
+  const facing = (n, k) => {
+    if (!n || !k) return 1;
+    const b = 1 + q * (k - n), r = Math.sqrt(b * b + 4 * q * n);
+    return b >= 0 ? 2 / (b + r) : (r - b) / (2 * q * n);
+  };
+  const X = { d: facing(d, a), a: facing(a, d), s: s ? 2 / (1 + Math.sqrt(1 + 4 * s * q)) : 1 };
+  const f = x => Math.log(x) - x / 2 + 0.5;
+  return { X, a: d * f(X.d) + a * f(X.a) + s * f(X.s) };
+}
+
 /** The segment diameter at a temperature: the soft repulsion makes it a little smaller than σ (A.9). */
 export const diameter = (sub, T) => sub.sigma * (1 - 0.12 * Math.exp(-3 * sub.eps / T));
 export const packing = (sub, T, rho) => Math.PI / 6 * rho * sub.m * diameter(sub, T) ** 3;
@@ -96,15 +144,14 @@ export function helmholtz(sub, T, rho, terms = ALL) {
     const e = eps / T, m2es3 = m * m * e * sigma ** 3, m2e2s3 = m * m * e * e * sigma ** 3;
     disp = -2 * Math.PI * rho * I1 * m2es3 - Math.PI * rho * m * C1 * I2 * m2e2s3;
   }
-  // hydrogen bonds, 2B: X is the share of sites not bonded, the same for the donor and the acceptor; the
-  // strength Δ takes σ³ (Gross and Sadowski 2002) where Chapman et al. 1989, eq 12, take d³
-  let assoc = 0, X = 1;
-  if (terms.assoc && sub.kappa > 0 && rho > 0) {
-    // 2B: one donor and one acceptor; 4C: two of each, so every site sees two partners (the 4 in the root becomes 8)
-    const n = sub.scheme === '4C' ? 2 : 1;
-    const D = g * sub.kappa * sigma ** 3 * (Math.exp(sub.epsAB / T) - 1), q = rho * D;
-    X = 2 / (1 + Math.sqrt(1 + 4 * n * q));   // the root of X = 1 / (1 + n ρ X Δ), written so it stays exact for small ρΔ
-    assoc = 2 * n * (Math.log(X) - X / 2 + 0.5);
+  // hydrogen bonds: every bond has the same strength Δ, which takes σ³ (Gross and Sadowski 2002) where Chapman et
+  // al. 1989, eq 12, take d³; the sites decide who bonds with whom (bonding)
+  let assoc = 0, X = 1, Xs = null;
+  const sites = sitesOf(sub), nSites = (sites.d ?? 0) + (sites.a ?? 0) + (sites.s ?? 0);
+  if (terms.assoc && sub.kappa > 0 && nSites > 0 && rho > 0) {
+    const D = g * sub.kappa * sigma ** 3 * (Math.exp(sub.epsAB / T) - 1), B = bonding(sites, rho * D);
+    assoc = B.a; Xs = B.X;
+    X = ((sites.d ?? 0) * Xs.d + (sites.a ?? 0) * Xs.a + (sites.s ?? 0) * Xs.s) / nSites;
   }
   // the quadrupole, pure substance (Gross 2005: eqs 8 to 17, J3,ij = 0, n_Q = 1, the reduced moment of A14)
   let quad = 0, polarOff = false;
@@ -138,7 +185,7 @@ export function helmholtz(sub, T, rho, terms = ALL) {
     dip = A2 / (1 - A3 / A2);
     if (!(A2 < 0) || !(dip < 0)) polarOff = true;
   }
-  return { hs, chain, disp, assoc, quad, dip, X, polarOff, res: hs + chain + disp + assoc + quad + dip };
+  return { hs, chain, disp, assoc, quad, dip, X, Xs, polarOff, res: hs + chain + disp + assoc + quad + dip };
 }
 
 /** Z = 1 + ρ ∂ã/∂ρ (A.22). The slope is taken numerically: one formula to trust, not a second set to keep in step. */

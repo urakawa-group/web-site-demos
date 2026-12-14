@@ -296,6 +296,11 @@ function linkEquations() {
     num.className = 'eq-num'; num.textContent = `(${i + 1})`;
     head.prepend(num);
   });
+  // an equation line in a panel subtitle (eqLine in formulas.js): its "Eq. n" goes down to the box
+  document.querySelector('.wb-center')?.addEventListener('click', e => {
+    const go = e.target.closest('.sub-eq-go'), box = go && boxes.find(b => b.dataset.title === go.dataset.eq);
+    if (box) show(box);
+  });
   const ofPanel = new Map();
   for (const box of boxes) {
     if (!box.dataset.panel) continue;

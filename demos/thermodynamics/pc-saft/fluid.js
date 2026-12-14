@@ -39,8 +39,8 @@ export const molL = rho => rho * 1e30 / N_A / 1000;
 export const fromMolL = c => c * 1000 * N_A / 1e30;
 export const bar = p => p / 1e5;
 
-/** The parameters the engine needs, from a page's settings. */
-export const subOf = st => ({ m: st.m, sigma: st.sigma, eps: st.eps, kappa: st.kappa ?? 0, epsAB: st.epsAB ?? 0, Q: st.Q ?? 0, mu: st.mu ?? 0, scheme: st.scheme ?? '2B' });
+/** The parameters the engine needs, from a page's settings; nD, nA, nS where the page sets the association sites itself. */
+export const subOf = st => ({ m: st.m, sigma: st.sigma, eps: st.eps, kappa: st.kappa ?? 0, epsAB: st.epsAB ?? 0, Q: st.Q ?? 0, mu: st.mu ?? 0, scheme: st.scheme ?? '2B', ...(st.nD == null ? {} : { sites: { d: st.nD, a: st.nA ?? 0, s: st.nS ?? 0 } }) });
 
 /**
  * Vapour and liquid from 0.35 Tc up to the critical point, closer together near the top where the envelope bends:

@@ -8,7 +8,7 @@ import { C, CHART } from '../../../assets/tokens.js';
 import { plot, ticks, rgba, richText } from '../../../assets/plot.js';
 import { grip } from '../../../assets/workbench.js';
 import { TERMS, molL, bar } from './fluid.js';
-import { diameter } from './pcsaft.js';
+import { diameter, sitesOf, schemeName } from './pcsaft.js';
 import { num, SUP } from './values.js';
 
 /** One colour per term of the model, the same in every panel, legend, switch and equation, on both pages. */
@@ -64,8 +64,8 @@ export function stateMark(p, x, y) {
 
 /**
  * Panel "The Molecule": m segments of diameter σ in a straight chain, the last one paler the less of it there is;
- * with dispersion a halo, deeper the larger ε; the hydrogen-bond sites, donors (filled) and acceptors (rings), on
- * the first segment; the quadrupole as charges − + − along the chain and the dipole as − and + over the first two
+ * with dispersion a halo, deeper the larger ε; the hydrogen-bond sites, donors (filled), acceptors (rings) and
+ * sites that bond with their like (pale), on the first segment; the quadrupole as charges − + − along the chain and the dipole as − and + over the first two
  * segments (it stretches over two at most), both larger and deeper the stronger they are. The model places neither
  * sites nor charges: where they sit is drawing only. With T given, the first segment also shows the hard sphere of
  * diameter d(T), dashed green. The scale is fixed (px per Å), so σ and m compare between cases.
@@ -87,7 +87,7 @@ export function drawMolecule(cv, sub, terms, sc, T) {
   // ε is there before the dispersion: the step of 3ε in the potential softens the wall and so sets d(T)
   if (terms.disp) lines.push([`*ε*/*k* = ${fmt(sub.eps, 1)} K`, TERM_COLOR.disp]);
   else if (terms.hs) lines.push([`*ε*/*k* = ${fmt(sub.eps, 1)} K, only in *d*(*T*)`, C['ink-700']]);
-  if (terms.assoc && sub.kappa > 0) lines.push([`*κ*^AB^ = ${fmt(sub.kappa, 4)}, *ε*^AB^/*k* = ${fmt(sub.epsAB, 0)} K, ${sub.scheme ?? '2B'}`, TERM_COLOR.assoc]);
+  if (terms.assoc && sub.kappa > 0) lines.push([`*κ*^AB^ = ${fmt(sub.kappa, 4)}, *ε*^AB^/*k* = ${fmt(sub.epsAB, 0)} K, ${schemeName(sitesOf(sub))}`, TERM_COLOR.assoc]);
   if (terms.quad && sub.Q > 0) lines.push([`|*Q*| = ${fmt(sub.Q, 2)} DÅ`, TERM_COLOR.quad]);
   if (terms.dip && sub.mu > 0) lines.push([`*μ* = ${fmt(sub.mu, 2)} D`, TERM_COLOR.dip]);
   lines.forEach(([s, col, more], i) => {
@@ -147,11 +147,16 @@ export function drawMolecule(cv, sub, terms, sc, T) {
     charge([a0[0] - 0.55 * r, a0[1]], '−', TERM_COLOR.quad, f); charge(mid, '+', TERM_COLOR.quad, f); charge([end[0] + 0.55 * r, end[1]], '−', TERM_COLOR.quad, f);
   }
   if (terms.assoc && sub.kappa > 0) {
-    // on the first segment, facing out: a donor and an acceptor (2B), or two of each (4C)
-    const four = sub.scheme === '4C', at = ang => [a0[0] + r * Math.cos(ang), a0[1] + r * Math.sin(ang)];
-    const donors = four ? [Math.PI - 0.45, Math.PI + 1.05] : [Math.PI - 0.6], acceptors = four ? [Math.PI + 0.45, Math.PI - 1.05] : [Math.PI + 0.6];
-    for (const g of donors) dot(at(g), TERM_COLOR.assoc, SEG_EDGE, 0.18 * r);
-    for (const g of acceptors) dot(at(g), C.surface, TERM_COLOR.assoc, 0.18 * r);
+    // on the first segment, facing out and a little down, clear of the radius arrow: donors (filled) and acceptors
+    // (rings) in turn, then the sites that bond with their like (pale); closer and smaller the more there are
+    const { d = 0, a = 0, s = 0 } = sitesOf(sub), kinds = [];
+    for (let i = 0; i < Math.max(d, a); i++) { if (i < d) kinds.push('d'); if (i < a) kinds.push('a'); }
+    for (let i = 0; i < s; i++) kinds.push('s');
+    const n = kinds.length, gap = Math.min(1.2, 2.9 / Math.max(n - 1, 1)), rad = Math.min(0.18, 0.42 * gap) * r;
+    kinds.forEach((k, i) => {
+      const ang = Math.PI - 0.3 + (i - (n - 1) / 2) * gap, q = [a0[0] + r * Math.cos(ang), a0[1] + r * Math.sin(ang)];
+      if (k === 'd') dot(q, TERM_COLOR.assoc, SEG_EDGE, rad); else if (k === 'a') dot(q, C.surface, TERM_COLOR.assoc, rad); else dot(q, SITE_LIKE, TERM_COLOR.assoc, rad);
+    });
   }
   // the radius: from the centre of the first segment upward, turned 21° to the left, where nothing else is drawn;
   // its name to the right of its middle
@@ -164,6 +169,9 @@ export function drawMolecule(cv, sub, terms, sc, T) {
   return p;
 }
 
+/** A site that bonds with its like (the bonding types 1A to 4A): the colour of the association term, pale. */
+export const SITE_LIKE = rgba(TERM_COLOR.assoc, 0.4);
+
 /** Panel 2 in steps: the step shown is drawn solid black and thick, the steps before it thin and grey. */
 export const POT_LINE = { now: TOTAL, before: C['ink-500'] };
 
@@ -172,7 +180,7 @@ export const POT_LINE = { now: TOTAL, before: C['ink-500'] };
  *   1 a Lennard-Jones potential with the same σ and ε, the shape assumed when the dispersion integrals were fitted
  *     (Gross and Sadowski 2001, p. 1247), not part of the model. Segment up to σ, attraction wherever u < 0;
  *   2 u(r), eq 1: a hard core to σ − s1 = 0.88σ, a soft shell (the step of 3ε) to σ, the well of depth ε to λσ, then 0;
- *   3 PCP-SAFT: one hard wall at d(T) (eqs 2 and 3), the segment to its left, the attraction to its right up to λσ.
+ *   3 PC-SAFT: one hard wall at d(T) (eqs 2 and 3), the segment to its left, the attraction to its right up to λσ.
  *     d(T) is the strongest line. (Strictly the dispersion integrals start at σ, eqs 11 and 12; the shell between d and σ
  *     is at most 0.12σ wide and is drawn as part of the attraction, for one clear boundary.)
  * The background follows the step. λ has no value in eq 1, so the well is drawn to WELL_END·σ, its guide "not set".
@@ -205,7 +213,7 @@ export function drawPotential(cv, sub, T, terms, sc, stage = 'u') {
     const ey = disp ? [y[1], 3 * e, 3 * e, -e, -e, 0, 0] : [y[1], 3 * e, 3 * e, 0, 0];
     p.line(ex, ey, ...style(2));
   }
-  // 3: PCP-SAFT, one wall at d(T), the strongest line
+  // 3: PC-SAFT, one wall at d(T), the strongest line
   if (at === 3) {
     p.vline(d, NOW, CHART.lineData + 1.5, []);
     p.text(`*d*(*T*) = ${fmt(d, 3)} Å`, 1.06 * s, disp ? 2.6 * e : 2 * e, NOW, 'left', ...no);
@@ -466,10 +474,12 @@ export function drawIsotherm(cv, { iso, ghost, env, state, pBar, pr, label = '' 
   const draw = (it, col, w, faint) => {
     const xs = it.rho.map(molL), ps = it.p.map(bar), s = it.sat;
     if (!s || faint) { p.line(xs, ps, col, w, faint ? CHART.dash : []); return; }
-    const a = molL(s.rhoV), b = molL(s.rhoL), inside = xs.map(v => v > a && v < b);
-    p.line(xs.filter((_, i) => xs[i] <= a), ps.filter((_, i) => xs[i] <= a), col, w);
-    p.line(xs.filter((_, i) => inside[i]), ps.filter((_, i) => inside[i]), col, CHART.lineThin, CHART.dash);
-    p.line(xs.filter((_, i) => xs[i] >= b), ps.filter((_, i) => xs[i] >= b), col, w);
+    // the sampled points of each part, closed with the coexisting densities at p^sat: the liquid branch is steep,
+    // so its first sampled point can lie far above the tie line
+    const a = molL(s.rhoV), b = molL(s.rhoL), sp = bar(s.p), inside = xs.map(v => v > a && v < b);
+    p.line([...xs.filter(v => v <= a), a], [...ps.filter((_, i) => xs[i] <= a), sp], col, w);
+    p.line([a, ...xs.filter((_, i) => inside[i]), b], [sp, ...ps.filter((_, i) => inside[i]), sp], col, CHART.lineThin, CHART.dash);
+    p.line([b, ...xs.filter(v => v >= b)], [sp, ...ps.filter((_, i) => xs[i] >= b)], col, w);
     p.line([a, b], [bar(s.p), bar(s.p)], NOW, CHART.lineData);
     p.dot(a, bar(s.p), NOW); p.dot(b, bar(s.p), NOW);
   };

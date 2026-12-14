@@ -16,7 +16,7 @@ import { rotate, relativeError as relErrTwo } from '../demos/spectroscopy/mcr-al
 import { run, lsC, lsS, relativeError, unimodalFit, chain, congruence, match } from '../demos/spectroscopy/mcr-als/als.js';
 import { bandTest } from '../demos/spectroscopy/mcr-als/bands.js';
 import { readFileSync } from 'node:fs';
-import { saturation, critical, pressure, densityTP, residual, lnPhi, secondVirial, responses, N_A } from '../demos/thermodynamics/pc-saft/pcsaft.js';
+import { saturation, critical, pressure, densityTP, residual, lnPhi, secondVirial, responses, helmholtz, bonding, SCHEMES, schemeName, pairedSites, N_A } from '../demos/thermodynamics/pc-saft/pcsaft.js';
 import { interfaceAt } from '../demos/thermodynamics/pc-saft/dft.js';
 import { pressureMix, lnPhiMix, densityMix, bubblePoint, pxy, tieLine, leverRule } from '../demos/thermodynamics/pc-saft/mixture.js';
 
@@ -143,6 +143,33 @@ test('PC-SAFT: critical point, saturation and pressure match FeOs', () => {
     const [T, rho, p] = r.state;
     close(pressure(sub, T, toA3(rho)) / p, 1, tol, `${name} p(T, ρ)`);
   }
+});
+
+test('PC-SAFT association: any number of donor, acceptor and like-bonding sites matches FeOs and Huang and Radosz', () => {
+  const { sites } = JSON.parse(readFileSync(new URL('./pcsaft-feos.json', import.meta.url), 'utf8'));
+  const toA3 = molm3 => molm3 * N_A * 1e-30;
+  for (const [name, d, a, s, T, rho, aRef, pRef] of sites.rows) {
+    const [m, sigma, eps, kappa, epsAB] = sites.par[name], sub = { m, sigma, eps, kappa, epsAB, sites: { d, a, s } };
+    close(helmholtz(sub, T, toA3(rho)).res / aRef, 1, 1e-8, `${name} ${d} ${a} ${s} ã`);
+    close(pressure(sub, T, toA3(rho)) / pRef, 1, 1e-4, `${name} ${d} ${a} ${s} p`);
+  }
+  // the monomer fractions of Huang and Radosz 1990, Table VII, written as they print them
+  const root = Math.sqrt, HR = {
+    '1A': q => (-1 + root(1 + 4 * q)) / (2 * q), '2A': q => (-1 + root(1 + 8 * q)) / (4 * q), '3A': q => (-1 + root(1 + 12 * q)) / (6 * q), '4A': q => (-1 + root(1 + 16 * q)) / (8 * q),
+    '2B': q => (-1 + root(1 + 4 * q)) / (2 * q), '4C': q => (-1 + root(1 + 8 * q)) / (4 * q),
+    '3B': q => (-(1 - q) + root((1 + q) ** 2 + 4 * q)) / (4 * q), '4B': q => (-(1 - 2 * q) + root((1 + 2 * q) ** 2 + 4 * q)) / (6 * q),
+  };
+  for (const [type, X] of Object.entries(HR)) for (const q of [0.01, 0.7, 30]) {
+    const t = SCHEMES[type], B = bonding(t, q), many = t.s ? B.X.s : t.d > t.a ? B.X.d : B.X.a, few = t.d > t.a ? B.X.a : B.X.d;
+    close(many, X(q), 1e-12, `${type} X at ρΔ ${q}`);
+    // 3B: X of the single site is 2 X − 1; 4B: 3 X − 2
+    if (type === '3B') close(few, 2 * X(q) - 1, 1e-12, '3B, the single site');
+    if (type === '4B') close(few, 3 * X(q) - 2, 1e-12, '4B, the single site');
+    assert.equal(schemeName(t), type);
+  }
+  // the sites the mixture and the density functional cannot take are refused, not taken as 2B
+  assert.throws(() => pairedSites({ scheme: '3B' }));
+  assert.equal(pairedSites({ scheme: '4C' }), 2);
 });
 
 test('PC-SAFT: density from T and p picks the stable root; residual enthalpy and entropy match FeOs', () => {
