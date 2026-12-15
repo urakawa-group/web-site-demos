@@ -133,6 +133,12 @@ should understand the idea by changing something and watching the response.
   off by `&emsp;` without a comma. The lines of a box are aligned at their
   first equals sign; a `&&` in a line sets another place, for a
   continuation that starts with an operator.
+- **Derivation or definition.** A derivation is a chain of steps: one per
+  line, aligned at the equals sign, and right of a line, after a bar, the
+  rule applied to it (`… + bd x² &emsp; | x² = q x + p`), never a sentence
+  between the lines. This holds for a derivation drawn in a panel too
+  (panel 4 of Three Number Systems). A definition is one equation with its
+  symbols listed under it.
 - **Species go by their short name** (A, B, C) in legends, plots and tables;
   the full name ("B, from A", "D, static") is the tooltip. Red and blue are
   "positive" and "negative" in every legend.

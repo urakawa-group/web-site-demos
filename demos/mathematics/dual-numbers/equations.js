@@ -18,7 +18,7 @@ export const EQ_RELATION = callout({
 });
 export const EQ_PRODUCT = callout({
   title: 'The Product',
-  math: ['(<i>a</i> + <i>b x</i>)(<i>c</i> + <i>d x</i>) = <i>ac</i> + (<i>ad</i> + <i>bc</i>) <i>x</i> + <i>bd x</i>²', '&& = (<i>ac</i> + <i>p bd</i>) + (<i>ad</i> + <i>bc</i> + <i>q bd</i>) <i>x</i>'],
+  math: ['(<i>a</i> + <i>b x</i>)(<i>c</i> + <i>d x</i>) = <i>ac</i> + (<i>ad</i> + <i>bc</i>) <i>x</i> + <i>bd x</i>² &emsp; | <i>x</i>² = <i>q x</i> + <i>p</i>', '&& = (<i>ac</i> + <i>p bd</i>) + (<i>ad</i> + <i>bc</i> + <i>q bd</i>) <i>x</i>'],
   text: 'Multiplied out like any two brackets; the relation then says where the term with <i>x</i>² goes. For dual numbers it vanishes, which is the product rule of a derivative [@rehner, Eq. 2]. For complex numbers it returns to the real part with a minus sign.',
   symbols: [['<i>bd x</i>²', 'the one term in which the three number systems differ']],
 });

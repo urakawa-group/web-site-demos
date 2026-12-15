@@ -82,19 +82,33 @@ function drawMultiply(cv, sc) {
   p.axes();
 }
 
-/** Panel 4: the product z w written out, with the term in x² in its own colour and where the relation puts it. */
+/**
+ * Panel 4: the product z w as a derivation. One line per step, the lines aligned at their equals sign, and right of
+ * a line, after a bar, the rule that is applied to it: here the relation, which places the term in x².
+ */
 function drawProduct(cv, sc) {
-  const p = plot(cv, { x: [0, 1], y: [0, 1], margin: { l: 0, r: 0, t: 0, b: 0 }, scale: sc }), { ctx, W, H } = p, font = p.font('axis'), small = p.font('annotation'), s = state.s, t = R.terms;
+  const p = plot(cv, { x: [0, 1], y: [0, 1], margin: { l: 0, r: 0, t: 0, b: 0 }, scale: sc }), { ctx, W, H } = p, small = p.font('annotation'), s = state.s, t = R.terms;
   const n = v => (v < 0 ? `(${num(v, 4)})` : num(v, 4)), sign = v => (v < 0 ? '−' : '+'), abs = v => num(Math.abs(v), 4);
-  // a line of runs [text, colour], centred
-  const row = (runs, y, f = font) => { const w = runs.reduce((a, [txt]) => a + richText(ctx, txt, 0, 0, f, 'left', false), 0); let x = (W - w) / 2; for (const [txt, col] of runs) { ctx.fillStyle = col ?? C['ink-900']; x += richText(ctx, txt, x, y, f, 'left'); } };
-  row([[`(${num(s.a, 4)} ${sign(s.b)} ${abs(s.b)} *x*) (${num(s.c, 4)} ${sign(s.d)} ${abs(s.d)} *x*)`]], 0.16 * H);
-  row([[`= ${n(t.ac)} ${sign(t.cross)} ${abs(t.cross)} *x* `], [`${sign(t.bd)} ${abs(t.bd)} *x*²`, TERM]], 0.34 * H);
-  // k (q x + p) as text, without a term that is zero: "2 x − 1", "−2", "0"
-  const lin = k => { const u = k * s.q, v = k * s.p; return u !== 0 && v !== 0 ? `${n(u)} *x* ${sign(v)} ${abs(v)}` : u !== 0 ? `${n(u)} *x*` : v !== 0 ? n(v) : '0'; };
-  row([['with *x*² = ', C['ink-500']], [lin(1), TERM], [':   ', C['ink-500']], [`${n(t.bd)} *x*² = ${lin(t.bd)}`, TERM]], 0.52 * H, small);
-  row([[`= ${num(R.zw[0], 4)} ${sign(R.zw[1])} ${abs(R.zw[1])} *x*`, KIND[R.kind]]], 0.72 * H, p.font('axis', 600));
-  row([[t.bd === 0 ? 'no term in *x*²: the three systems agree' : R.kind === 'dual' && s.q === 0 ? 'the term in *x*² vanishes' : 'the term in *x*² returns to the other two', C['ink-500']]], 0.88 * H, small);
+  // q x + p as text, without a term that is zero: "2 x − 1", "−1", "0"
+  const rel = s.q !== 0 && s.p !== 0 ? `${num(s.q, 4)} *x* ${sign(s.p)} ${abs(s.p)}` : s.q !== 0 ? `${num(s.q, 4)} *x*` : num(s.p, 4);
+  const lhs = `(${num(s.a, 4)} ${sign(s.b)} ${abs(s.b)} *x*) (${num(s.c, 4)} ${sign(s.d)} ${abs(s.d)} *x*)`, head = `= ${n(t.ac)} ${sign(t.cross)} ${abs(t.cross)} *x* `;
+  // each line: the runs [text, colour] right of the equals sign, and the rule applied to it, if any
+  const lines = t.bd === 0 ? [{ runs: [[head]] }] : [
+    { runs: [[head], [`${sign(t.bd)} ${abs(t.bd)} *x*²`, TERM]], rule: `*x*² = ${rel}` },
+    { runs: [[head], [`${sign(t.bd)} ${abs(t.bd)} (${rel})`, TERM]] },
+  ];
+  lines.push({ runs: [[`= ${num(R.zw[0], 4)} ${sign(R.zw[1])} ${abs(R.zw[1])} *x*`, KIND[R.kind]]], bold: true });
+  // the largest font in which the widest line, with its left side and its rule, fits the panel
+  const width = (txt, f) => richText(ctx, txt, 0, 0, f, 'left', false), gap = 14 * sc;
+  const fit = f => { const l = width(lhs, f), r = Math.max(...lines.map(q => q.runs.reduce((a, [txt]) => a + width(txt, f), 0))), k = Math.max(0, ...lines.map(q => (q.rule ? width(`|  ${q.rule}`, small) + gap : 0))); return { f, l, r, k, all: l + 6 + r + k }; };
+  const m = [p.font('axis'), small].map(fit).find(q => q.all <= W - 16) ?? fit(small), x0 = Math.max(8, (W - m.all) / 2) + m.l, step = Math.min(0.17 * H, 30 * sc), y0 = 0.42 * H - step * (lines.length - 1) / 2;
+  ctx.fillStyle = C['ink-900']; richText(ctx, lhs, x0, y0, m.f, 'right');
+  lines.forEach((q, i) => {
+    let x = x0 + 6; const y = y0 + i * step, f = q.bold ? p.font(m.f === small ? 'annotation' : 'axis', 600) : m.f;
+    for (const [txt, col] of q.runs) { ctx.fillStyle = col ?? C['ink-900']; x += richText(ctx, txt, x, y, f, 'left'); }
+    if (q.rule) { ctx.fillStyle = TERM; richText(ctx, `|  ${q.rule}`, x0 + 6 + m.r + gap, y, small, 'left'); }
+  });
+  ctx.fillStyle = C['ink-500']; richText(ctx, t.bd === 0 ? 'no term in *x*²: the three systems agree' : R.kind === 'dual' && s.q === 0 ? 'the term in *x*² vanishes' : 'the term in *x*² returns to the other two', W / 2, 0.9 * H, small, 'center');
 }
 
 function drawPanels() {
@@ -109,7 +123,7 @@ function drawPanels() {
   $('subMul').innerHTML = 'A unit square, and the same square with every point multiplied by e<sup><i>xθ</i></sup>.';
   legend($('legMul'), [['square', C['ink-300'], 'dashed'], ['multiplied', col, ''], ['e<sup><i>xθ</i></sup>', NOW, 'dot']]);
   drawProduct($('cProd'), sc);
-  $('subProd').innerHTML = 'The product of <i>z</i> and <i>w</i>, multiplied out like two brackets; the relation places the term in <i>x</i>².';
+  $('subProd').innerHTML = 'The product of <i>z</i> and <i>w</i>, step by step. After the bar: the relation, applied to the term in <i>x</i>².';
   legend($('legProd'), [['term in <i>x</i>²', TERM, 'bar'], ['result', col, 'bar']]);
   const canon = Object.entries(RELATIONS).find(([, r]) => r.p === s.p && r.q === s.q)?.[0] ?? '';
   setSeg($('canon'), canon);
