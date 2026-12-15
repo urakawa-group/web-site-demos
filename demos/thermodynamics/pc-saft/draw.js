@@ -65,7 +65,7 @@ export function stateMark(p, x, y) {
 /**
  * Panel "The Molecule": m segments of diameter σ in a straight chain, the last one paler the less of it there is;
  * with dispersion a halo, deeper the larger ε; the hydrogen-bond sites, donors (filled), acceptors (rings) and
- * sites that bond with their like (pale), spread evenly around the outline of the chain; the quadrupole as charges − + − along the chain and the dipole as − and + over the first two
+ * sites that bond with their like (pale), shared out over the segments where they face outward; the quadrupole as charges − + − along the chain and the dipole as − and + over the first two
  * segments (it stretches over two at most), both larger and deeper the stronger they are. The model places neither
  * sites nor charges: where they sit is drawing only. With T given, the first segment also shows the hard sphere of
  * diameter d(T), dashed green. The scale is fixed (px per Å), so σ and m compare between cases.
@@ -149,27 +149,27 @@ export function drawMolecule(cv, sub, terms, sc, T) {
     charge([a0[0] - 0.55 * r, a0[1]], '−', TERM_COLOR.quad, f); charge(mid, '+', TERM_COLOR.quad, f); charge([end[0] + 0.55 * r, end[1]], '−', TERM_COLOR.quad, f);
   }
   if (terms.assoc && sub.kappa > 0) {
-    // spread evenly around the outline of the whole chain, donors (filled) and acceptors (rings) in turn, then the
-    // sites that bond with their like (pale). The outline is walked as a stadium around the segments, from its left
-    // end over the top; each place is then moved onto the segment next to it. One site alone sits below the chain.
+    // shared out over the segments, donors (filled) and acceptors (rings) in turn, then the sites that bond with
+    // their like (pale), and on each segment only where it faces outward: a single sphere all around, an end
+    // segment on the arc that keeps FACE away from its neighbour, a segment in the middle at its top and bottom
     const { d = 0, a = 0, s = 0 } = sitesOf(sub), kinds = [];
     for (let i = 0; i < Math.max(d, a); i++) { if (i < d) kinds.push('d'); if (i < a) kinds.push('a'); }
     for (let i = 0; i < s; i++) kinds.push('s');
-    const N = kinds.length, turn = Math.PI * r, around = 2 * turn + 2 * len, rad = 0.16 * r;
-    /** The point of the stadium a length w along it, from its left end, over the top first. */
-    const onOutline = w => {
-      const u = ((w % around) + around) % around;
-      if (u < turn / 2) { const g = Math.PI + u / r; return [a0[0] + r * Math.cos(g), a0[1] + r * Math.sin(g)]; }
-      if (u < turn / 2 + len) return [a0[0] + (u - turn / 2), a0[1] - r];
-      if (u < 1.5 * turn + len) { const g = -Math.PI / 2 + (u - turn / 2 - len) / r; return [end[0] + r * Math.cos(g), end[1] + r * Math.sin(g)]; }
-      if (u < 1.5 * turn + 2 * len) return [end[0] - (u - 1.5 * turn - len), end[1] + r];
-      const g = Math.PI / 2 + (u - 1.5 * turn - 2 * len) / r; return [a0[0] + r * Math.cos(g), a0[1] + r * Math.sin(g)];
+    const N = kinds.length, rad = 0.16 * r, FACE = 75 * Math.PI / 180, arc = 2 * Math.PI - 2 * FACE;
+    /** The angle of site j of c on segment i (0 points along the chain to the right, the screen's clockwise). */
+    const angleOf = (i, j, c) => {
+      if (n === 1) return Math.PI + j * 2 * Math.PI / c;
+      if (i === 0) return FACE + (j + 0.5) * arc / c;                 // the left end: around its left side
+      if (i === n - 1) return Math.PI + FACE + (j + 0.5) * arc / c;   // the right end: around its right side
+      return (j % 2 ? 0.5 : 1.5) * Math.PI + Math.ceil(j / 2) * 0.4 * (j % 4 < 2 ? 1 : -1);   // top, bottom, then beside them
     };
-    kinds.forEach((k, i) => {
-      const [px, py] = onOutline(N === 1 ? 0.75 * around : (i + 0.5) * around / N);
-      const c = centres.reduce((best, q) => (Math.hypot(px - q[0], py - q[1]) < Math.hypot(px - best[0], py - best[1]) ? q : best)), h = Math.hypot(px - c[0], py - c[1]);
-      const q = [c[0] + r * (px - c[0]) / h, c[1] + r * (py - c[1]) / h];
-      if (k === 'd') dot(q, TERM_COLOR.assoc, SEG_EDGE, rad); else if (k === 'a') dot(q, C.surface, TERM_COLOR.assoc, rad); else dot(q, SITE_LIKE, TERM_COLOR.assoc, rad);
+    let k = 0;
+    centres.forEach((c, i) => {
+      const count = Math.floor(N / n) + (i < N % n ? 1 : 0);
+      for (let j = 0; j < count; j++, k++) {
+        const g = angleOf(i, j, count), q = [c[0] + r * Math.cos(g), c[1] + r * Math.sin(g)], kind = kinds[k];
+        if (kind === 'd') dot(q, TERM_COLOR.assoc, SEG_EDGE, rad); else if (kind === 'a') dot(q, C.surface, TERM_COLOR.assoc, rad); else dot(q, SITE_LIKE, TERM_COLOR.assoc, rad);
+      }
     });
   }
   // the radius: from the centre of the first segment upward, turned 21° to the right, clear of the sites on the left;
