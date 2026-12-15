@@ -53,26 +53,44 @@ export function lognormal(median, s, volume, n = 120) {
   return { w, v, dens };
 }
 
+const sigmoid = z => 0.5 * (1 + Math.tanh(0.5 * z));
 /**
- * Where each class of a population fills (adsorption) and empties (desorption).
- *   shape 'open'    cylinders open at both ends: fill with the cylindrical meniscus, empty with the hemispherical one;
- *                   narrower than W_HYST they do both at the hemispherical pressure
- *   shape 'closed'  one end closed: both at the hemispherical pressure, no loop
- *   shape 'necks'   bodies that empty only through a neck of width `neck`: when the neck does (pore blocking), or
- *                   at X_CAV when the neck is narrower than W_CAV (cavitation); they fill like open cylinders
+ * The film of a surface that attracts the adsorbate weakly: 0.354 nm per layer of a BET isotherm with a small
+ * constant C (below 2 it has no knee: isotherm types III and V). Held at its value of x = 0.95 above that.
  */
-export function fillPressures({ w }, shape, neck, film = FILMS.hj) {
-  const n = w.length, ads = new Float64Array(n), des = new Float64Array(n);
-  const xNeck = shape === 'necks' ? transition(neck / 2, 2, film) : 0;
-  for (let i = 0; i < n; i++) {
-    const own = transition(w[i] / 2, 2, film);
-    ads[i] = shape !== 'closed' && w[i] > W_HYST ? transition(w[i] / 2, 1, film) : own;
-    des[i] = shape === 'necks' && neck < w[i] ? Math.min(own, neck < W_CAV ? X_CAV : xNeck) : own;
+export const weakFilm = C => x => { const v = Math.min(x, 0.95);   // a BET film diverges towards x = 1
+  return 0.354 * C * v / ((1 - v) * (1 - v + C * v)); };
+const LAYERS = [0.05, 0.15, 0.3, 0.5, 0.7].map(Math.log);
+/** The film of a uniform surface that is covered layer by layer, one layer of 0.354 nm per step (isotherm type VI). */
+export const layerFilm = x => 0.354 * LAYERS.reduce((a, l) => a + sigmoid((Math.log(x) - l) / 0.05), 0);
+
+/**
+ * A population of cylinders, q = { w, s, V, shape, neck, ns }, as classes with the pressure at which each fills
+ * (ads) and empties (des).
+ *   shape 'open'    open at both ends: fills with the cylindrical meniscus, empties with the hemispherical one;
+ *                   narrower than W_HYST it does both at the hemispherical pressure
+ *   shape 'closed'  one end closed: both at the hemispherical pressure, no loop
+ *   shape 'necks'   bodies that empty only through a neck: when the neck does (pore blocking), or at X_CAV when
+ *                   the neck is narrower than W_CAV (cavitation); they fill like open cylinders. The necks have
+ *                   the median width `neck` and, with ns > 0, a log-normal spread of their own: every body
+ *                   class then comes with every neck class
+ * Returns { w, v, ads, des, body, fillsAt, emptiesAt }: body is the distribution of the bodies alone,
+ * fillsAt and emptiesAt the two pressures of the median pore behind the median neck.
+ */
+export function population(q, film = FILMS.hj) {
+  const necks = q.shape === 'necks', spread = necks && q.ns > 0, body = lognormal(q.w, q.s, q.V, spread ? 40 : 120);
+  const own = w => transition(w / 2, 2, film), fills = w => (q.shape !== 'closed' && w > W_HYST ? transition(w / 2, 1, film) : own(w));
+  // a body behind a narrower neck stays full below its own pressure: until the neck empties, or the liquid cavitates
+  const behind = (w, xOwn, neck, xNeck) => (neck < w ? Math.min(xOwn, neck < W_CAV ? X_CAV : xNeck) : xOwn);
+  const neckCls = spread ? lognormal(q.neck, q.ns, 1, 40) : { w: [q.neck], v: [1] }, xNecks = necks ? Array.from(neckCls.w, own) : [0];
+  const n = body.w.length * neckCls.w.length, out = { w: new Float64Array(n), v: new Float64Array(n), ads: new Float64Array(n), des: new Float64Array(n) };
+  for (let i = 0, k = 0; i < body.w.length; i++) {
+    const w = body.w[i], xOwn = own(w), xFill = fills(w);
+    for (let j = 0; j < neckCls.w.length; j++, k++) { out.w[k] = w; out.v[k] = body.v[i] * neckCls.v[j]; out.ads[k] = xFill; out.des[k] = necks ? behind(w, xOwn, neckCls.w[j], xNecks[j]) : xOwn; }
   }
-  return { ads, des };
+  return { ...out, body, fillsAt: fills(q.w), emptiesAt: necks ? behind(q.w, own(q.w), q.neck, own(q.neck)) : own(q.w) };
 }
 
-const sigmoid = z => 0.5 * (1 + Math.tanh(0.5 * z));
 /** Liquid volume held at x by cylinder classes that are full above xFill: the film below it, the whole pore above. */
 export function uptake(x, { w, v }, xFill, film = FILMS.hj) {
   const t = film(x);

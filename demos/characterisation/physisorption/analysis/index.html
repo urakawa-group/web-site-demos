@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <!--
   N₂ Physisorption · From Isotherm to Pores: the measured points of the isotherm of a made-up solid, and what an
-  instrument report computes from them. Four panels: the isotherm with the range of the BET fit; the BET plot or
+  instrument report computes from them. Four panels: the isotherm with the range and the curve of the chosen
+  isotherm equation (BET, Langmuir, Freundlich or Temkin); the plot in which that equation is a line, or
   Rouquerol's transform n(1 − x); the t-plot; and the BJH pore size distribution over the pores the solid really
   has. On the right every number of such a report, and what the solid holds.
 
   Methods (../methods.js): BET, x/[n(1 − x)] = 1/(n_m C) + (C − 1)/(n_m C) x, with the two criteria and two
-  checks of Rouquerol et al.; t-plot, n = s t + i with a_ext = 10³ · 0.0015468 s and V_micro = 0.0015468 i;
+  checks of Rouquerol et al.; Langmuir, p/n = 1/(b n_m) + p/n_m; Freundlich, log n = log(n_m C) + (1/m) log p;
+  Temkin, n = RT/(qα/n_m) ln(A p), each as a TriStar report computes it, p = x · 760 mmHg, T = 77.35 K; t-plot, n = s t + i with a_ext = 10³ · 0.0015468 s and V_micro = 0.0015468 i;
   total pore volume from the highest point and 4V/a; BJH after Barrett, Joyner and Halenda, Eq. 8, every class
   tracked by itself, classes from 1.7 to 300 nm. Constants as a Micromeritics TriStar report states them
   (0.162 nm² per N₂, 0.0015468 cm³ liquid per cm³ STP, 0.953 nm). The solid: ../material.js. All numbers are
@@ -59,9 +61,10 @@
       </div>
     </section>
 
-    <section class="sgroup" data-g="bet">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The range of relative pressure the BET line is fitted over, on the adsorption branch. Click to fold"><span class="sg-name">BET range</span><span class="sg-sum"></span></button></div>
+    <section class="sgroup" data-g="fit">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The isotherm equation of panels 1 and 2, and the range of relative pressure its line is fitted over, on the adsorption branch. Every equation keeps its own range. Click to fold"><span class="sg-name">isotherm equation</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
+        <div class="ctl"><span class="seg ladder" id="fitKind"><button type="button" data-v="bet" title="adsorption in many layers: gives the surface area">BET</button><button type="button" data-v="langmuir" title="one layer on identical sites">Langmuir</button><button type="button" data-v="freundlich" title="an empirical power law">Freundlich</button><button type="button" data-v="temkin" title="a heat of adsorption that falls with coverage">Temkin</button></span></div>
         <div class="ctl vctl" data-k="lo"></div>
         <div class="ctl vctl" data-k="hi"></div>
       </div>
@@ -85,11 +88,15 @@
     </section>
 
     <section class="sgroup" data-g="solid">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="What the solid has besides its cylinders: an open surface and micropores. Click to fold"><span class="sg-name">surface and micropores</span><span class="sg-sum"></span></button></div>
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="What the solid has besides its cylinders: an open surface, the way every wall adsorbs, and micropores. Click to fold"><span class="sg-name">surface and micropores</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
         <div class="ctl vctl" data-k="ext"></div>
+        <div class="ctl"><span class="seg ladder" id="surface"><button type="button" data-v="hj" title="a strongly adsorbing surface, as of an oxide: the film follows the Harkins-Jura curve">strong</button><button type="button" data-v="weak" title="a weakly adsorbing surface: a BET film with a small constant, no knee (types III and V)">weak</button><button type="button" data-v="layers" title="a uniform surface covered one layer after the other (type VI)">layer by layer</button></span></div>
+        <div class="ctl vctl" data-k="cw"></div>
         <div class="ctl vctl" data-k="vmic"></div>
         <div class="ctl vctl" data-k="K"></div>
+        <div class="ctl vctl" data-k="vmic2"></div>
+        <div class="ctl vctl" data-k="K2"></div>
       </div>
     </section>
 
@@ -115,7 +122,7 @@
       <canvas id="cIso"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>2 · BET</h3><span class="seg view-seg tight" id="view2"><button type="button" data-v="bet" title="the BET plot: a line where the BET equation holds">BET plot</button><button type="button" data-v="rouquerol" title="n(1 − x): the range of the fit must end before its maximum">n(1 − x)</button></span></div>
+      <div class="title-row"><h3>2 · The Equation as a Line</h3><span class="seg view-seg tight" id="view2"><button type="button" data-v="fit" title="the coordinates in which the chosen equation is a line">line</button><button type="button" data-v="rouquerol" title="n(1 − x), for BET: the range of the fit must end before its maximum">n(1 − x)</button></span></div>
       <p class="sub" id="subBet"></p>
       <div class="legend" id="legBet"></div>
       <canvas id="cBet"></canvas>

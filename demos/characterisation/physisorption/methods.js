@@ -1,6 +1,7 @@
 /**
- * What an instrument report computes from an N₂ isotherm, written out: BET with the Rouquerol criteria, the
- * t-plot, the total pore volume, and the BJH pore size distribution. No page and no document in here.
+ * What an instrument report computes from an N₂ isotherm, written out: the isotherm equations it fits as a line
+ * (BET with the Rouquerol criteria, Langmuir, Freundlich, Temkin), the t-plot, the total pore volume, and the BJH
+ * pore size distribution. No page and no document in here.
  * Amounts n in cm³ g⁻¹ at STP, x = p/p°, lengths in nm.
  */
 import { STP_TO_LIQ, AREA_PER_STP, FILMS, kelvin } from './sorption.js';
@@ -16,21 +17,63 @@ export function line(xs, ys) {
 /** x at which a rising series ys first reaches y, between its points; null if it never does. */
 const reach = (xs, ys, y) => { for (let k = 1; k < xs.length; k++) if ((ys[k - 1] - y) * (ys[k] - y) <= 0 && ys[k] !== ys[k - 1]) return xs[k - 1] + (xs[k] - xs[k - 1]) * (y - ys[k - 1]) / (ys[k] - ys[k - 1]); return null; };
 
+export const P0 = 760;                        // mmHg, the saturation pressure the page takes: turns x into a pressure
+export const RT = 8.314462618e-3 * 77.35;     // kJ mol⁻¹ at the temperature of the bath, 77.35 K
+
 /**
- * BET over the points with lo ≤ x ≤ hi of the adsorption branch.
+ * The isotherm equations a report fits as a line, each in the form a TriStar report computes it (checked against
+ * two such reports: slope, intercept and every value below agree to the printed digits). p = x P0 in mmHg.
+ *   X, Y    the coordinates in which the equation is a line Y = s X + i
+ *   x       the relative pressure of a coordinate X (the inverse of X)
+ *   of      what the line gives
+ *   curve   the amount adsorbed the fitted equation predicts at x
+ */
+export const FITS = {
+  bet: {
+    name: 'BET', X: x => x, Y: (x, n) => x / (n * (1 - x)), x: X => X,
+    of: ({ s, i }) => ({ nm: 1 / (s + i), C: s / i + 1, area: AREA_PER_STP / (s + i) }),
+    curve: (x, r) => r.nm * r.C * x / ((1 - x) * (1 - x + r.C * x)),
+  },
+  langmuir: {
+    name: 'Langmuir', X: x => x * P0, Y: (x, n) => x * P0 / n, x: X => X / P0,
+    of: ({ s, i }) => ({ nm: 1 / s, b: s / i, area: AREA_PER_STP / s }),
+    curve: (x, r) => r.nm * r.b * x * P0 / (1 + r.b * x * P0),
+  },
+  freundlich: {
+    name: 'Freundlich', X: x => Math.log10(x * P0), Y: (x, n) => Math.log10(n), x: X => 10 ** X / P0,
+    of: ({ s, i }) => ({ m: 1 / s, qc: 10 ** i }),
+    curve: (x, r) => r.qc * (x * P0) ** (1 / r.m),
+  },
+  temkin: {
+    name: 'Temkin', X: x => Math.log(x * P0), Y: (x, n) => n, x: X => Math.exp(X) / P0,
+    of: ({ s, i }) => ({ qa: RT / s, A: Math.exp(i / s) }),
+    curve: (x, r) => RT / r.qa * Math.log(r.A * x * P0),
+  },
+};
+
+/**
+ * One of FITS over the points with lo ≤ x ≤ hi. Returns the coordinates X, Y of every point, the indices idx of
+ * the fitted ones, the line (s, i, r) and what it gives; ok: false with fewer than three points.
+ */
+export function fit(kind, x, n, lo, hi) {
+  const def = FITS[kind], idx = x.map((_, k) => k).filter(k => x[k] >= lo - 1e-9 && x[k] <= hi + 1e-9);
+  const X = x.map(def.X), Y = x.map((v, k) => def.Y(v, n[k]));
+  if (idx.length < 3) return { kind, idx, X, Y, ok: false };
+  const l = line(idx.map(k => X[k]), idx.map(k => Y[k]));
+  return { kind, idx, X, Y, ok: true, ...l, ...def.of(l) };
+}
+
+/**
+ * BET with the transform n(1 − x) of every point and the two criteria and two checks of Rouquerol et al.
  *   y = x / [n (1 − x)] = 1/(n_m C) + (C − 1)/(n_m C) · x,   n_m = 1/(s + i),   C = s/i + 1,   a = n_m N_A σ
- * Returns the fit, the transform n(1 − x) of every point, and the two criteria and two checks of Rouquerol et al.
  */
 export function bet(x, n, lo, hi) {
-  const idx = x.map((_, k) => k).filter(k => x[k] >= lo - 1e-9 && x[k] <= hi + 1e-9);
-  const y = x.map((v, k) => v / (n[k] * (1 - v))), rouq = x.map((v, k) => n[k] * (1 - v));
-  if (idx.length < 3) return { idx, y, rouq, ok: false };
-  const fit = line(idx.map(k => x[k]), idx.map(k => y[k])), nm = 1 / (fit.s + fit.i), C = fit.s / fit.i + 1;
-  const xm = C > 0 ? 1 / (Math.sqrt(C) + 1) : null, xnm = reach(x, n, nm);
+  const B = fit('bet', x, n, lo, hi), rouq = x.map((v, k) => n[k] * (1 - v));
+  if (!B.ok) return { ...B, rouq };
+  const { idx, nm, C } = B, xm = C > 0 ? 1 / (Math.sqrt(C) + 1) : null, xnm = reach(x, n, nm);
   const rising = idx.slice(1).every((k, j) => rouq[k] > rouq[idx[j]]);
-  const peak = rouq.indexOf(Math.max(...rouq));
   return {
-    idx, y, rouq, ok: true, ...fit, nm, C, area: nm * AREA_PER_STP, xm, xnm, xPeak: x[peak],
+    ...B, rouq, xm, xnm, xPeak: x[rouq.indexOf(Math.max(...rouq))],
     criteria: { positive: C > 0, rising, inside: xnm != null && xnm >= x[idx[0]] && xnm <= x[idx.at(-1)], agrees: xm != null && xnm != null && Math.abs(xm / xnm - 1) <= 0.1 },
   };
 }

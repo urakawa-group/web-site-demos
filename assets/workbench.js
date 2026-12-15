@@ -17,6 +17,7 @@
  *   casePage(o)             the life of a page with cases: pick, reset, changed mark, address, texts
  *   segClick(id, fn)        a click on a segmented control
  *   speciesCards(o)         the cards of the species, the same on every page
+ *   tipRow(…), tableHead(t) a row of a values table with its tooltip, and a heading row
  *
  * layout() makes the ids the rest expects: workbench, left, leftToggle, rail,
  * wbMain, stage, below, general, equations, refs, right, rightToggle,
@@ -188,7 +189,7 @@ export function initWorkbench({ redraw, renderRail }) {
    --------------------------------------------------------------------------- */
 export const rail = {
   open: null,
-  btn: (id, text, title, o = {}) => `<button type="button" class="rail-btn${o.on ? ' on' : ''}${o.text ? ' is-text' : ''}" data-r="${id}" title="${title}"${o.style ? ` style="${o.style}"` : ''}${o.disabled ? ' disabled' : ''}>${text}</button>`,
+  btn: (id, text, title, o = {}) => `<button type="button" class="rail-btn${o.on ? ' on' : ''}${o.text ? ' is-text' : ''}" data-r="${id}"${o.v != null ? ` data-v="${o.v}"` : ''} title="${title}"${o.style ? ` style="${o.style}"` : ''}${o.disabled ? ' disabled' : ''}>${text}</button>`,
   fly: (id, btn, items) => `<div class="rail-wrap" data-fly="${id}">${btn}<div class="fly"${rail.open === id ? '' : ' hidden'}>${items}</div></div>`,
   item: (r, v, text, on) => `<button type="button" class="fly-item${on ? ' fly-on' : ''}" data-r="${r}" data-v="${v}">${text}</button>`,
   rule: '<hr class="rail-rule">',
@@ -670,6 +671,20 @@ export function grip(p, x, color, axis = 'x') {
   else { ctx.moveTo(x - g, inner.t); ctx.lineTo(x + g, inner.t); ctx.lineTo(x, inner.t + g * 1.4); }
   ctx.closePath(); ctx.fill();
 }
+
+const escAttr = h => h.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+/**
+ * One row of a values table with a tooltip: what the value is and the equation box it comes from, by its number
+ * on the page. eq(title) gives that number (eqNumber over the page's boxes); a box the page does not have is
+ * left out. more: a further line of the tooltip, as html (where else the value is found).
+ */
+export function tipRow(label, value, what, title = null, eq = null, more = '') {
+  const n = title && eq ? eq(title) : 0;
+  const tip = `<div class="tip-title">${label}</div><p>${what}</p>${n ? `<p class="tip-hint">Eq. ${n}: ${title}</p>` : ''}${more ? `<p class="tip-hint">${more}</p>` : ''}`;
+  return `<tr data-tip="${escAttr(tip)}"><td><span class="row-i" aria-hidden="true">i</span>${label}</td><td>${value}</td></tr>`;
+}
+/** A heading row of a values table. */
+export const tableHead = text => `<tr><th colspan="2">${text}</th></tr>`;
 
 /** Tooltips for the rows of a values table: a row with data-tip shows it on hover. Set once; rows may be redrawn. */
 export function rowTips(table) {

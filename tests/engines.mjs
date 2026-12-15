@@ -21,9 +21,9 @@ import { K_B } from '../demos/thermodynamics/pc-saft/pcsaft.js';
 import { saturation, critical, pressure, densityTP, residual, lnPhi, secondVirial, responses, helmholtz, bonding, SCHEMES, schemeName, pairedSites, N_A } from '../demos/thermodynamics/pc-saft/pcsaft.js';
 import { interfaceAt } from '../demos/thermodynamics/pc-saft/dft.js';
 import { pressureMix, lnPhiMix, densityMix, bubblePoint, pxy, tieLine, leverRule } from '../demos/thermodynamics/pc-saft/mixture.js';
-import { FILMS, kelvin, widthAt, transition, lognormal, STP_TO_LIQ, AREA_PER_STP } from '../demos/characterisation/physisorption/sorption.js';
-import { material, simulate } from '../demos/characterisation/physisorption/material.js';
-import { bet as betFit, tPlot, bjh } from '../demos/characterisation/physisorption/methods.js';
+import { FILMS, kelvin, widthAt, transition, lognormal, population, weakFilm, layerFilm, X_CAV, STP_TO_LIQ, AREA_PER_STP } from '../demos/characterisation/physisorption/sorption.js';
+import { material, simulate, limited, LIMITS } from '../demos/characterisation/physisorption/material.js';
+import { bet as betFit, fit as lineFit, FITS, P0, RT, tPlot, bjh } from '../demos/characterisation/physisorption/methods.js';
 
 const close = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} against ${b}`);
 const test = (name, fn) => { fn(); console.log(`ok   ${name}`); };
@@ -319,6 +319,13 @@ test('physisorption: films, the Kelvin radius and where a cylinder fills and emp
   assert.ok(transition(4, 1) > transition(4, 2), 'an open cylinder fills above where it empties');
   const cls = lognormal(8, 0.12, 0.5);
   close(cls.v.reduce((a, b) => a + b, 0), 0.5, 1e-12, 'the classes hold the pore volume');
+  // bodies behind necks: with a distribution of necks every body class comes with every neck class, and none
+  // empties above its own pressure; behind necks below 5 nm all empty at the cavitation pressure or below
+  const q = { w: 12, s: 0.06, V: 0.5, shape: 'necks', neck: 7.5, ns: 0.15 }, P = population(q);
+  assert.equal(P.w.length, 1600); close(P.v.reduce((a, b) => a + b, 0), 0.5, 1e-9, 'bodies times necks hold the pore volume');
+  assert.ok(P.des.every((x, k) => x <= transition(P.w[k] / 2) + 1e-12), 'no body empties above its own pressure');
+  assert.ok(population({ ...q, neck: 3, ns: 0 }).des.every(x => x <= X_CAV), 'narrow necks: cavitation');
+  close(weakFilm(1)(0.5), 0.354, 1e-12, 'a BET film with C = 1 at 0.5: one layer'); close(layerFilm(0.99) / 0.354, 5, 1e-2, 'five layers at the end');
 });
 
 test('physisorption: the analyses give back a solid they describe exactly', () => {
@@ -328,6 +335,17 @@ test('physisorption: the analyses give back a solid they describe exactly', () =
   // a BET isotherm: the fit returns its n_m and C
   const x = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3], nm = 20, Cb = 120, B = betFit(x, x.map(v => nm * Cb * v / ((1 - v) * (1 - v + Cb * v))), 0.05, 0.3);
   close(B.nm, nm, 1e-9, 'n_m'); close(B.C, Cb, 1e-6, 'C'); close(B.area, nm * AREA_PER_STP, 1e-6, 'area');
+  // each isotherm equation gives back the constants of an isotherm that follows it, and maps X back to x
+  const p = x.map(v => v * P0), same = (kind, n, want) => { const F = lineFit(kind, x, n, 0, 1); for (const [k, v] of Object.entries(want)) close(F[k], v, 1e-6 * Math.abs(v), `${kind}: ${k}`); close(F.r, 1, 1e-9, `${kind}: a line`); x.forEach(v => close(FITS[kind].x(FITS[kind].X(v)), v, 1e-12, `${kind}: x of X`)); x.forEach((v, k) => close(FITS[kind].curve(v, F), n[k], 1e-6 * n[k], `${kind}: curve`)); };
+  same('langmuir', p.map(q => 50 * 0.01 * q / (1 + 0.01 * q)), { nm: 50, b: 0.01, area: 50 * AREA_PER_STP });
+  same('freundlich', p.map(q => 3 * q ** (1 / 2.5)), { qc: 3, m: 2.5 });
+  same('temkin', p.map(q => RT / 0.02 * Math.log(2 * q)), { qa: 0.02, A: 2 });
+  // the numbers of a TriStar report (2026-N-211, Langmuir): slope and intercept give its Qm, b and area
+  { const o = FITS.langmuir.of({ s: 0.019698803285294674, i: 1.7260670698405205 }); close(o.nm, 50.7645, 1e-4, 'Qm'); close(o.b, 0.011413, 1e-6, 'b'); close(o.area, 220.9565, 2e-3, 'Langmuir area'); }
+  // a material from outside is held inside its limits, under its own keys
+  { const m = limited(material({ ext: -5, vmic: 9 }, { A: { w: 0, s: 0, V: -1, shape: 'x', key: 'ads' } }));
+    assert.deepEqual([m.ext, m.vmic, m.modes[0].w, m.modes[0].s, m.modes[0].V, m.modes[0].shape, m.modes[0].key], [0, LIMITS.vmic[1], LIMITS.w[0], LIMITS.s[0], LIMITS.V[0], 'open', 'A']);
+    assert.ok(simulate(m).ads.every(Number.isFinite), 'and its isotherm is finite'); }
   // open cylinders, no open surface: BJH on the desorption branch returns their volume and median width
   const S = simulate(material({ ext: 0 })), D = S.points.des, J = bjh(D.x, D.n);
   close(J.volume, 0.5, 0.01, 'BJH volume / cm³ g⁻¹'); close(J.mode, 8, 0.4, 'BJH mode / nm'); close(J.area, S.truth.aPore, 0.03 * S.truth.aPore, 'BJH area');

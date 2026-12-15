@@ -4,6 +4,8 @@
  * come back as HTML for the readout table.
  */
 import { molL, bar } from './fluid.js';
+import { tipRow } from '../../../assets/workbench.js';
+export { tipRow };   // the row with its tooltip is the workbench's; the pages of this topic take it from here
 
 /** Temperature is held in K and pressure in bar; a click on the unit shows them in another. */
 export const T_UNITS = [{ u: 'K', to: v => v, from: v => v }, { u: '°C', to: v => v - 273.15, from: v => v + 273.15 }];
@@ -26,17 +28,6 @@ export const pStr = (pBar, pu) => `${sig(pu.to(pBar))} ${pu.u}`;
 
 /** The box titles the rows point to (equations.js), and the coexistence box, which each page words itself. */
 export const BOX = { crit: 'Critical Point and Boiling Temperature', state: 'The Fluid at T and p', res: 'Residual Enthalpy and Entropy', resp: 'Responses of the Pressure' };
-const esc = h => h.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-/**
- * One row with a tooltip: what the value is and the equation box it comes from, by its number on the page.
- * eq(title) gives that number (eqNumber over the page's boxes); a box the page does not have is left out.
- */
-export function tipRow(label, value, what, title, eq) {
-  const n = title && eq ? eq(title) : 0;
-  const tip = `<div class="tip-title">${label}</div><p>${what}</p>${n ? `<p class="tip-hint">Eq. ${n}: ${title}</p>` : ''}`;
-  return `<tr data-tip="${esc(tip)}"><td><span class="row-i" aria-hidden="true">i</span>${label}</td><td>${value}</td></tr>`;
-}
-
 /**
  * The rows of the values table. E: the envelope (or null), boil: T at 1.013 bar, sat: the coexistence at T,
  * state: stateAt(...) at T and p, dhvap in J/mol, T in K, p in bar, tu and pu the units shown, siteRow: an extra

@@ -12,7 +12,7 @@
  * it, so two plots can share one canvas side by side (each with its own
  * margins; `margin.l` / `margin.r` in px place it).
  * p.font(role, weight) is a type role's font at that scale, for text a page
- * draws itself.
+ * draws itself. p.xAt(px) and p.yAt(py) give the value under a pixel.
  *
  * Axis labels and p.text() take *…* for italic, the way quantities are set
  * in text, _…_ for a subscript and ^…^ for a superscript: 'phase angle *φ* / °', '*φ*_max_'. In
@@ -71,6 +71,7 @@ export function plot(canvas, o) {
   const X = x => m.l + (x - x0) / (x1 - x0) * (W - m.l - m.r);
   const Y = y => H - m.b - (y - y0) / (y1 - y0) * (H - m.t - m.b);
   const inner = { l: m.l, r: W - m.r, t: m.t, b: H - m.b };
+  const part = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a)));
 
   const scaled = (role, weight) => {
     const f = typeFont(role);
@@ -82,6 +83,9 @@ export function plot(canvas, o) {
 
   const api = {
     ctx, X, Y, W, H, inner, scale: sc,
+    /** The x (y) value under a pixel position, held inside the frame: the inverse of X (Y), for dragging a ruler. */
+    xAt: px => x0 + part(px, inner.l, inner.r) * (x1 - x0),
+    yAt: py => y0 + part(py, inner.b, inner.t) * (y1 - y0),
     /** A type role's font at this plot's scale, optionally at another weight. */
     font: (role, weight) => scaled(role, weight).font,
     /** Fill the background between two x values, e.g. a half-period. */

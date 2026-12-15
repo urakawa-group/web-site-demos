@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <!--
-  N₂ Physisorption · From Pores to Isotherm: a made-up solid (an open surface, micropores, up to three populations
-  of cylinders with a log-normal distribution of widths) and the N₂ isotherm at 77 K it gives. Four panels: the
+  N₂ Physisorption · From Pores to Isotherm: a made-up solid (an open surface that adsorbs strongly, weakly or
+  layer by layer, one or two groups of micropores, up to three populations of cylinders with a log-normal
+  distribution of widths) and the N₂ isotherm at 77 K it gives. The cases are the eight IUPAC isotherm types
+  and the loops H1 to H5, built as in the tutorial notebooks runs_tutorials/sorption 01 and 02. Four panels: the
   pore size distribution with the IUPAC classes, the open surface and one pore of each population to scale at
   the relative pressure of the ruler, the isotherm with both branches, and the parts it is the sum of.
 
@@ -9,7 +11,7 @@
   Kelvin radius r_K = (n/2) · 0.953 nm / ln(1/x), n = 2 for a hemispherical meniscus (emptying) and 1 for a
   cylindrical one (filling an open cylinder); a cylinder fills or empties where r_p − t = r_K. Micropores as a
   Langmuir term. Bodies behind necks empty with the neck (pore blocking) or at x = 0.42 (cavitation, necks below
-  5 nm). Engine: ../sorption.js, ../material.js. All numbers are illustrative.
+  5 nm), the necks with a distribution of their own. A weak surface: a BET film with a small constant. Engine: ../sorption.js, ../material.js. All numbers are illustrative.
 
   Sources: Thommes et al., Pure Appl. Chem. 2015 (IUPAC); Lowell et al., Characterization of Porous Solids and
   Powders 2010; Cohan, J. Am. Chem. Soc. 1938.
@@ -65,11 +67,15 @@
     </section>
 
     <section class="sgroup" data-g="solid">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="What the solid has besides its cylinders: an open surface and micropores. Click to fold"><span class="sg-name">surface and micropores</span><span class="sg-sum"></span></button></div>
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="What the solid has besides its cylinders: an open surface, the way every wall adsorbs, and micropores. Click to fold"><span class="sg-name">surface and micropores</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
         <div class="ctl vctl" data-k="ext"></div>
+        <div class="ctl"><span class="seg ladder" id="surface"><button type="button" data-v="hj" title="a strongly adsorbing surface, as of an oxide: the film follows the Harkins-Jura curve">strong</button><button type="button" data-v="weak" title="a weakly adsorbing surface: a BET film with a small constant, no knee (types III and V)">weak</button><button type="button" data-v="layers" title="a uniform surface covered one layer after the other (type VI)">layer by layer</button></span></div>
+        <div class="ctl vctl" data-k="cw"></div>
         <div class="ctl vctl" data-k="vmic"></div>
         <div class="ctl vctl" data-k="K"></div>
+        <div class="ctl vctl" data-k="vmic2"></div>
+        <div class="ctl vctl" data-k="K2"></div>
       </div>
     </section>
 
