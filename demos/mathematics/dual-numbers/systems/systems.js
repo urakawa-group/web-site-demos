@@ -1,5 +1,5 @@
 /**
- * Dual Numbers · Three Number Systems: the page. State, controls and drawing; the numbers come from model.js.
+ * Generalized Complex Numbers · Three Number Systems: the page. State, controls and drawing; the numbers come from model.js.
  * See the comment block in index.html.
  */
 import { initShell } from '../../../../assets/shell.js';
@@ -9,13 +9,14 @@ import { plot, ticks, legend, richText, rgba } from '../../../../assets/plot.js'
 import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, clamp, localIn, rail, tipRow, tableHead as head } from '../../../../assets/workbench.js';
 import { RELATIONS } from '../numbers.js';
 import { SOURCES, EQ_RELATION, EQ_PRODUCT, EQ_NORM, EQ_EXP, num } from '../equations.js';
+import { KIND } from '../parts.js';
 import { CASES, LIMITS, KIND_NAME, MOVE, solve } from './model.js';
 
 initShell({ page: 'demo', views: true });
 layout();
 
 /** One colour per kind of number on the whole page; green is the point of the settings. */
-const KIND = { complex: C['data-b'], dual: C['ink-900'], split: C['data-c'] }, NOW = C['data-highlight'], TERM = C['data-a'];
+const NOW = C['data-highlight'], TERM = C['data-e'];   // the term with x² is light blue: no number system has that colour
 const EQUATIONS = [onPanel(EQ_RELATION, 1), onPanel(EQ_EXP, [2, 3]), onPanel(EQ_NORM, 2), onPanel(EQ_PRODUCT, 4)];
 const GENERAL = `<h2>What This Page Shows</h2>
   <p>Complex numbers add one unit to the reals, with the square −1. Other squares are possible, and a relation <i>x</i>² = <i>q x</i> + <i>p</i> covers them all. Panel 1 is the plane of all such relations: below the parabola they give complex numbers, above it split-complex numbers, and on it dual numbers. The three are equals, each what the same construction gives for another relation; none is a special case of another.</p>
@@ -141,11 +142,21 @@ function update() { compute(); draw(); page.markChanged(); }
    Controls
    --------------------------------------------------------------------------- */
 const caseS = () => CASES[state.idx].s;
+const INFO = {
+  q: ['The Linear Part of the Relation', 'In <i>x</i>² = <i>q x</i> + <i>p</i>. It shifts the unit: with <i>q</i> ≠ 0 the unit is a canonical one, moved along the real axis and scaled.'],
+  p: ['The Constant Part of the Relation', 'In <i>x</i>² = <i>q x</i> + <i>p</i>. With <i>q</i> = 0: −1 gives the complex numbers, 0 the dual numbers, +1 the split-complex numbers.'],
+  theta: ['The Parameter of the Exponential', 'Panels 2 and 3 multiply by e<sup><i>xθ</i></sup>: an angle for complex numbers, a shear for dual numbers, a hyperbolic angle for split-complex numbers.'],
+  a: ['First Number, Real Part', '<i>z</i> = <i>a</i> + <i>b x</i>, the first factor of the product in panel 4.'],
+  b: ['First Number, Part with the Unit', '<i>z</i> = <i>a</i> + <i>b x</i>. For a dual number this part is a derivative.'],
+  c: ['Second Number, Real Part', '<i>w</i> = <i>c</i> + <i>d x</i>, the second factor of the product in panel 4.'],
+  d: ['Second Number, Part with the Unit', '<i>w</i> = <i>c</i> + <i>d x</i>. The product <i>b d</i> meets <i>x</i>², the one term in which the number systems differ.'],
+};
+const info = ([title, text]) => `<div class="tip-title">${title}</div><p>${text}</p>`;
 const LABEL = { q: '<i>q</i>', p: '<i>p</i>', theta: '<i>θ</i>', a: '<i>z</i>: real part <i>a</i>', b: '<i>z</i>: part with <i>x</i>, <i>b</i>', c: '<i>w</i>: real part <i>c</i>', d: '<i>w</i>: part with <i>x</i>, <i>d</i>' };
 const DEF = { q: 0, p: 0, theta: 0, a: 1, b: 0, c: 1, d: 0 };
 const set = (key, v) => { state.s[key] = clamp(+(+v).toFixed(key === 'theta' ? 3 : 2), ...LIMITS[key]); };
 const controls = valueControls({
-  bindOf: key => ({ label: LABEL[key], unit: '', ...lin(...LIMITS[key], key === 'theta' ? 0.005 : 0.05, key === 'theta' ? 3 : 2), def: DEF[key], get: () => state.s[key], set: v => set(key, v), caseV: () => caseS()[key], redraw: 'update' }),
+  bindOf: key => ({ label: LABEL[key], info: info(INFO[key]), unit: '', ...lin(...LIMITS[key], key === 'theta' ? 0.005 : 0.05, key === 'theta' ? 3 : 2), def: DEF[key], get: () => state.s[key], set: v => set(key, v), caseV: () => caseS()[key], redraw: 'update' }),
   update, draw,
 });
 const sums = foldingGroups(() => ({
@@ -157,9 +168,11 @@ segClick('canon', v => { const rel = RELATIONS[v]; if (rel) { state.s.p = rel.p;
 // the point of panel 1 is dragged in both directions; within 0.08 of the parabola it snaps onto it, so the dual numbers can be hit
 { const cv = $('cRel'); let held = false;
   const near = e => { if (!P1) return false; const { x, y } = localIn(cv, e); return Math.hypot(x - P1.X(state.s.q), y - P1.Y(state.s.p)) < 14; };
+  // a click on i, ε or j (the dot or its letter left of it) sends the point there
+  const canon = e => { if (!P1) return null; const { x, y } = localIn(cv, e); return Object.values(RELATIONS).find(rel => Math.abs(y - P1.Y(rel.p)) < 12 && x - P1.X(rel.q) < 10 && P1.X(rel.q) - x < 30) ?? null; };
   const move = e => { const { x, y } = localIn(cv, e); set('q', P1.xAt(x)); let p = P1.yAt(y); const on = -state.s.q * state.s.q / 4; if (Math.abs(p - on) < 0.08) p = on; state.s.p = clamp(+p.toFixed(4), ...LIMITS.p); update(); };
-  cv.addEventListener('pointerdown', e => { if (near(e)) { held = true; cv.setPointerCapture(e.pointerId); } });
-  cv.addEventListener('pointermove', e => { if (held) move(e); else cv.style.cursor = near(e) ? 'move' : 'default'; });
+  cv.addEventListener('pointerdown', e => { const rel = canon(e); if (near(e)) { held = true; cv.setPointerCapture(e.pointerId); } else if (rel) { state.s.p = rel.p; state.s.q = rel.q; update(); } });
+  cv.addEventListener('pointermove', e => { if (held) move(e); else cv.style.cursor = near(e) ? 'move' : canon(e) ? 'pointer' : 'default'; });
   cv.addEventListener('pointerup', e => { held = false; try { cv.releasePointerCapture(e.pointerId); } catch { /* released */ } });
   cv.addEventListener('dblclick', e => { if (P1) move(e); }); }
 

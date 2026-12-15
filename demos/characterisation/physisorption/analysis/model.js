@@ -2,7 +2,7 @@
  * N₂ Physisorption · From Isotherm to Pores, without the page: the settings, the cases with their texts, and
  * solve(). No drawing and no document in here, so tests/claims.mjs can run every case and check its text.
  *
- * Settings: the material (material.js) plus
+ * Settings: the material with its measurement (material.js: npts points per branch, noise) plus
  *   fit           'bet' | 'langmuir' | 'freundlich' | 'temkin': the isotherm equation of panels 1 and 2
  *   ranges        per equation, [lo, hi]: the range of its fit in x = p/p°
  *   film          'hj' | 'halsey': the thickness curve of the t-plot and of BJH (the solid itself carries Harkins-Jura)
@@ -39,6 +39,7 @@ const TEXT = {
   langmuirmicro: `<p>The microporous solid, where BET over 0.05 to 0.20 has no valid range. The Langmuir line over <i>x</i> = 0.05 to 0.30 fits with a correlation of 0.9998 and gives 878 m² g⁻¹ from a capacity of 202 cm³ g⁻¹. Of that, 150 cm³ g⁻¹ fill the micropores; the solid has 150 m² g⁻¹ of open surface.</p><p>A good line is no proof of a monolayer: here it is mostly pore filling.</p>`,
   empirical: `<p>The open cylinders, fitted by the Freundlich equation over <i>x</i> = 0.05 to 0.30: <i>m</i> = 4.35 and <i>n</i><sub>m</sub><i>C</i> = 23.1 cm³ g⁻¹, correlation 0.993. Switch to Temkin: <i>qα</i>/<i>n</i><sub>m</sub> = 0.042 and <i>A</i> = 0.78 mmHg⁻¹, correlation 0.985. Neither gives a surface area.</p><p>Both describe the points only inside the fitted range: follow the dashed curve in panel 1 beyond it.</p>`,
   noise: `<p>Cylinders around 6 and 25 nm, measured with 0.5 % noise on every point. BET and the t-plot fit a line through several points: over eight sets of noise the BET area stays within 1 % and the t-plot area within 3 % of the values without noise. BJH takes differences between neighbouring points, so the noise shows in the distribution.</p><p>Press new noise in the measurement group.</p>`,
+  few: `<p>The open cylinders around 8 nm, measured with 12 points per branch instead of 45. Only two of them lie in the BET range and two in that of the t-plot: no line is fitted through two points, and neither area is reported. BJH has 10 steps left and puts the mode at 7.5 nm instead of 8.2 nm; its pore volume, 0.54 cm³ g⁻¹, hardly moves.</p><p>Raise the points per branch in the measurement group until both areas return.</p>`,
 };
 const c = (id, title, s) => ({ id, title, s, text: TEXT[id] });
 export const CASES = [
@@ -55,6 +56,7 @@ export const CASES = [
   c('langmuirmicro', 'Langmuir on Micropores', cs('micro', { fit: 'langmuir' })),
   c('empirical', 'Freundlich and Temkin: Lines Without an Area', cs('open', { fit: 'freundlich' })),
   c('noise', 'A Measurement with Noise', cs('bimodal', { noise: 0.005 })),
+  c('few', 'A Measurement with Few Points', cs('open', { npts: 12 })),
 ];
 
 /** The measurement of the settings and everything a report computes from it; truth is what the solid holds. */

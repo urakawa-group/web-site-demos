@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Dual Numbers · A Derivative from One Evaluation: the derivative of a function at a point by a forward
+  Generalized Complex Numbers · A Derivative from One Evaluation: the derivative of a function at a point by a forward
   difference, a central difference, the complex step and a dual number, over the step h. Four panels: the
   function with the tangent and the secant of the forward difference; what one evaluation with a complex and with
   a dual number returns; the error of each way over the step, from 1 down to 10⁻³⁰⁰; and where each way
@@ -21,7 +21,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dual Numbers: A Derivative from One Evaluation</title>
+<title>Generalized Complex Numbers: A Derivative from One Evaluation</title>
 <link rel="stylesheet" href="../../../../assets/site.css">
 <link rel="modulepreload" href="../../../../assets/shell.js">
 <link rel="modulepreload" href="../../../../assets/tokens.js">
@@ -38,8 +38,8 @@
 <body>
 <main class="page-wb" data-word="case">
   <div class="wb-head">
-    <p class="crumbs"><a href="../index.html">Dual Numbers</a> · A Derivative from One Evaluation</p>
-    <h1>Dual Numbers: A Derivative from One Evaluation</h1>
+    <p class="crumbs"><a href="../index.html">Generalized Complex Numbers</a> · A Derivative from One Evaluation</p>
+    <h1>Generalized Complex Numbers: A Derivative from One Evaluation</h1>
     <p class="lead">Four ways to the slope of a function: two differences, a step along the imaginary unit, and a dual number. See what the size of the step does to each, and why one of them has no step.</p>
   </div>
 
@@ -47,7 +47,7 @@
     <section class="sgroup" data-g="function">
       <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The function and the point at which its derivative is taken. Click to fold"><span class="sg-name">function</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
-        <label class="ctl wide"><span>function</span><select id="fn"></select></label>
+        <label class="ctl wide" title="The function whose derivative is taken. Each is written once and evaluated with real, complex and dual numbers by the same code. The last two hold an absolute value, on which the complex step fails unless it is made analytic"><span>function</span><select id="fn"></select></label>
         <div class="ctl vctl" data-k="x"></div>
       </div>
     </section>

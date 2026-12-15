@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Dual Numbers · Arithmetic, Step by Step: a function taken apart into its elementary operations, and a dual
+  Generalized Complex Numbers · Arithmetic, Step by Step: a function taken apart into its elementary operations, and a dual
   number (or, for the complex step, a complex one) sent through them one at a time. Four panels: the operations
   as blocks with the two parts of each result; the intermediate of the current step as a function of x with the
   tangent its second part gives; the step written with 2 × 2 matrices; and the second part after every step.
@@ -21,7 +21,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dual Numbers: Arithmetic, Step by Step</title>
+<title>Generalized Complex Numbers: Arithmetic, Step by Step</title>
 <link rel="stylesheet" href="../../../../assets/site.css">
 <link rel="modulepreload" href="../../../../assets/shell.js">
 <link rel="modulepreload" href="../../../../assets/tokens.js">
@@ -38,8 +38,8 @@
 <body>
 <main class="page-wb" data-word="case">
   <div class="wb-head">
-    <p class="crumbs"><a href="../index.html">Dual Numbers</a> · Arithmetic, Step by Step</p>
-    <h1>Dual Numbers: Arithmetic, Step by Step</h1>
+    <p class="crumbs"><a href="../index.html">Generalized Complex Numbers</a> · Arithmetic, Step by Step</p>
+    <h1>Generalized Complex Numbers: Arithmetic, Step by Step</h1>
     <p class="lead">A function is a sequence of sums, products and elementary functions. Send a number with two parts through it, one operation at a time, and the second part arrives as the derivative.</p>
   </div>
 
@@ -63,7 +63,7 @@
     <section class="sgroup" data-g="function">
       <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The function and the point at which it is evaluated. Click to fold"><span class="sg-name">function</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
-        <label class="ctl wide"><span>function</span><select id="fn"></select></label>
+        <label class="ctl wide" title="The function the number is sent through. It is taken apart into its operations, one per step"><span>function</span><select id="fn"></select></label>
         <div class="ctl vctl" data-k="x"></div>
       </div>
     </section>

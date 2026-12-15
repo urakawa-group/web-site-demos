@@ -38,10 +38,11 @@ const density = (q, w) => q.V * Math.LN10 / (q.s * Math.sqrt(2 * Math.PI)) * Mat
 export function drawPsd(cv, { s, ruler: r = null, found = null }, sc) {
   const on = s.modes.filter(q => q.on && q.V > 0), ws = Array.from({ length: 360 }, (_, i) => W_RANGE[0] * (W_RANGE[1] / W_RANGE[0]) ** (i / 359));
   const each = on.map(q => ws.map(w => density(q, w))), sum = ws.map((_, i) => each.reduce((a, e) => a + e[i], 0));
-  const top = Math.max(...sum, ...(found ? found.map(c => c.dens) : [0]), 0.1) * 1.18, y = [0, top], x = W_RANGE.map(L);
+  const top = Math.max(...sum, ...(found ? found.map(c => c.dens) : [0]), 0.1) * 1.35,   // head room for the two rows of labels
+  y = [0, top], x = W_RANGE.map(L);
   const p = plot(cv, { x, y, xlabel: 'pore width *w* / nm', ylabel: 'd*V*/dlog *w* / cm³ g⁻¹', xticks: W_TICKS, yticks: ticks(0, top, 5, v => lab(v, top < 1 ? 2 : 1)), scale: sc });
   p.shadeX(x[0], L(2), rgba(COLOR.micro, 0.1)); p.shadeX(L(50), x[1], rgba(C['ink-500'], 0.1));
-  for (const [name, a, b] of [['micropores', 0.5, 2], ['mesopores', 2, 50], ['macropores', 50, 300]]) p.text(name, (L(a) + L(b)) / 2, 0.93 * top, C['ink-500'], 'center', ...no);
+  for (const [name, a, b] of [['micropores', 0.5, 2], ['mesopores', 2, 50], ['macropores', 50, 300]]) p.text(name, (L(a) + L(b)) / 2, 0.9 * top, C['ink-500'], 'center', ...no);
   if (s.vmic + s.vmic2 > 0) p.text(`${lab(s.vmic + s.vmic2, 3)} cm³ g⁻¹`, (L(0.5) + L(2)) / 2, 0.5 * top, COLOR.micro, 'center', p.font('annotation', 600), false);
   on.forEach((q, k) => p.line(ws.map(L), each[k], COLOR[q.key], found ? CHART.lineThin : CHART.lineData));
   if (on.length > 1 && !found) p.line(ws.map(L), sum, TOTAL, CHART.lineThin, CHART.dash);
@@ -55,10 +56,10 @@ export function drawPsd(cv, { s, ruler: r = null, found = null }, sc) {
     if (w > W_RANGE[0] && w < W_RANGE[1]) {
       p.shadeX(x[0], L(w), rgba(NOW, 0.08));
       ruler(p, L(w), y);
-      // the label goes to the side away from the nearest peak, on a light box, so a narrow peak beside the ruler stays readable
+      // the label goes to the side away from the nearest peak, below the row of the class names
       const near = on.reduce((a, q) => (a == null || Math.abs(L(q.w) - L(w)) < Math.abs(L(a.w) - L(w)) ? q : a), null);
       const side = near ? (near.w >= w ? 'right' : 'left') : L(w) > 1.6 ? 'right' : 'left', gap = 0.012 * (x[1] - x[0]);
-      p.text(`*w* = ${lab(w, w < 10 ? 2 : 1)} nm`, L(w) + (side === 'left' ? gap : -gap), 0.8 * top, NOW, side);
+      p.text(`*w* = ${lab(w, w < 10 ? 2 : 1)} nm`, L(w) + (side === 'left' ? gap : -gap), 0.76 * top, NOW, side, ...no);
     }
     p.rulerAt = w > W_RANGE[0] && w < W_RANGE[1] ? p.X(L(w)) : null;
   }

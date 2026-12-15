@@ -14,6 +14,7 @@
  *                shape 'open' | 'closed' | 'necks'  neck  median width of the necks, nm (used with 'necks')
  *                ns    spread of the necks in ln w; 0: one neck width
  *   noise      relative noise on every point of the measurement
+ *   npts       points of each branch above x = 0.05; the adsorption branch has 0.4 times as many more below it
  */
 import { rng } from '../../../assets/linalg.js';
 import { clamp, clone, shapedLike } from '../../../assets/util.js';
@@ -24,14 +25,15 @@ export const SURFACES = { hj: 'strong', weak: 'weak', layers: 'layer by layer' }
 /** The film every wall of a material carries, t(x) in nm. */
 export const filmOf = m => (m.surface === 'weak' ? weakFilm(m.cw) : m.surface === 'layers' ? layerFilm : FILMS.hj);
 const mode = (key, o = {}) => ({ key, label: key, on: false, shape: 'open', V: 0.3, w: 8, s: 0.12, neck: 3, ns: 0, ...o });
-export const MATERIAL_BASE = { ext: 20, surface: 'hj', cw: 0.7, vmic: 0, K: 1000, vmic2: 0, K2: 30, modes: [mode('A', { on: true, V: 0.5 }), mode('B', { w: 20 }), mode('C', { w: 80, s: 0.2 })], noise: 0 };
+export const MATERIAL_BASE = { ext: 20, surface: 'hj', cw: 0.7, vmic: 0, K: 1000, vmic2: 0, K2: 30, modes: [mode('A', { on: true, V: 0.5 }), mode('B', { w: 20 }), mode('C', { w: 80, s: 0.2 })], noise: 0, npts: 45 };
 export const MATERIAL_KEYS = Object.keys(MATERIAL_BASE);
 /** What a value of a material may be, [least, most]: the controls take their ends from here, and so does limited(). */
-export const LIMITS = { ext: [0, 500], cw: [0.1, 5], vmic: [0, 0.5], K: [10, 1e5], vmic2: [0, 0.5], K2: [10, 1e5], noise: [0, 0.02], V: [0.02, 1.5], w: [2, 200], s: [0.02, 0.8], neck: [1.5, 50], ns: [0, 0.5] };
+export const LIMITS = { ext: [0, 500], cw: [0.1, 5], vmic: [0, 0.5], K: [10, 1e5], vmic2: [0, 0.5], K2: [10, 1e5], noise: [0, 0.02], npts: [8, 120], V: [0.02, 1.5], w: [2, 200], s: [0.02, 0.8], neck: [1.5, 50], ns: [0, 0.5] };
 const within = (o, keys) => { for (const k of keys) if (k in o) o[k] = clamp(o[k], ...LIMITS[k]); return o; };
 /** A material with every value inside its limits, every population under its own key and with a known shape. */
 export function limited(m) {
-  within(m, ['ext', 'cw', 'vmic', 'K', 'vmic2', 'K2', 'noise']);
+  within(m, ['ext', 'cw', 'vmic', 'K', 'vmic2', 'K2', 'noise', 'npts']);
+  if ('npts' in m) m.npts = Math.round(m.npts);
   if ('surface' in m && !(m.surface in SURFACES)) m.surface = 'hj';
   if (m.modes) m.modes = m.modes.map((q, i) => within({ ...q, key: MATERIAL_BASE.modes[i].key, shape: q.shape in SHAPES ? q.shape : 'open' }, ['V', 'w', 's', 'neck', 'ns']));
   return m;
@@ -102,7 +104,7 @@ export function simulate(m, seed = 1) {
   const rows = fineX.map(at);
   const parts = { ext: rows.map(r => r.ext), micro: rows.map(r => r.micro) };
   for (const p of pops) parts[p.key] = { ads: rows.map(r => r[p.key].ads), des: rows.map(r => r[p.key].des) };
-  const grid = pressureGrid(), g = rng(seed);
+  const grid = pressureGrid(Math.round(0.4 * m.npts), m.npts, m.npts), g = rng(seed);
   const measure = (xs, br) => ({ x: xs, n: xs.map(x => at(x)[br] / STP_TO_LIQ * (1 + m.noise * g())) });
   last = { key, S: { film, x: fineX, ads: rows.map(r => r.ads), des: rows.map(r => r.des), parts, pops, at, points: { ads: measure(grid.ads, 'ads'), des: measure(grid.des, 'des') }, truth: truthOf(m, pops) } };
   return last.S;

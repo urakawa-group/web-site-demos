@@ -1,5 +1,5 @@
 /**
- * Dual Numbers · A Derivative from One Evaluation: the page. State, controls and drawing; the numbers come from
+ * Generalized Complex Numbers · A Derivative from One Evaluation: the page. State, controls and drawing; the numbers come from
  * model.js. See the comment block in index.html.
  */
 import { initShell } from '../../../../assets/shell.js';
@@ -9,13 +9,14 @@ import { plot, ticks, legend, richText, rgba } from '../../../../assets/plot.js'
 import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, clamp, dragRuler, grip, rail, tipRow, tableHead as head } from '../../../../assets/workbench.js';
 import { FUNCTIONS } from '../functions.js';
 import { SOURCES, EQ_TAYLOR, EQ_FOUR, EQ_ABS, num } from '../equations.js';
+import { KIND } from '../parts.js';
 import { CASES, DISPLAY_ONLY, LIMITS, solve } from './model.js';
 
 initShell({ page: 'demo', views: true });
 layout();
 
 /** One colour per way on the whole page; green is the ruler of the step. */
-const WAY = { forward: ['forward difference', C['data-b']], central: ['central difference', C['data-c']], complex: ['complex step', C['data-a']], dual: ['dual number', C['ink-900']] };
+const WAY = { forward: ['forward difference', C['data-e']], central: ['central difference', C['ink-700']], complex: ['complex step', KIND.complex], dual: ['dual number', KIND.dual] };
 const NOW = C['data-highlight'], FLOOR = -17, ROUNDING = 5e-16;   // an error within rounding, about two units in the last digit of a double, is drawn on the bottom line
 const EQUATIONS = [onPanel(EQ_FOUR, [1, 3, 4]), onPanel(EQ_TAYLOR, 2), EQ_ABS];
 const GENERAL = `<h2>What This Page Shows</h2>
@@ -152,8 +153,8 @@ function update() { compute(); draw(); page.markChanged(); }
    --------------------------------------------------------------------------- */
 const caseS = () => CASES[state.idx].s;
 const BIND = {
-  x: { label: '<i>x</i>', unit: '', ...lin(...LIMITS.x, 0.01, 2), def: 1.5 },
-  lh: { label: 'log<sub>10</sub> <i>h</i>', unit: '', ...lin(...LIMITS.lh, 1, 0), def: -4 },
+  x: { label: '<i>x</i>', unit: '', ...lin(...LIMITS.x, 0.01, 2), def: 1.5, info: '<div class="tip-title">The Point</div><p>Where the derivative of the function is taken. Picking a function sets it to the point of that example.</p>' },
+  lh: { label: 'log<sub>10</sub> <i>h</i>', unit: '', ...lin(...LIMITS.lh, 1, 0), def: -4, info: '<div class="tip-title">The Step, as a Power of Ten</div><p>−4 is a step of 10⁻⁴. The two differences and the complex step use it; the dual number has no step. The same value as the green ruler of panel 3.</p>' },
 };
 const controls = valueControls({
   bindOf: key => ({ ...BIND[key], get: () => state.s[key], set: v => { state.s[key] = clamp(key === 'lh' ? Math.round(v) : v, ...LIMITS[key]); }, caseV: () => caseS()[key], redraw: 'update' }),

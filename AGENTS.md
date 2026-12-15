@@ -126,6 +126,13 @@ should understand the idea by changing something and watching the response.
   with `onPanel`. If a page needs it differently, that is a second equation
   with its own title. No equation scrolls sideways: it breaks at an `&emsp;`,
   or `math` is a list of lines.
+- **Each equation on its own line, aligned.** Inside a box every equation
+  gets a line: `callout` starts a new one at a comma followed by `&emsp;`,
+  so equations are never strung together with commas. Only what specifies an
+  equation shares its line (a label before it, a condition after it), set
+  off by `&emsp;` without a comma. The lines of a box are aligned at their
+  first equals sign; a `&&` in a line sets another place, for a
+  continuation that starts with an operator.
 - **Species go by their short name** (A, B, C) in legends, plots and tables;
   the full name ("B, from A", "D, static") is the tooltip. Red and blue are
   "positive" and "negative" in every legend.

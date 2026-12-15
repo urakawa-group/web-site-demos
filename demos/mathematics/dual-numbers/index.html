@@ -1,24 +1,25 @@
 <!DOCTYPE html>
 <!--
-  Dual Numbers: the topic page. Numbers with one unit beside the reals and what the square of that unit does
+  Generalized Complex Numbers: the topic page. Numbers with one unit beside the reals and what the square of that unit does
   (systems/), the derivative of a function by differences, the complex step and a dual number (derivative/),
-  and a dual number sent through a function one operation at a time (steps/). The pages share the number
-  systems (numbers.js), the functions written against their operations (functions.js) and the equation boxes
-  (equations.js).
+  a dual number sent through a function one operation at a time (steps/), second derivatives from hyper-dual
+  numbers (second/), and an equation of state evaluated with them (state/). The pages share the number systems
+  (numbers.js), the functions written against their operations (functions.js, eos.js), the equation boxes
+  (equations.js) and the colours of the number systems (parts.js).
   Author: Julius Sommer, 2026-12-15.
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dual Numbers: Numbers That Carry a Derivative</title>
+<title>Generalized Complex Numbers: Numbers That Carry a Derivative</title>
 <link rel="stylesheet" href="../../../assets/site.css">
 </head>
 <body>
 <main class="page">
   <p class="crumbs"><a href="../../../index.html">Demos</a> · Mathematics</p>
-  <h1>Dual Numbers</h1>
-  <p class="lead">A number with a second part whose unit squares to zero carries the derivative of whatever is computed with it. First the number systems of this kind; then the derivative from one evaluation; then the arithmetic, one operation at a time.</p>
+  <h1>Generalized Complex Numbers</h1>
+  <p class="lead">Numbers with one new unit beside the reals: complex, dual and split-complex numbers from one construction. The dual ones, whose unit squares to zero, carry the derivative of whatever is computed with them. First the number systems; then the derivative from one evaluation; the arithmetic, one operation at a time; second derivatives; and an equation of state that needs no derivative written by hand.</p>
   <div class="cards">
     <a class="card" href="systems/index.html">
       <span class="card-title">1 · Three Number Systems</span>
@@ -31,6 +32,14 @@
     <a class="card" href="steps/index.html">
       <span class="card-title">3 · Arithmetic, Step by Step</span>
       <span class="card-desc">A function taken apart into sums, products and elementary functions, and a dual number sent through them one at a time: sum, product, quotient and chain rule as plain arithmetic. Each intermediate with its tangent, each step as 2 × 2 matrices, and the same program run with a complex number.</span>
+    </a>
+    <a class="card" href="second/index.html">
+      <span class="card-title">4 · Second Derivatives</span>
+      <span class="card-desc">Two dual units whose product is kept: a hyper-dual number returns the function, the slope and the second derivative from one evaluation, and the mixed derivative of a function of two variables. Against a central difference and the complex step, which now has to subtract and loses its digits too.</span>
+    </a>
+    <a class="card" href="state/index.html">
+      <span class="card-title">5 · An Equation of State</span>
+      <span class="card-desc">The Peng-Robinson equation for propane as one function, its Helmholtz energy. Pressure, the slope of the isotherm, compressibility, thermal expansion and the sign of the Joule-Thomson effect from three evaluations with hyper-dual numbers, the way FeOs computes properties.</span>
     </a>
   </div>
 </main>

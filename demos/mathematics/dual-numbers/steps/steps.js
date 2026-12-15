@@ -1,5 +1,5 @@
 /**
- * Dual Numbers · Arithmetic, Step by Step: the page. State, controls and drawing; the steps and their numbers
+ * Generalized Complex Numbers · Arithmetic, Step by Step: the page. State, controls and drawing; the steps and their numbers
  * come from model.js. See the comment block in index.html.
  */
 import { initShell } from '../../../../assets/shell.js';
@@ -9,12 +9,14 @@ import { plot, ticks, legend, richText, rgba } from '../../../../assets/plot.js'
 import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, clamp, rail, tipRow, tableHead as head } from '../../../../assets/workbench.js';
 import { FUNCTIONS } from '../functions.js';
 import { SOURCES, EQ_RULES, EQ_MATRIX, EQ_TAYLOR, num } from '../equations.js';
+import { KIND } from '../parts.js';
 import { CASES, DISPLAY_ONLY, LIMITS, TEMPO, solve, labelOf, ruleOf } from './model.js';
 
 initShell({ page: 'demo', views: true });
 layout();
 
-const VALUE = C['ink-900'], PART = C['data-a'], NOW = C['data-highlight'];   // the first part, the part with the unit, the step in turn
+const VALUE = C['ink-900'], NOW = C['data-highlight'];   // the first part; the step in turn
+let PART = KIND.dual;   // the part with the unit, in the colour of the number sent through (set in draw)
 const EQUATIONS = [onPanel(EQ_RULES, [1, 4]), onPanel(EQ_MATRIX, 3), onPanel(EQ_TAYLOR, 2)];
 const GENERAL = `<h2>What This Page Shows</h2>
   <p>A program computes a function as a sequence of elementary operations. Each of them has a simple rule for what it does to a number of two parts, and these rules are the sum, product, quotient and chain rule of the derivative [@rehner, Eqs. 2, 3 and 5]. So a dual number sent through the program arrives with the derivative of the whole in its second part. This is forward-mode automatic differentiation: no formula of the derivative is written, and nothing is approximated [@griewank].</p>
@@ -114,6 +116,7 @@ function drawStepper() {
 }
 
 function drawPanels() {
+  PART = KIND[state.s.kind];
   const s = state.s, sc = SC(), st = R.steps[R.at], name = s.kind === 'dual' ? 'part with ε' : 'imaginary part / <i>h</i>';
   drawOps($('cOps'), sc);
   $('subOps').innerHTML = 'The function as its elementary operations, each with the two parts of its result.';
@@ -151,9 +154,9 @@ function update() { compute(); draw(); page.markChanged(); }
    --------------------------------------------------------------------------- */
 const caseS = () => CASES[state.idx].s;
 const BIND = {
-  x: { label: '<i>x</i>', unit: '', ...lin(...LIMITS.x, 0.01, 2), def: 1.5, redraw: 'update' },
-  lh: { label: 'log<sub>10</sub> <i>h</i>', unit: '', ...lin(...LIMITS.lh, 1, 0), def: -20, off: () => state.s.kind === 'dual', redraw: 'update' },
-  step: { label: 'step', unit: '', min: 0, max: 12, step: 1, toR: v => v, fromR: r => r, fmt: v => String(Math.round(v)), def: 0, redraw: 'draw' },
+  x: { label: '<i>x</i>', unit: '', ...lin(...LIMITS.x, 0.01, 2), def: 1.5, redraw: 'update', info: '<div class="tip-title">The Point</div><p>Where the function is evaluated. The number enters as <i>x</i> + ε, or as <i>x</i> + i<i>h</i>.</p>' },
+  lh: { label: 'log<sub>10</sub> <i>h</i>', unit: '', ...lin(...LIMITS.lh, 1, 0), def: -20, off: () => state.s.kind === 'dual', redraw: 'update', info: '<div class="tip-title">The Step of the Complex Number</div><p>As a power of ten: −20 is <i>h</i> = 10⁻²⁰. Only the complex number has a step; a dual number enters with 1 in its second part.</p>' },
+  step: { label: 'step', unit: '', min: 0, max: 12, step: 1, toR: v => v, fromR: r => r, fmt: v => String(Math.round(v)), def: 0, redraw: 'draw', info: '<div class="tip-title">The Step of the Run</div><p>0 is the input. Every further step is one operation of the function: a sum, a product, a quotient or an elementary function. The arrow keys move it too.</p>' },
 };
 const put = { x: v => clamp(v, ...LIMITS.x), lh: v => clamp(Math.round(v), ...LIMITS.lh), step: v => clamp(Math.round(v), 0, R.steps.length - 1) };
 const controls = valueControls({

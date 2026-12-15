@@ -23,8 +23,9 @@ import { interfaceAt } from '../demos/thermodynamics/pc-saft/dft.js';
 import { pressureMix, lnPhiMix, densityMix, bubblePoint, pxy, tieLine, leverRule } from '../demos/thermodynamics/pc-saft/mixture.js';
 import { FILMS, kelvin, widthAt, transition, lognormal, population, weakFilm, layerFilm, X_CAV, STP_TO_LIQ, AREA_PER_STP } from '../demos/characterisation/physisorption/sorption.js';
 import { material, simulate, limited, LIMITS } from '../demos/characterisation/physisorption/material.js';
-import { algebra, RELATIONS, kindOf, unitPoint } from '../demos/mathematics/dual-numbers/numbers.js';
-import { FUNCTIONS, derivatives, trace } from '../demos/mathematics/dual-numbers/functions.js';
+import { algebra, hyperdual, RELATIONS, kindOf, unitPoint } from '../demos/mathematics/dual-numbers/numbers.js';
+import { FUNCTIONS, FUNCTIONS2, derivatives, seconds, trace } from '../demos/mathematics/dual-numbers/functions.js';
+import { PROPANE, parameters, properties as prProperties, closed as prClosed, residual as prResidual, R as R_GAS } from '../demos/mathematics/dual-numbers/eos.js';
 import { bet as betFit, fit as lineFit, FITS, P0, RT, tPlot, bjh } from '../demos/characterisation/physisorption/methods.js';
 
 const close = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} against ${b}`);
@@ -387,6 +388,47 @@ test('dual numbers: a dual number carries the derivative of every function; the 
     assert.deepEqual(Array.from(steps.at(-1).out), Array.from(F.f(A, [F.x0, 1])), `${id}: the last step is the result`);
     assert.ok(steps.every((st, i) => st.args.every(k => k < i)), `${id}: a step uses earlier steps only`);
   }
+});
+
+test('hyper-dual numbers: the second derivative of every function, the mixed one of two variables, and the units that square to zero', () => {
+  const H = hyperdual(), e1 = [0, 1, 0, 0], e2 = [0, 0, 1, 0];
+  assert.deepEqual([H.mul(e1, e1), H.mul(e2, e2), H.mul(e1, e2), H.mul(H.mul(e1, e2), H.mul(e1, e2))], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 1], [0, 0, 0, 0]]);
+  const z = [1.3, 0.4, -0.7, 2], w = [-0.6, 1.1, 0.2, 0.5], one = H.mul(z, H.inv(z));
+  one.forEach((v, i) => close(v, i ? 0 : 1, 1e-14, 'a number times its inverse is 1'));
+  H.sub(H.fn('log', H.fn('exp', z)), z).forEach(v => close(v, 0, 1e-14, 'log undoes exp'));
+  H.sub(H.mul(z, w), H.mul(w, z)).forEach(v => close(v, 0, 1e-15, 'the product commutes'));
+  for (const [id, F] of Object.entries(FUNCTIONS).filter(([, F]) => F.d2)) {
+    const D = seconds(F, F.x0, 0, 1e-4), h = 1e-5, numeric = (F.d(F.x0 + h) - F.d(F.x0 - h)) / (2 * h);
+    close(D.hyper, D.exact, 1e-13 * Math.abs(D.exact), `${id}: hyper-dual against the closed form`);
+    close(D.exact, numeric, 1e-7 * Math.abs(numeric), `${id}: the closed form of the second derivative against a difference of the first`);
+    close(D.parts[1], F.d(F.x0), 1e-13 * Math.abs(F.d(F.x0)), `${id}: the first derivative comes along`);
+    assert.equal(D.parts[1], D.parts[2], `${id}: both units carry the same first derivative`);
+  }
+  for (const [id, F] of Object.entries(FUNCTIONS2)) {
+    const D = seconds(F, F.x0, F.y0, 1e-4), h = 1e-5, numeric = (F.dx(F.x0, F.y0 + h) - F.dx(F.x0, F.y0 - h)) / (2 * h);
+    close(D.hyper, D.exact, 1e-13 * Math.abs(D.exact), `${id}: the mixed derivative`);
+    close(D.exact, numeric, 1e-7 * Math.abs(numeric), `${id}: its closed form against a difference of ∂f/∂x`);
+    close(D.parts[1], D.first[0], 1e-13 * Math.abs(D.first[0]), `${id}: ∂f/∂x`); close(D.parts[2], D.first[1], 1e-13 * Math.abs(D.first[1]), `${id}: ∂f/∂y`);
+    assert.equal(D.complex, null, `${id}: no complex step for a mixed derivative`);
+  }
+});
+
+test('Peng-Robinson with hyper-dual numbers: the derivatives taken by hand, the pressure FeOs prints, and the ideal gas at low density', () => {
+  const P = parameters(PROPANE);
+  for (const [T, v] of [[300, 0.0245], [400, 3e-4], [300, 2e-4], [600, 1e-3], [250, 8e-5]]) {
+    const a = prProperties(P, T, v), c = prClosed(P, T, v);
+    for (const k of ['p', 'pv', 'pT', 'sRes', 'cvRes']) close(a[k], c[k], 1e-11 * Math.abs(c[k]), `${k} at ${T} K, ${v} m³/mol`);
+    assert.equal(a.stable, c.pv < 0);
+  }
+  // the state of the FeOs example notebook on dual numbers: 300 K, 40744 Å³ per molecule; it prints 100.00005278190896 kPa
+  close(prProperties(P, 300, 40744e-30 * 6.02214076e23).p, 100000.05278190896, 1e-3, 'the pressure of the FeOs example');
+  // a real number gives the energy alone, and far from the liquid the fluid is an ideal gas
+  const real = algebra(RELATIONS.dual), thin = prProperties(P, 400, 10);
+  close(prResidual(P, real, [400, 0], [3e-4, 0])[0], prProperties(P, 400, 3e-4).A, 1e-9, 'the energy with real numbers');
+  close(thin.p * 10 / (R_GAS * 400), 1, 1e-4, 'Z = 1'); close(thin.kappaT * thin.p, 1, 1e-3, 'compressibility 1/p'); close(thin.alpha * 400, 1, 1e-3, 'expansion 1/T');
+  // the critical point of the equation: both volume derivatives of the pressure vanish at Tc and Zc = 0.3074
+  const vc = 0.3074 * R_GAS * PROPANE.Tc / PROPANE.pc, crit = prProperties(P, PROPANE.Tc, vc);
+  close(crit.p, PROPANE.pc, 2e-3 * PROPANE.pc, 'pc at Tc and vc'); assert.ok(Math.abs(crit.pv) < 1e-3 * R_GAS * PROPANE.Tc / (vc * vc), `∂p/∂v at the critical point: ${crit.pv}`);
 });
 
 console.log('engines: all checks hold');

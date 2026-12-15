@@ -79,6 +79,13 @@ p { margin: 0 0 var(--space-3); }
 
 /* cards */
 .cards { display: grid; gap: var(--space-3); }
+/* an overview of small plots, each a link (physisorption: types and loops) */
+.minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
+a.mini { display: block; background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: var(--space-2) var(--space-3); text-decoration: none; }
+a.mini:hover { border-color: var(--accent); }
+a.mini canvas { display: block; width: 100%; height: 150px; }
+a.mini .mini-title { display: block; font-size: var(--t-card-title-size); font-weight: var(--t-card-title-weight); color: var(--t-card-title-color); }
+a.mini .mini-desc { display: block; font-size: var(--t-card-desc-size); color: var(--t-card-desc-color); }
 a.card {
   display: block; background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius-lg);
   padding: 14px 18px; color: inherit; text-decoration: none;
@@ -512,6 +519,10 @@ table.readout th, table.readout td { padding: 5px 12px; border-bottom: 1px solid
 .eq-head { font-size: var(--t-panel-title-size); font-weight: var(--t-panel-title-weight); color: var(--t-panel-title-color); margin-bottom: var(--space-2); }
 .eq-math { font-size: var(--t-formula-size); color: var(--t-formula-color); line-height: var(--t-formula-lh); padding: var(--space-2) 0; }
 /* an equation breaks between its parts, never inside one; a part wider than the box is set smaller (workbench.js) */
+/* each equation on a line of its own, the lines aligned at their equals sign: left of it one column, right of it the other */
+.eq-math { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 0.3em; row-gap: 0.25em; align-items: center; }
+.eq-math > .eq-l { text-align: right; }
+.eq-math > .eq-full { grid-column: 1 / -1; }
 .eq-part { display: inline-block; white-space: nowrap; }
 .eq-part:not(:last-child) { margin-right: 1.2em; }
 .eq-text { font-size: var(--t-panel-sub-size); color: var(--t-panel-sub-color); line-height: var(--t-panel-sub-lh); margin: var(--space-2) 0; }
