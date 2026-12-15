@@ -21,6 +21,9 @@ import { K_B } from '../demos/thermodynamics/pc-saft/pcsaft.js';
 import { saturation, critical, pressure, densityTP, residual, lnPhi, secondVirial, responses, helmholtz, bonding, SCHEMES, schemeName, pairedSites, N_A } from '../demos/thermodynamics/pc-saft/pcsaft.js';
 import { interfaceAt } from '../demos/thermodynamics/pc-saft/dft.js';
 import { pressureMix, lnPhiMix, densityMix, bubblePoint, pxy, tieLine, leverRule } from '../demos/thermodynamics/pc-saft/mixture.js';
+import { FILMS, kelvin, widthAt, transition, lognormal, STP_TO_LIQ, AREA_PER_STP } from '../demos/characterisation/physisorption/sorption.js';
+import { material, simulate } from '../demos/characterisation/physisorption/material.js';
+import { bet as betFit, tPlot, bjh } from '../demos/characterisation/physisorption/methods.js';
 
 const close = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} against ${b}`);
 const test = (name, fn) => { fn(); console.log(`ok   ${name}`); };
@@ -304,6 +307,35 @@ test('PC-SAFT in a pore: kernels, wall potentials and profiles; a slit matches F
         close((om(a) - om(b)) / (2 * h) / (w * P.rho[k]), 0, 1e-6, `${geo}: stationary at point ${k}`);
       }
     } }
+});
+
+test('physisorption: films, the Kelvin radius and where a cylinder fills and empties', () => {
+  close(FILMS.hj(0.42), 0.5836, 1e-4, 'Harkins-Jura film at 0.42 / nm');
+  close(FILMS.halsey(Math.exp(-5)), 0.354, 1e-12, 'Halsey: one layer where ln(1/x) = 5');
+  close(kelvin(Math.exp(-1)), 0.953, 1e-12, 'Kelvin radius at ln(1/x) = 1');
+  close(kelvin(0.5, 1), kelvin(0.5) / 2, 1e-12, 'cylindrical meniscus: half the radius');
+  close(AREA_PER_STP, 4.3526, 1e-4, 'm² per cm³ STP');
+  for (const w of [3, 8, 30, 100]) for (const n of [1, 2]) close(widthAt(transition(w / 2, n), n), w, 1e-6, `a ${w} nm cylinder, n = ${n}`);
+  assert.ok(transition(4, 1) > transition(4, 2), 'an open cylinder fills above where it empties');
+  const cls = lognormal(8, 0.12, 0.5);
+  close(cls.v.reduce((a, b) => a + b, 0), 0.5, 1e-12, 'the classes hold the pore volume');
+});
+
+test('physisorption: the analyses give back a solid they describe exactly', () => {
+  // a film on an open surface and nothing else: the t-plot with the same thickness curve returns the area
+  const flat = simulate(material({ ext: 80 }, { A: { on: false } })), F = flat.points.ads, T = tPlot(F.x, F.n, 0.35, 0.5);
+  close(T.aExt, 80, 1e-6, 't-plot area'); close(T.vMicro, 0, 1e-9, 't-plot intercept');
+  // a BET isotherm: the fit returns its n_m and C
+  const x = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3], nm = 20, Cb = 120, B = betFit(x, x.map(v => nm * Cb * v / ((1 - v) * (1 - v + Cb * v))), 0.05, 0.3);
+  close(B.nm, nm, 1e-9, 'n_m'); close(B.C, Cb, 1e-6, 'C'); close(B.area, nm * AREA_PER_STP, 1e-6, 'area');
+  // open cylinders, no open surface: BJH on the desorption branch returns their volume and median width
+  const S = simulate(material({ ext: 0 })), D = S.points.des, J = bjh(D.x, D.n);
+  close(J.volume, 0.5, 0.01, 'BJH volume / cm³ g⁻¹'); close(J.mode, 8, 0.4, 'BJH mode / nm'); close(J.area, S.truth.aPore, 0.03 * S.truth.aPore, 'BJH area');
+  // the same measurement for the same seed, another for another
+  const noisy = material({ noise: 0.01 });
+  assert.deepEqual(simulate(noisy, 3).points.ads.n, simulate(noisy, 3).points.ads.n);
+  assert.notDeepEqual(simulate(noisy, 3).points.ads.n, simulate(noisy, 4).points.ads.n);
+  close(S.points.ads.n.at(-1) * STP_TO_LIQ, S.ads.at(-1), 1e-12, 'points and curve agree at the top');
 });
 
 console.log('engines: all checks hold');

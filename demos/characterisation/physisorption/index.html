@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!--
+  N₂ Physisorption: the topic page. A made-up solid with known pores and the nitrogen isotherm it gives at 77 K
+  (isotherm/), then the analyses of an instrument report on that isotherm, checked against the pores
+  (analysis/). The pages share the engine (sorption.js), the solid (material.js), the analyses (methods.js),
+  the drawing (draw.js), the controls of the solid (controls.js) and the equation boxes (equations.js); a switch
+  on each page carries the solid to the other.
+  Author: Julius Sommer, 2026-12-15.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N₂ Physisorption: Pores and Their Isotherm</title>
+<link rel="stylesheet" href="../../../assets/site.css">
+</head>
+<body>
+<main class="page">
+  <p class="crumbs"><a href="../../../index.html">Demos</a> · Characterisation</p>
+  <h1>N₂ Physisorption</h1>
+  <p class="lead">What the pores of a solid do to its nitrogen isotherm at 77 K, and what the isotherm gives back. First from pores to isotherm; then the analyses of an instrument report, on a solid whose pores are known.</p>
+  <div class="cards">
+    <a class="card" href="isotherm/index.html">
+      <span class="card-title">1 · From Pores to Isotherm</span>
+      <span class="card-desc">A solid built from an open surface, micropores and up to three populations of cylinders: its pore size distribution with the micro-, meso- and macropore classes, each pore to scale with its film at the chosen pressure, the isotherm with both branches, and what each part of the solid holds. Open and closed cylinders, pore blocking and cavitation.</span>
+    </a>
+    <a class="card" href="analysis/index.html">
+      <span class="card-title">2 · From Isotherm to Pores</span>
+      <span class="card-desc">The measured points of that isotherm and every number a report prints from them: BET area with the Rouquerol criteria, t-plot, total pore volume, and the BJH pore size distribution drawn over the pores the solid really has. Where each method is right, and where it reports pores that do not exist.</span>
+    </a>
+  </div>
+</main>
+<script type="module">
+  import { initShell } from '../../../assets/shell.js';
+  initShell({ page: 'demos' });
+</script>
+</body>
+</html>

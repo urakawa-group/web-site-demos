@@ -29,6 +29,9 @@ import { CASES as PORE_CASES, solve as poreSolve, poreOf, moleculeOf } from '../
 import { wallPotential } from '../demos/thermodynamics/pc-saft/pore.js';
 import { substance } from '../demos/thermodynamics/pc-saft/parameters.js';
 import { molL, bar, termsOf, compressibility, helmholtz, densityAt } from '../demos/thermodynamics/pc-saft/fluid.js';
+import { CASES as ISO_CASES, solve as isoSolve } from '../demos/characterisation/physisorption/isotherm/model.js';
+import { CASES as ANA_CASES, solve as anaSolve } from '../demos/characterisation/physisorption/analysis/model.js';
+import { FILMS, STP_TO_LIQ, transition } from '../demos/characterisation/physisorption/sorption.js';
 
 const verbose = process.argv.includes('-v');
 const caseS = id => structuredClone(CASES.find(c => c.id === id).s);
@@ -527,6 +530,48 @@ const win = a => a.present.map(p => [p.indexOf(true), p.lastIndexOf(true)]);
     check('pore-supercritical', '47 °C above Tc 305 K; one state; 17.3 against 10.0 mol/L', `${D.Tc}, ${mol(D.stable.mean)}, ${mol(D.stable.bulk)}`,
       (s.T - 273.15).toFixed(0) === '47' && Math.round(D.Tc) === 305 && s.T > D.Tc && !D.psat && !D.other && r1(D.stable.mean) === '17.3' && r1(D.stable.bulk) === '10.0'); }
 }
+
+// N₂ Physisorption · From Pores to Isotherm
+{ const cs = id => structuredClone(ISO_CASES.find(c => c.id === id).s), at = (id, change = {}) => isoSolve({ ...cs(id), ...change });
+  const gas = v => v / STP_TO_LIQ, is = (v, said, tol = 0.006) => Math.abs(v - said) <= tol, mid = q => q.cls.w.length >> 1;
+  const fills = (D, k = 0) => D.S.pops[k].fill.ads[mid(D.S.pops[k])], empties = (D, k = 0) => D.S.pops[k].fill.des[mid(D.S.pops[k])];
+  { const D = at('flat'); check('iso-flat', 'film 0.50 nm at 0.3 and 1.32 nm at 0.9; one curve for both branches', `${FILMS.hj(0.3)}, ${FILMS.hj(0.9)}`, is(FILMS.hj(0.3), 0.5) && is(FILMS.hj(0.9), 1.32) && D.S.ads.every((v, i) => v === D.S.des[i]));
+    const twice = isoSolve({ ...cs('flat'), ext: 200 }); check('iso-flat', 'the isotherm scales with the open surface', twice.now.ads / D.now.ads, is(twice.now.ads / D.now.ads, 2, 1e-9)); }
+  { const D = at('open'), q = D.S.pops[0];
+    check('iso-open', 'the 8 nm pore fills at 0.85 and empties at 0.74; at 0.8 empty on adsorption, full on desorption', `${fills(D)}, ${empties(D)}`, is(fills(D), 0.85) && is(empties(D), 0.74) && cs('open').x === 0.8 && D.now.A.ads < 0.5 * q.mode.V && D.now.A.des > 0.95 * q.mode.V);
+    const s = cs('open'); s.modes[0].shape = 'closed'; const E = isoSolve(s); check('iso-open', 'one end closed: no loop', Math.max(...E.S.des.map((v, i) => v - E.S.ads[i])), E.S.des.every((v, i) => Math.abs(v - E.S.ads[i]) < 1e-12)); }
+  { const D = at('narrow'); check('iso-narrow', '3.2 nm fills and empties at 0.40', `${fills(D)}, ${empties(D)}`, is(fills(D), 0.4) && fills(D) === empties(D));
+    const s = cs('narrow'); s.modes[0].w = 5; const E = isoSolve(s); check('iso-narrow', 'wider than 4 nm the branches part', fills(E) - empties(E), fills(E) > empties(E) + 0.05); }
+  { const D = at('cavitation'); check('iso-cavitation', 'bodies fill at 0.82 and empty at 0.42', `${fills(D)}, ${empties(D)}`, is(fills(D), 0.82) && empties(D) === 0.42);
+    const s = cs('cavitation'); s.modes[0].w = 10; const E = isoSolve(s); check('iso-cavitation', 'wider bodies: adsorption moves, the step stays', `${fills(E)}, ${empties(E)}`, fills(E) > fills(D) + 0.03 && empties(E) === 0.42); }
+  { const D = at('blocking'); check('iso-blocking', 'empties with the neck at 0.72; alone a 12 nm pore at 0.82', `${empties(D)}, ${transition(6)}`, is(empties(D), 0.72) && is(transition(6), 0.82) && is(empties(D), transition(3.75), 1e-9));
+    const s = cs('blocking'); s.modes[0].neck = 4; check('iso-blocking', 'a neck below 5 nm: the step at 0.42', empties(isoSolve(s)), empties(isoSolve(s)) === 0.42); }
+  { const s = cs('micro'), D = at('micro'), half = isoSolve({ ...s, x: 0.001 }).now.micro / s.vmic;
+    check('iso-micro', 'half full at 0.001, 91 % at 0.01, the film thinner than one layer of 0.354 nm', `${half}, ${D.now.micro / s.vmic}, ${D.t}`, is(half, 0.5, 1e-9) && Math.round(100 * D.now.micro / s.vmic) === 91 && s.x === 0.01 && D.t < 0.354); }
+  { const D = at('hierarchical'); check('iso-hierarchical', 'at 0.5: micropores 60, film in the cylinders 96, open surface 21 cm³ g⁻¹', `${gas(D.now.micro)}, ${gas(D.now.A.ads)}, ${gas(D.now.ext)}`, is(gas(D.now.micro), 60, 0.5) && is(gas(D.now.A.ads), 96, 1) && is(gas(D.now.ext), 21, 0.5)); }
+  { const D = at('bimodal'); check('iso-bimodal', '6 nm: 0.79 and 0.65; 25 nm: 0.96 and 0.92; at 0.85 A full, B a film', `${fills(D, 0)}, ${empties(D, 0)}, ${fills(D, 1)}, ${empties(D, 1)}`, is(fills(D, 0), 0.79) && is(empties(D, 0), 0.65) && is(fills(D, 1), 0.96) && is(empties(D, 1), 0.92) && D.now.A.ads > 0.95 * 0.3 && D.now.B.ads < 0.3 * 0.4); }
+  { const D = at('macro'), top = D.S.ads.at(-1), flat = 35.5 * FILMS.hj(0.95) * 1e-3;
+    check('iso-macro', '80 nm: 0.988 and 0.976; 0.454 cm³ g⁻¹ at 0.995, less than the pores hold; at 0.95 close to a film on 35.5 m² g⁻¹', `${fills(D)}, ${empties(D)}, ${top}, ${D.now.ads / flat}`, is(fills(D), 0.988, 6e-4) && is(empties(D), 0.976, 6e-4) && is(top, 0.454, 6e-4) && top < D.S.truth.vPore && is(D.S.truth.aOut, 35.5, 0.05) && is(D.now.ads / flat, 1, 0.03)); } }
+
+// N₂ Physisorption · From Isotherm to Pores
+{ const cs = id => structuredClone(ANA_CASES.find(c => c.id === id).s), at = (id, change = {}, seed = 1) => anaSolve({ ...cs(id), ...change }, seed);
+  const r = (v, d = 0) => +v.toFixed(d), all = k => k.positive && k.rising && k.inside && k.agrees;
+  { const D = at('flat'), W = at('flat', { hi: 0.3 });
+    check('ana-flat', 'BET 102 with C 98; t-plot 100 and no micropores; BJH 0.19 and the top point 0.20 cm³ g⁻¹ on a solid without pores', `${D.B.area}, ${D.B.C}, ${D.T.aExt}, ${D.T.vMicro}, ${D.J.volume}, ${D.vTotal}`, r(D.B.area) === 102 && r(D.B.C) === 98 && r(D.T.aExt) === 100 && Math.abs(D.T.vMicro) < 5e-4 && r(D.J.volume, 2) === 0.19 && r(D.vTotal, 2) === 0.2 && D.truth.vPore === 0 && all(D.B.criteria));
+    check('ana-flat', 'to 0.30: still 102, the maximum at 0.265, criterion 2 fails', `${W.B.area}, ${W.B.xPeak}`, r(W.B.area) === 102 && r(W.B.xPeak, 3) === 0.265 && !W.B.criteria.rising && W.B.criteria.positive); }
+  { const D = at('open'); check('ana-open', '272 as built; BET 263; t-plot 244, 10 % low; BJH 8.2 nm and 0.54 cm³ g⁻¹', `${D.truth.aOut}, ${D.B.area}, ${D.T.aExt}, ${D.J.mode}, ${D.J.volume}`, r(D.truth.aOut) === 272 && r(D.B.area) === 263 && r(D.T.aExt) === 244 && r(100 * (1 - D.T.aExt / D.truth.aOut)) === 10 && r(D.J.mode, 1) === 8.2 && r(D.J.volume, 2) === 0.54); }
+  { const D = at('meniscus'), E = at('meniscus', { meniscus: 'cyl' }); check('ana-meniscus', 'hemispherical 12.8 nm, 60 % too wide; cylindrical 7.5 nm', `${D.J.mode}, ${E.J.mode}`, r(D.J.mode, 1) === 12.8 && r(100 * (D.J.mode / 8 - 1)) === 60 && r(E.J.mode, 1) === 7.5); }
+  { const D = at('cavitation'), E = at('cavitation', { bjhBranch: 'ads', meniscus: 'cyl' }); check('ana-cavitation', 'desorption: 3.3 nm and 0.82 against 0.5 cm³ g⁻¹; adsorption, cylindrical: 6.7 nm and 0.54', `${D.J.mode}, ${D.J.volume}, ${E.J.mode}, ${E.J.volume}`, r(D.J.mode, 1) === 3.3 && r(D.J.volume, 2) === 0.82 && r(D.truth.vPore, 6) === 0.5 && r(E.J.mode, 1) === 6.7 && r(E.J.volume, 2) === 0.54); }
+  { const D = at('micro'); check('ana-micro', 'C = −139, maximum at 0.040, t-plot 0.225 cm³ g⁻¹ and 162 m² g⁻¹', `${D.B.C}, ${D.B.xPeak}, ${D.T.vMicro}, ${D.T.aExt}`, r(D.B.C) === -139 && r(D.B.xPeak, 3) === 0.04 && r(D.T.vMicro, 3) === 0.225 && r(D.T.aExt) === 162 && !D.B.criteria.positive); }
+  { const D = at('rouquerol'), W = at('rouquerol', { hi: 0.05 }), s = cs('rouquerol');
+    check('ana-rouquerol', '0.005 to 0.04: all pass, C 1171, 756 m² g⁻¹, n_m 174 of which 150 fill the micropores; past 0.04 criterion 2 fails', `${D.B.C}, ${D.B.area}, ${D.B.nm}, ${s.vmic / STP_TO_LIQ}`, s.lo === 0.005 && s.hi === 0.04 && all(D.B.criteria) && r(D.B.C) === 1171 && r(D.B.area) === 756 && r(D.B.nm) === 174 && r(s.vmic / STP_TO_LIQ) === 150 && s.ext === 150 && !W.B.criteria.rising); }
+  { const D = at('hierarchical'), E = at('hierarchical', { lo: 0.01, hi: 0.08 }); check('ana-hierarchical', 't-plot 0.096 cm³ g⁻¹ and 279 against 302 m² g⁻¹; BJH 8.2 nm; BET fails, C < 0; 0.01 to 0.08 passes with 511', `${D.T.vMicro}, ${D.T.aExt}, ${D.truth.aOut}, ${D.J.mode}, ${D.B.C}, ${E.B.area}`, r(D.T.vMicro, 3) === 0.096 && r(D.T.aExt) === 279 && r(D.truth.aOut) === 302 && r(D.J.mode, 1) === 8.2 && D.B.C < 0 && all(E.B.criteria) && r(E.B.area) === 511); }
+  { const D = at('halsey'), H = at('hierarchical'); check('ana-halsey', 'Halsey: 0.019 instead of 0.096 cm³ g⁻¹, 392 instead of 279 m² g⁻¹; BJH mode stays at 8.2 nm', `${D.T.vMicro}, ${D.T.aExt}, ${D.J.mode}`, r(D.T.vMicro, 3) === 0.019 && r(H.T.vMicro, 3) === 0.096 && r(D.T.aExt) === 392 && r(H.T.aExt) === 279 && r(D.J.mode, 1) === 8.2 && r(H.J.mode, 1) === 8.2); }
+  { const D = at('macro'), s = cs('macro'); s.modes[2].w = 30; const E = anaSolve(s);
+    check('ana-macro', 'BET 36, t-plot 35; top point 0.45 of 0.5 cm³ g⁻¹; BJH mode 61 nm; at 30 nm: 0.52 cm³ g⁻¹ and 27 nm', `${D.B.area}, ${D.T.aExt}, ${D.vTotal}, ${D.J.mode}, ${E.vTotal}, ${E.J.mode}`, r(D.B.area) === 36 && r(D.T.aExt) === 35 && r(D.vTotal, 2) === 0.45 && r(D.truth.vPore, 6) === 0.5 && r(D.J.mode) === 61 && r(E.vTotal, 2) === 0.52 && r(E.J.mode) === 27); }
+  { const clean = at('noise', { noise: 0 }), runs = [1, 2, 3, 4, 5, 6, 7, 8].map(seed => at('noise', {}, seed)), dev = k => Math.max(...runs.map(D => Math.abs(k(D) / k(clean) - 1)));
+    const rough = D => D.J.classes.slice(1).reduce((a, c, i) => a + Math.abs(c.dens - D.J.classes[i].dens), 0);
+    check('ana-noise', '0.5 % noise: BET within 1 %, t-plot within 3 % over eight sets; the BJH distribution rougher', `${dev(D => D.B.area)}, ${dev(D => D.T.aExt)}, ${rough(runs[0]) / rough(clean)}`, cs('noise').noise === 0.005 && dev(D => D.B.area) < 0.01 && dev(D => D.T.aExt) < 0.03 && rough(runs[0]) > 1.2 * rough(clean)); } }
 
 assert.equal(failed, 0, `${failed} statement(s) of the case texts no longer hold`);
 console.log('claims: all case texts hold');

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<!--
+  N₂ Physisorption · From Pores to Isotherm: a made-up solid (an open surface, micropores, up to three populations
+  of cylinders with a log-normal distribution of widths) and the N₂ isotherm at 77 K it gives. Four panels: the
+  pore size distribution with the IUPAC classes, the open surface and one pore of each population to scale at
+  the relative pressure of the ruler, the isotherm with both branches, and the parts it is the sum of.
+
+  Model: the classical (Kelvin) picture. Film thickness in the Harkins-Jura form, t = [13.99/(0.034 − log₁₀ x)]^½ Å;
+  Kelvin radius r_K = (n/2) · 0.953 nm / ln(1/x), n = 2 for a hemispherical meniscus (emptying) and 1 for a
+  cylindrical one (filling an open cylinder); a cylinder fills or empties where r_p − t = r_K. Micropores as a
+  Langmuir term. Bodies behind necks empty with the neck (pore blocking) or at x = 0.42 (cavitation, necks below
+  5 nm). Engine: ../sorption.js, ../material.js. All numbers are illustrative.
+
+  Sources: Thommes et al., Pure Appl. Chem. 2015 (IUPAC); Lowell et al., Characterization of Porous Solids and
+  Powders 2010; Cohan, J. Am. Chem. Soc. 1938.
+
+  URL parameters: ?case=<id> picks the case, ?data=<base64 JSON> carries a material from the sibling page,
+  ?present=1 (or 1.25 to 2) opens the presentation view.
+
+  Author: Julius Sommer, 2026-12-15.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N₂ Physisorption: From Pores to Isotherm</title>
+<link rel="stylesheet" href="../../../../assets/site.css">
+<link rel="modulepreload" href="../../../../assets/shell.js">
+<link rel="modulepreload" href="../../../../assets/tokens.js">
+<link rel="modulepreload" href="../../../../assets/formulas.js">
+<link rel="modulepreload" href="../../../../assets/plot.js">
+<link rel="modulepreload" href="../../../../assets/workbench.js">
+<link rel="modulepreload" href="../../../../assets/cite.js">
+<link rel="modulepreload" href="../../../../assets/util.js">
+<link rel="modulepreload" href="../../../../assets/linalg.js">
+<link rel="modulepreload" href="../sorption.js">
+<link rel="modulepreload" href="../material.js">
+<link rel="modulepreload" href="../draw.js">
+<link rel="modulepreload" href="../controls.js">
+<link rel="modulepreload" href="../equations.js">
+<link rel="modulepreload" href="model.js">
+</head>
+<body>
+<main class="page-wb" data-word="case">
+  <div class="wb-head">
+    <p class="crumbs"><a href="../index.html">N₂ Physisorption</a> · From Pores to Isotherm</p>
+    <h1>N₂ Physisorption: From Pores to Isotherm</h1>
+    <p class="lead">Build a solid from an open surface, micropores and cylinders of a chosen width, and see the nitrogen isotherm it gives at 77 K: the film, the filling of each pore, and why the two branches differ.</p>
+  </div>
+
+  <div class="side-open">
+    <section class="sgroup" data-g="page">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The two pages of this topic share the solid: the other page analyses its isotherm. Click to fold"><span class="sg-name">page</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl"><span class="seg ladder" id="techSeg"><button type="button" data-v="isotherm" title="the solid and the isotherm it gives">pores to isotherm</button><button type="button" data-v="analysis" title="BET, t-plot and BJH on the isotherm of this solid">isotherm to pores</button></span></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="state">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The relative pressure of the green ruler, and the branch on which panels 1, 2 and 4 show the solid. Click to fold"><span class="sg-name">state</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl vctl" data-k="x"></div>
+        <div class="ctl"><span class="seg" id="branch"><button type="button" data-v="ads" title="the pressure is rising: pores fill">adsorption</button><button type="button" data-v="des" title="the pressure is falling from saturation: pores empty">desorption</button></span></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="solid">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="What the solid has besides its cylinders: an open surface and micropores. Click to fold"><span class="sg-name">surface and micropores</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl vctl" data-k="ext"></div>
+        <div class="ctl vctl" data-k="vmic"></div>
+        <div class="ctl vctl" data-k="K"></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="pores">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Three populations of cylinders, each with a log-normal distribution of widths. Click to fold"><span class="sg-name">pores</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body"><div id="species"></div></div>
+    </section>
+
+    <section class="sgroup closed" data-g="measurement">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="false" title="The measurement the other page analyses: noise on every point. Click to unfold"><span class="sg-name">measurement</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl vctl" data-k="noise"></div>
+        <div class="check-row"><button class="btn" id="reseed" type="button" title="the same noise level, other random numbers">new noise</button></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="wb-center">
+    <section class="panel">
+      <h3>1 · Pore Size Distribution</h3>
+      <p class="sub" id="subPsd"></p>
+      <div class="legend" id="legPsd"></div>
+      <canvas id="cPsd"></canvas>
+    </section>
+    <section class="panel">
+      <h3>2 · The Pores at <i>x</i></h3>
+      <p class="sub" id="subPores"></p>
+      <div class="legend" id="legPores"></div>
+      <canvas id="cPores"></canvas>
+    </section>
+    <section class="panel">
+      <div class="title-row"><h3>3 · Isotherm</h3><span class="seg view-seg tight" id="xview"><button type="button" data-v="lin" title="the pressure axis linear">linear</button><button type="button" data-v="log" title="the pressure axis on a log scale: spreads out the low pressures, where micropores fill">log</button></span></div>
+      <p class="sub" id="subIso"></p>
+      <div class="legend" id="legIso"></div>
+      <canvas id="cIso"></canvas>
+    </section>
+    <section class="panel">
+      <h3>4 · What Holds the Nitrogen</h3>
+      <p class="sub" id="subParts"></p>
+      <div class="legend" id="legParts"></div>
+      <canvas id="cParts"></canvas>
+    </section>
+  </div>
+
+  <aside class="wb-side wb-right" aria-label="Values">
+    <span class="side-title">values</span>
+    <div class="readout-wrap"><table class="readout side" id="readout"></table></div>
+    <p class="side-note" id="sideNote"></p>
+  </aside>
+
+  <p class="note">All numbers on this page are illustrative: the solid is made up, so that its pores are known.</p>
+</main>
+<script type="module" src="isotherm.js"></script>
+</body>
+</html>
