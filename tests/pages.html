@@ -29,7 +29,8 @@ const PAGES = [
   'mcr-als/solving', 'mcr-als/compare', 'mcr-als/ambiguity', 'mcr-als/cases',
 ].map(p => `../demos/spectroscopy/${p}/index.html`).concat(
   ['pc-saft/building', 'pc-saft/pure', 'pc-saft/mixtures', 'pc-saft/interface'].map(p => `../demos/thermodynamics/${p}/index.html`),
-  ['physisorption/isotherm', 'physisorption/analysis'].map(p => `../demos/characterisation/${p}/index.html`));
+  ['physisorption/isotherm', 'physisorption/analysis'].map(p => `../demos/characterisation/${p}/index.html`),
+  ['dual-numbers/systems', 'dual-numbers/derivative', 'dual-numbers/steps'].map(p => `../demos/mathematics/${p}/index.html`));
 
 // pressing stops after this long on a page (ms): a page that computes for seconds per switch would take all day
 const BUDGET = 45000;

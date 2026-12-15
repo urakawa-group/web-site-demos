@@ -29,6 +29,10 @@ import { CASES as PORE_CASES, solve as poreSolve, poreOf, moleculeOf } from '../
 import { wallPotential } from '../demos/thermodynamics/pc-saft/pore.js';
 import { substance } from '../demos/thermodynamics/pc-saft/parameters.js';
 import { molL, bar, termsOf, compressibility, helmholtz, densityAt } from '../demos/thermodynamics/pc-saft/fluid.js';
+import { CASES as SYS_CASES, solve as sysSolve, MOVE } from '../demos/mathematics/dual-numbers/systems/model.js';
+import { CASES as DER_CASES, solve as derSolve } from '../demos/mathematics/dual-numbers/derivative/model.js';
+import { CASES as STP_CASES, solve as stpSolve } from '../demos/mathematics/dual-numbers/steps/model.js';
+import { errors as derErrors, FUNCTIONS as DN_FUNCTIONS } from '../demos/mathematics/dual-numbers/functions.js';
 import { CASES as ISO_CASES, solve as isoSolve } from '../demos/characterisation/physisorption/isotherm/model.js';
 import { CASES as ANA_CASES, solve as anaSolve } from '../demos/characterisation/physisorption/analysis/model.js';
 import { FILMS, STP_TO_LIQ, transition } from '../demos/characterisation/physisorption/sorption.js';
@@ -593,6 +597,34 @@ const win = a => a.present.map(p => [p.indexOf(true), p.lastIndexOf(true)]);
   { const clean = at('noise', { noise: 0 }), runs = [1, 2, 3, 4, 5, 6, 7, 8].map(seed => at('noise', {}, seed)), dev = k => Math.max(...runs.map(D => Math.abs(k(D) / k(clean) - 1)));
     const rough = D => D.J.classes.slice(1).reduce((a, c, i) => a + Math.abs(c.dens - D.J.classes[i].dens), 0);
     check('ana-noise', '0.5 % noise: BET within 1 %, t-plot within 3 % over eight sets; the BJH distribution rougher', `${dev(D => D.B.area)}, ${dev(D => D.T.aExt)}, ${rough(runs[0]) / rough(clean)}`, cs('noise').noise === 0.005 && dev(D => D.B.area) < 0.01 && dev(D => D.T.aExt) < 0.03 && rough(runs[0]) > 1.2 * rough(clean)); } }
+
+// Dual Numbers · Three Number Systems
+{ const cs = id => structuredClone(SYS_CASES.find(c => c.id === id).s), at = (id, change = {}) => sysSolve({ ...cs(id), ...change }), r3 = v => +v.toFixed(3), pair = z => z.map(r3).join(', ');
+  { const R = at('complex'); check('sys-complex', 'product 5 + 5x; e^(xθ) at 0.707 + 0.707x on the unit circle; a rotation', `${pair(R.zw)}; ${pair(R.u)}; ${R.normU}`, pair(R.zw) === '5, 5' && pair(R.u) === '0.707, 0.707' && Math.abs(R.normU - 1) < 1e-12 && R.kind === 'complex' && MOVE[R.kind] === 'a rotation'); }
+  { const R = at('dual'); check('sys-dual', 'product 3 + 5x, 5 = 1 × (−1) + 2 × 3; e^(xθ) = 1 + 0.785x; a shear', `${pair(R.zw)}; ${pair(R.u)}`, pair(R.zw) === '3, 5' && R.terms.cross === 1 * -1 + 2 * 3 && pair(R.u) === '1, 0.785' && R.kind === 'dual' && MOVE[R.kind] === 'a shear'); }
+  { const R = at('split'); check('sys-split', 'product 1 + 5x; e^(xθ) at 1.324 + 0.868x on a hyperbola; no inverse on a = ± b', `${pair(R.zw)}; ${pair(R.u)}; ${R.zero}`, pair(R.zw) === '1, 5' && pair(R.u) === '1.324, 0.868' && Math.abs(R.normU - 1) < 1e-12 && R.zero.join() === '1,-1'); }
+  { const R = at('disguise'), s = cs('disguise'); check('sys-disguise', 'p = −1, q = 2: D = 0, dual; no inverse on a = −b; a little off the parabola: complex or split-complex', `${R.D}, ${R.kind}, ${R.zero}`, s.p === -1 && s.q === 2 && R.D === 0 && R.kind === 'dual' && R.zero.join() === '-1' && at('disguise', { p: -1.1 }).kind === 'complex' && at('disguise', { p: -0.9 }).kind === 'split'); }
+  { const R = at('golden'); check('sys-golden', 'x² = x + 1: D = 5, split-complex; product 1 + 3x', `${R.D}, ${R.kind}, ${pair(R.zw)}`, R.D === 5 && R.kind === 'split' && pair(R.zw) === '1, 3' && R.terms.bd === -2); }
+  { const R = at('zero'), D = at('zero', { p: 0, a: 0, b: 1, c: 0, d: 1 }); check('sys-zero', '(1 + x)(1 − x) = 0 with both norms 0 and no inverse; dual: x times x is 0', `${pair(R.zw)}, ${R.normZ}, ${R.normW}; ${pair(D.zw)}`, pair(R.zw) === '0, 0' && R.normZ === 0 && R.normW === 0 && R.inverse === null && pair(D.zw) === '0, 0'); } }
+
+// Dual Numbers · A Derivative from One Evaluation
+{ const cs = id => structuredClone(DER_CASES.find(c => c.id === id).s), at = (id, change = {}) => derSolve({ ...cs(id), ...change }, new Map()), e2 = v => v.toExponential(1), near = (v, said, tol = 0.25) => Math.abs(v / said - 1) <= tol;
+  { const R = at('cubic'); check('der-cubic', 'slope 4.75; at 10⁻⁴ forward 9.5 × 10⁻⁵, central and complex 2.1 × 10⁻⁹; dual 4.75', `${R.D.exact}, ${R.E.forward}, ${R.E.central}, ${R.E.complex}, ${R.D.dual}`, R.D.exact === 4.75 && cs('cubic').lh === -4 && near(R.E.forward, 9.5e-5, 0.02) && near(R.E.central, 2.1e-9, 0.1) && near(R.E.complex, 2.1e-9, 0.1) && R.D.dual === 4.75); }
+  { const R = at('large'), S = at('large', { lh: -2 }); check('der-large', 'at 0.1: forward 27 %, central 0.37 %, complex 0.39 %; dual exact; smaller step: all fall, forward more slowly', `${R.E.forward}, ${R.E.central}, ${R.E.complex}`, Math.round(100 * R.E.forward) === 27 && near(R.E.central, 0.0037, 0.03) && near(R.E.complex, 0.0039, 0.03) && R.E.dual < 1e-15 && S.E.forward < R.E.forward && S.E.central < R.E.central / 50 && S.E.forward > R.E.forward / 20); }
+  { const R = at('cancel'), F = DN_FUNCTIONS.product, at8 = derErrors(F, F.x0, 1e-8), at16 = derErrors(F, F.x0, 1e-16);
+    check('der-cancel', 'at 10⁻¹²: both differences about 10⁻⁴, worse than at 10⁻⁸; complex to rounding; at 10⁻¹⁶ a slope of zero', `${R.E.forward}, ${R.E.central}, ${at8.forward}, ${R.E.complex}, ${at16.forward}`, [R.E.forward, R.E.central].every(v => v > 1e-5 && v < 1e-3) && at8.forward < R.E.forward / 100 && at8.central < R.E.central / 100 && R.E.complex < 1e-15 && at16.forward === 1 && at16.central === 1); }
+  { const R = at('martins'), far = at('martins', { lh: -300 }); check('der-martins', 'x = 1.5; at 10⁻²⁰ both differences 100 % off; complex 4.0534278938986, also at 10⁻³⁰⁰', `${R.E.forward}, ${R.D.complex}, ${far.D.complex}`, cs('martins').x === 1.5 && R.E.forward === 1 && R.E.central === 1 && R.D.complex.toPrecision(14) === '4.0534278938986' && far.D.complex.toPrecision(14) === '4.0534278938986'); }
+  { const R = at('abs'), big = at('abs', { lh: -4 }); check('der-abs', 'slope 1.367; complex step 0.435, 68 % off at every step; dual exact', `${R.D.exact}, ${R.D.complex}, ${R.E.complex}, ${big.E.complex}`, R.D.exact.toFixed(3) === '1.367' && R.D.complex.toFixed(3) === '0.435' && Math.round(100 * R.E.complex) === 68 && Math.round(100 * big.E.complex) === 68 && R.E.dual < 1e-15); }
+  { const R = at('absAnalytic'); check('der-absAnalytic', 'complex step exact again: 1.3668683913392', R.D.complex, R.D.complex.toPrecision(14) === '1.3668683913392' && R.E.complex < 1e-15); } }
+
+// Dual Numbers · Arithmetic, Step by Step
+{ const cs = id => structuredClone(STP_CASES.find(c => c.id === id).s), at = (id, change = {}) => stpSolve({ ...cs(id), ...change }), d = (R, k) => R.steps[k].out[1] / R.scale, f4 = v => v.toFixed(4);
+  { const R = at('product'); check('stp-product', 'three steps; sine carries 0.3624; product 1.2 × 0.3624 + 1 × 0.9320 = 1.3669', `${R.steps.length}, ${d(R, 1)}, ${R.steps[1].out[0]}, ${R.carried}`, R.steps.length === 3 && f4(d(R, 1)) === '0.3624' && f4(R.steps[1].out[0]) === '0.9320' && f4(R.carried) === '1.3669' && R.steps[2].op === 'mul'); }
+  { const R = at('cubic'); check('stp-cubic', 'four steps; power 6.75, multiple 2, difference 4.75', `${R.steps.length}, ${d(R, 1)}, ${d(R, 2)}, ${R.carried}`, R.steps.length === 4 && d(R, 1) === 6.75 && d(R, 2) === 2 && R.carried === 4.75); }
+  { const R = at('nested'); check('stp-nested', 'five steps; sine passes on −0.4161; exp(sin 2) = 2.4826; result 0.5252', `${R.steps.length}, ${d(R, 1)}, ${R.steps[2].out[0]}, ${R.carried}`, R.steps.length === 5 && f4(d(R, 1)) === '-0.4161' && f4(R.steps[2].out[0]) === '2.4826' && Math.abs(d(R, 2) - d(R, 1) * R.steps[2].out[0]) < 1e-14 && f4(R.carried) === '0.5252'); }
+  { const R = at('martins'); check('stp-martins', 'nine steps at 1.5; carries 4.0534', `${R.steps.length}, ${R.carried}`, R.steps.length === 9 && cs('martins').x === 1.5 && f4(R.carried) === '4.0534'); }
+  { const R = at('complexstep'), N = at('nested'), big = at('complexstep', { lh: -1 });
+    check('stp-complexstep', '2 + 10⁻²⁰ i: the same second part at every step, 0.5252 at the end; at h = 0.1 the result is 0.5232', `${R.carried}, ${big.carried}`, cs('complexstep').lh === -20 && R.steps.every((_, k) => Math.abs(d(R, k) - d(N, k)) < 1e-14) && f4(R.carried) === '0.5252' && f4(big.carried) === '0.5232'); } }
 
 assert.equal(failed, 0, `${failed} statement(s) of the case texts no longer hold`);
 console.log('claims: all case texts hold');

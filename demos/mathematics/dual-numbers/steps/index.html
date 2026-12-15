@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<!--
+  Dual Numbers · Arithmetic, Step by Step: a function taken apart into its elementary operations, and a dual
+  number (or, for the complex step, a complex one) sent through them one at a time. Four panels: the operations
+  as blocks with the two parts of each result; the intermediate of the current step as a function of x with the
+  tangent its second part gives; the step written with 2 × 2 matrices; and the second part after every step.
+  On the right the steps as blocks, the rule of the current one with its numbers, and the result.
+
+  Equations: (a + a′ε) ± (b + b′ε) = (a ± b) + (a′ ± b′)ε; (a + a′ε)(b + b′ε) = ab + (ab′ + a′b)ε;
+  (a + a′ε)/(b + b′ε) = a/b + (a′b − ab′)/b² ε; g(a + a′ε) = g(a) + g′(a)a′ε. The operations are recorded by
+  trace() in ../functions.js while the function runs on the numbers of ../numbers.js.
+
+  Sources: Rehner and Bauer, Front. Chem. Eng. 2021; Griewank and Walther, Evaluating Derivatives 2008;
+  Martins, Sturdza and Alonso, ACM Trans. Math. Softw. 2003.
+
+  URL parameters: ?case=<id> picks the case, ?present=1 (or 1.25 to 2) opens the presentation view.
+
+  Author: Julius Sommer, 2026-12-15.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dual Numbers: Arithmetic, Step by Step</title>
+<link rel="stylesheet" href="../../../../assets/site.css">
+<link rel="modulepreload" href="../../../../assets/shell.js">
+<link rel="modulepreload" href="../../../../assets/tokens.js">
+<link rel="modulepreload" href="../../../../assets/formulas.js">
+<link rel="modulepreload" href="../../../../assets/plot.js">
+<link rel="modulepreload" href="../../../../assets/workbench.js">
+<link rel="modulepreload" href="../../../../assets/cite.js">
+<link rel="modulepreload" href="../../../../assets/util.js">
+<link rel="modulepreload" href="../numbers.js">
+<link rel="modulepreload" href="../functions.js">
+<link rel="modulepreload" href="../equations.js">
+<link rel="modulepreload" href="model.js">
+</head>
+<body>
+<main class="page-wb" data-word="case">
+  <div class="wb-head">
+    <p class="crumbs"><a href="../index.html">Dual Numbers</a> · Arithmetic, Step by Step</p>
+    <h1>Dual Numbers: Arithmetic, Step by Step</h1>
+    <p class="lead">A function is a sequence of sums, products and elementary functions. Send a number with two parts through it, one operation at a time, and the second part arrives as the derivative.</p>
+  </div>
+
+  <div class="side-open">
+    <section class="sgroup" data-g="run">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Where in the function the page stands: step 0 is the input, then one operation per step. Click to fold"><span class="sg-name">run</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="check-row">
+          <button class="btn" id="stFirst" type="button" title="Back to the input">⏮</button>
+          <button class="btn" id="stPrev" type="button" title="One step back (left arrow key)">◀</button>
+          <button class="btn" id="stNext" type="button" title="One step on (right arrow key)">▶</button>
+          <button class="btn" id="stLast" type="button" title="To the result">⏭</button>
+          <button class="btn" id="stPlay" type="button" title="Play the run, a step at a time">play</button>
+        </div>
+        <div class="ctl vctl" data-k="step"></div>
+        <div class="ctl"><span>tempo of play</span>
+          <span class="seg" id="tempoSeg"><button type="button" data-v="slow" title="a step every 1.8 s: time to read the rule">slow</button><button type="button" data-v="normal" title="a step every 0.6 s">normal</button></span></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="function">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The function and the point at which it is evaluated. Click to fold"><span class="sg-name">function</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <label class="ctl wide"><span>function</span><select id="fn"></select></label>
+        <div class="ctl vctl" data-k="x"></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="number">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The number sent through the function: a dual number x + ε, or a complex number x + ih with a step h. Click to fold"><span class="sg-name">number</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl"><span class="seg" id="kind"><button type="button" data-v="dual" title="x + ε with ε² = 0: the second part is the derivative">dual</button><button type="button" data-v="complex" title="x + ih with i² = −1: the imaginary part over h approximates the derivative">complex step</button></span></div>
+        <div class="ctl vctl" data-k="lh"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="wb-center">
+    <section class="panel">
+      <h3>1 · The Function as Operations</h3>
+      <p class="sub" id="subOps"></p>
+      <div class="legend" id="legOps"></div>
+      <canvas id="cOps"></canvas>
+    </section>
+    <section class="panel">
+      <h3>2 · This Step over <i>x</i></h3>
+      <p class="sub" id="subMid"></p>
+      <div class="legend" id="legMid"></div>
+      <canvas id="cMid"></canvas>
+    </section>
+    <section class="panel">
+      <h3>3 · The Step with Matrices</h3>
+      <p class="sub" id="subMat"></p>
+      <div class="legend" id="legMat"></div>
+      <canvas id="cMat"></canvas>
+    </section>
+    <section class="panel">
+      <h3>4 · The Second Part, Step by Step</h3>
+      <p class="sub" id="subBars"></p>
+      <div class="legend" id="legBars"></div>
+      <canvas id="cBars"></canvas>
+    </section>
+  </div>
+
+  <aside class="wb-side wb-right" aria-label="Steps and values">
+    <span class="side-title">the steps, <span id="vStep"></span></span>
+    <div class="stepper-wrap">
+      <div class="stepper" id="stepper" aria-label="The operations of the function"></div>
+      <p class="stepper-text" id="stepText" aria-live="polite"></p>
+    </div>
+    <div class="readout-wrap"><table class="readout side" id="readout"></table></div>
+    <p class="side-note" id="sideNote"></p>
+  </aside>
+
+  <p class="note">The functions are examples; every number on this page is computed in the browser, in double precision.</p>
+</main>
+<script type="module" src="steps.js"></script>
+</body>
+</html>

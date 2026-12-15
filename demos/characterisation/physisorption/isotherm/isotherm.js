@@ -9,7 +9,7 @@ import { legend } from '../../../../assets/plot.js';
 import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, clamp, dragRuler, tipRow as row, tableHead as head } from '../../../../assets/workbench.js';
 import { STP_TO_LIQ, transition } from '../sorption.js';
 import { modeName, carriedMaterial, carryLink } from '../material.js';
-import { drawPsd, drawPores, drawIsotherm, COLOR, TOTAL, NOW } from '../draw.js';
+import { drawPsd, drawPores, drawIsotherm, COLOR, LIQUID, TOTAL, NOW } from '../draw.js';
 import { materialControls } from '../controls.js';
 import { SOURCES, EQ_CLASSES, EQ_FILM, EQ_SURFACE, EQ_KELVIN, EQ_SUM, EQ_LOOP, f } from '../equations.js';
 import { onPanel } from '../../../../assets/formulas.js';
@@ -45,8 +45,8 @@ function drawPanels() {
   legend($('legPsd'), [...popItems, S.pops.length > 1 && ['sum', TOTAL, 'dashed'], s.vmic + s.vmic2 > 0 && ['micropores', COLOR.micro, 'bar'], [br === 'ads' ? 'fills at <i>x</i>' : 'empties at <i>x</i>', NOW, 'dashed']]);
 
   drawPores($('cPores'), { s, S, x: s.x, branch: br }, sc);
-  $('subPores').innerHTML = 'The open surface and the median pore of each population, cut across, to one scale. Coloured: liquid.';
-  legend($('legPores'), [['wall', C['ink-300'], 'bar'], ['film on the open surface', COLOR.ext, 'bar'], ...popItems.map(([k, col, , tip]) => [`liquid in ${k}`, col, 'bar', tip])]);
+  $('subPores').innerHTML = 'The open surface and the median pore of each population, cut across, to one scale. Blue: adsorbed nitrogen, as film or filling the pore.';
+  legend($('legPores'), [['adsorbed N₂', LIQUID, 'bar'], ['open surface', C['ink-300'], 'bar'], ...popItems.map(([k, col, , tip]) => [`wall of ${k}`, col, 'bar', tip])]);
 
   P3 = drawIsotherm($('cIso'), { S, lines: [{ ys: S.des, color: C['ink-500'], w: CHART.lineThin, dash: CHART.dash }, { ys: S.ads, color: TOTAL }], rulers: [s.x], dot: [s.x, D.now[br]], logx: s.logx }, sc);
   $('subIso').innerHTML = 'Amount adsorbed, as gas at STP, over the relative pressure. Drag the green ruler.';

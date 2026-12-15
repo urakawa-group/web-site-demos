@@ -8,8 +8,12 @@ import { plot, ticks, rgba, richText } from '../../../assets/plot.js';
 import { grip } from '../../../assets/workbench.js';
 import { STP_TO_LIQ, widthAt } from './sorption.js';
 
-/** One colour per part of the solid on every page; green is the ruler. */
-export const COLOR = { A: C['data-a'], B: C['data-b'], C: C['data-c'], micro: C['data-d'], ext: C['ink-500'] };
+/**
+ * One colour per part of the solid on every page; green is the ruler. Blue is kept for the adsorbed nitrogen
+ * (LIQUID) and the micropores, so no population of cylinders is blue.
+ */
+export const COLOR = { A: C['data-a'], B: C['data-c'], C: C['data-d'], micro: C['data-b'], ext: C['ink-500'] };
+export const LIQUID = C['data-e'];
 export const TOTAL = C['ink-900'];
 export const NOW = C['data-highlight'];
 const L = Math.log10, lab = (v, d = 2) => String(+v.toFixed(d)), no = [undefined, false];
@@ -66,8 +70,9 @@ export function drawPsd(cv, { s, ruler: r = null, found = null }, sc) {
 }
 
 /**
- * The open surface and one pore of each population, cut across and to one scale, at x on one branch: the wall
- * grey, the liquid in the colour of the population. A pore that has not filled shows its film and an empty core.
+ * The open surface and one pore of each population, cut across and to one scale, at x on one branch: the wall of
+ * a pore in the colour of its population, the adsorbed nitrogen blue. A pore that has not filled shows its film
+ * and an empty core.
  */
 export function drawPores(cv, { s, S, x, branch }, sc) {
   const p = plot(cv, { x: [0, 1], y: [0, 1], margin: { l: 0, r: 0, t: 0, b: 0 }, scale: sc }), { ctx, W, H } = p;
@@ -78,12 +83,12 @@ export function drawPores(cv, { s, S, x, branch }, sc) {
   // the open surface: a slab with its film on top
   { const cx = cw / 2, half = 0.3 * cw, base = cy + 0.5 * wide * px * 0.5;
     ctx.fillStyle = WALL; ctx.fillRect(cx - half, base, 2 * half, wall * px);
-    ctx.fillStyle = rgba(COLOR.ext, 0.4); ctx.fillRect(cx - half, base - t * px, 2 * half, t * px);
+    ctx.fillStyle = rgba(LIQUID, 0.75); ctx.fillRect(cx - half, base - t * px, 2 * half, t * px);
     under(cx, ['open surface', `film *t* = ${lab(t)} nm`], COLOR.ext); }
   pops.forEach((q, k) => {
     const cx = (k + 1.5) * cw, R = q.mode.w / 2, full = x >= (branch === 'ads' ? q.fillsAt : q.emptiesAt), col = COLOR[q.key];
-    ctx.strokeStyle = WALL; ctx.lineWidth = wall * px; ctx.beginPath(); ctx.arc(cx, cy, (R + wall / 2) * px, 0, 2 * Math.PI); ctx.stroke();
-    ctx.fillStyle = rgba(col, 0.5); ctx.beginPath(); ctx.arc(cx, cy, R * px, 0, 2 * Math.PI); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = wall * px; ctx.beginPath(); ctx.arc(cx, cy, (R + wall / 2) * px, 0, 2 * Math.PI); ctx.stroke();
+    ctx.fillStyle = rgba(LIQUID, 0.75); ctx.beginPath(); ctx.arc(cx, cy, R * px, 0, 2 * Math.PI); ctx.fill();
     if (!full && R > t) { ctx.fillStyle = C.surface; ctx.beginPath(); ctx.arc(cx, cy, (R - t) * px, 0, 2 * Math.PI); ctx.fill(); }
     under(cx, [`${q.key} · ${lab(q.mode.w, 1)} nm`, full || R <= t ? 'full' : `core 2*r* = ${lab(2 * (R - t))} nm`], col);
   });

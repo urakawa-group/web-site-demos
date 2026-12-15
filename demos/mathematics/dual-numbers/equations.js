@@ -1,0 +1,70 @@
+/**
+ * Equation boxes and sources the dual-number pages share, so the same equation reads the same on each.
+ */
+import { callout, frac, mat } from '../../../assets/formulas.js';
+
+export const SOURCES = {
+  martins: { key: 'Martins.ComplexstepDerivativeApproximation.2003' },
+  rehner: { key: 'Rehner.ApplicationGeneralizedHyper.2021' },
+  griewank: { key: 'Griewank.EvaluatingDerivativesPrinciples.2008' },
+};
+
+export const EQ_RELATION = callout({
+  title: 'One Unit, One Relation',
+  math: '<i>z</i> = <i>a</i> + <i>b x</i>, &emsp; <i>x</i>² = <i>q x</i> + <i>p</i>, &emsp; <i>D</i> = <i>q</i>² + 4<i>p</i>',
+  text: 'A new element <i>x</i> beside the real numbers, fixed by one quadratic relation. A shift and a scaling of <i>x</i> turn every choice of <i>p</i> and <i>q</i> into one of three: <i>x</i>² = −1 for <i>D</i> &lt; 0, the complex numbers; <i>x</i>² = 0 for <i>D</i> = 0, the dual numbers; <i>x</i>² = +1 for <i>D</i> &gt; 0, the split-complex numbers. The sign of <i>D</i> alone decides.',
+  symbols: [['<i>a</i>, <i>b</i>', 'the real part and the part with the unit'], ['<i>D</i>', 'discriminant of the relation']],
+});
+export const EQ_PRODUCT = callout({
+  title: 'The Product',
+  math: '(<i>a</i> + <i>b x</i>)(<i>c</i> + <i>d x</i>) = <i>ac</i> + (<i>ad</i> + <i>bc</i>) <i>x</i> + <i>bd x</i>² &emsp; = (<i>ac</i> + <i>p bd</i>) + (<i>ad</i> + <i>bc</i> + <i>q bd</i>) <i>x</i>',
+  text: 'Multiplied out like any two brackets; the relation then says where the term with <i>x</i>² goes. For dual numbers it vanishes, which is the product rule of a derivative [@rehner, Eq. 2]. For complex numbers it returns to the real part with a minus sign.',
+  symbols: [['<i>bd x</i>²', 'the one term in which the three number systems differ']],
+});
+export const EQ_NORM = callout({
+  title: 'Norm and Inverse',
+  math: `<i>N</i>(<i>z</i>) = <i>z z̄</i> = <i>a</i>² + <i>q ab</i> − <i>p b</i>², &emsp; <i>z̄</i> = (<i>a</i> + <i>q b</i>) − <i>b x</i>, &emsp; <i>z</i>⁻¹ = ${frac('<i>z̄</i>', '<i>N</i>(<i>z</i>)')}`,
+  text: 'The product of a number with its conjugate is real. Where it is zero the number has no inverse: for complex numbers only at 0, for dual numbers on the whole axis of the unit, for split-complex numbers on the two lines <i>a</i> = ± <i>b</i>. The norm of a product is the product of the norms, so multiplying by a number of norm 1 keeps every curve <i>N</i> = constant: a circle, two parallel lines, or a hyperbola.',
+  symbols: [['<i>z̄</i>', 'conjugate of <i>z</i>'], ['<i>N</i>', 'norm, a real number']],
+});
+export const EQ_EXP = callout({
+  title: 'The Exponential of the Unit',
+  math: ['<i>x</i>² = −1: &emsp; e<sup><i>xθ</i></sup> = cos <i>θ</i> + <i>x</i> sin <i>θ</i>', '<i>x</i>² = 0: &emsp; e<sup><i>xθ</i></sup> = 1 + <i>x θ</i>', '<i>x</i>² = +1: &emsp; e<sup><i>xθ</i></sup> = cosh <i>θ</i> + <i>x</i> sinh <i>θ</i>'],
+  text: 'The power series of the exponential, with the relation applied to every power of <i>x</i>. Multiplying by it is a rotation, a shear, or a hyperbolic rotation of the plane. For dual numbers the series stops after the second term.',
+  symbols: [['<i>θ</i>', 'a real parameter']],
+});
+
+export const EQ_TAYLOR = callout({
+  title: 'A Step Along the Unit',
+  math: [`<i>f</i>(<i>x</i> + <i>h E</i>) = <i>f</i> + <i>h f</i>′ <i>E</i> + ${frac('<i>h</i>²', '2')} <i>f</i>″ <i>E</i>² + ${frac('<i>h</i>³', '6')} <i>f</i>‴ <i>E</i>³ + …`, `<i>E</i>² = −1: &emsp; <i>f</i>(<i>x</i> + i<i>h</i>) = (<i>f</i> − ${frac('<i>h</i>²', '2')} <i>f</i>″ + …) + i (<i>h f</i>′ − ${frac('<i>h</i>³', '6')} <i>f</i>‴ + …)`, '<i>E</i>² = 0: &emsp; <i>f</i>(<i>x</i> + <i>h</i>ε) = <i>f</i> + <i>h f</i>′ ε'],
+  text: 'The Taylor series of an analytic function for a step along a unit <i>E</i>. With the imaginary unit the higher terms fall back into the real and the imaginary part in turn [@martins, Eq. 7]. With the dual unit every term from the third on is zero: the series ends by itself, and the part with ε is the derivative, for any <i>h</i> [@rehner, Eq. 4].',
+  symbols: [['<i>E</i>', 'the unit: i or ε'], ['<i>h</i>', 'step, a real number']],
+});
+export const EQ_FOUR = callout({
+  title: 'Four Ways to a Derivative',
+  math: [`forward: &emsp; ${frac('<i>f</i>(<i>x</i> + <i>h</i>) − <i>f</i>(<i>x</i>)', '<i>h</i>')} &emsp; central: &emsp; ${frac('<i>f</i>(<i>x</i> + <i>h</i>) − <i>f</i>(<i>x</i> − <i>h</i>)', '2<i>h</i>')}`, `complex step: &emsp; ${frac('Im <i>f</i>(<i>x</i> + i<i>h</i>)', '<i>h</i>')} &emsp; dual number: &emsp; the ε part of <i>f</i>(<i>x</i> + ε)`],
+  text: 'The two differences subtract nearly equal numbers: below a certain step the digits that carry the derivative are lost, and the error grows again. The complex step has no difference in it [@martins, Eq. 6], so the step can be made as small as the number format allows, and its error of order <i>h</i>² disappears. The dual number has no step at all [@rehner, Eq. 4].',
+  symbols: [['Im', 'imaginary part']],
+});
+export const EQ_ABS = callout({
+  title: 'A Function That Is Not Analytic',
+  math: 'abs(<i>x</i> + i<i>y</i>) = −<i>x</i> − i<i>y</i> for <i>x</i> &lt; 0, &emsp; +<i>x</i> + i<i>y</i> for <i>x</i> &gt; 0',
+  text: 'The complex step assumes an analytic function. The absolute value of a complex number, its modulus, is real: the imaginary part, and with it the derivative, is gone. The step works again with an absolute value that takes its sign from the real part [@martins, Eq. 14]. A dual number carries the derivative rule of each function with it and needs no such repair.',
+  symbols: [['<i>y</i>', 'imaginary part of the argument, here the step <i>h</i>']],
+});
+
+export const EQ_RULES = callout({
+  title: 'The Rules a Dual Number Carries',
+  math: ['(<i>a</i> + <i>a</i>′ε) + (<i>b</i> + <i>b</i>′ε) = (<i>a</i> + <i>b</i>) + (<i>a</i>′ + <i>b</i>′) ε', '(<i>a</i> + <i>a</i>′ε)(<i>b</i> + <i>b</i>′ε) = <i>ab</i> + (<i>ab</i>′ + <i>a</i>′<i>b</i>) ε', `${frac('<i>a</i> + <i>a</i>′ε', '<i>b</i> + <i>b</i>′ε')} = ${frac('<i>a</i>', '<i>b</i>')} + ${frac('<i>a</i>′<i>b</i> − <i>ab</i>′', '<i>b</i>²')} ε`, '<i>g</i>(<i>a</i> + <i>a</i>′ε) = <i>g</i>(<i>a</i>) + <i>g</i>′(<i>a</i>) <i>a</i>′ ε'],
+  text: 'Sum rule, product rule, quotient rule and chain rule, each as the arithmetic of the number itself [@rehner, Eqs. 2, 3 and 5]. A program is a sequence of such operations, so a dual number sent through it arrives with the derivative of the whole: forward-mode automatic differentiation [@griewank].',
+  symbols: [['<i>a</i>′', 'the part with ε: the derivative of <i>a</i> with respect to the input'], ['<i>g</i>', 'an elementary function: exp, ln, sin, a power']],
+});
+export const EQ_MATRIX = callout({
+  title: 'The Same Number as a Matrix',
+  math: `<i>a</i> + <i>b</i>ε = ${mat([['<i>a</i>', '<i>b</i>'], ['0', '<i>a</i>']])}, &emsp; <i>a</i> + <i>b</i>i = ${mat([['<i>a</i>', '−<i>b</i>'], ['<i>b</i>', '<i>a</i>']])}`,
+  text: 'Sums and products of these matrices are the sums and products of the numbers. The matrix of ε has a zero square, the matrix of i squares to minus the unit matrix.',
+  symbols: [['ε', 'dual unit'], ['i', 'imaginary unit']],
+});
+
+/** A number for a table or a label: as many digits as tell, an en dash where there is none. */
+export const num = (v, digits = 6) => (v == null || !Number.isFinite(v) ? '–' : Math.abs(v) >= 1e5 || (v !== 0 && Math.abs(v) < 1e-4) ? v.toExponential(2).replace('e', ' × 10^').replace('^-', '^−').replace(/\^(−?\d+)/, (_, e) => [...e].map(c => ({ '−': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' }[c])).join('')) : String(+v.toPrecision(digits)).replace('-', '−'));

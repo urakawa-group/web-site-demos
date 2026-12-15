@@ -23,6 +23,8 @@ import { interfaceAt } from '../demos/thermodynamics/pc-saft/dft.js';
 import { pressureMix, lnPhiMix, densityMix, bubblePoint, pxy, tieLine, leverRule } from '../demos/thermodynamics/pc-saft/mixture.js';
 import { FILMS, kelvin, widthAt, transition, lognormal, population, weakFilm, layerFilm, X_CAV, STP_TO_LIQ, AREA_PER_STP } from '../demos/characterisation/physisorption/sorption.js';
 import { material, simulate, limited, LIMITS } from '../demos/characterisation/physisorption/material.js';
+import { algebra, RELATIONS, kindOf, unitPoint } from '../demos/mathematics/dual-numbers/numbers.js';
+import { FUNCTIONS, derivatives, trace } from '../demos/mathematics/dual-numbers/functions.js';
 import { bet as betFit, fit as lineFit, FITS, P0, RT, tPlot, bjh } from '../demos/characterisation/physisorption/methods.js';
 
 const close = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} against ${b}`);
@@ -354,6 +356,37 @@ test('physisorption: the analyses give back a solid they describe exactly', () =
   assert.deepEqual(simulate(noisy, 3).points.ads.n, simulate(noisy, 3).points.ads.n);
   assert.notDeepEqual(simulate(noisy, 3).points.ads.n, simulate(noisy, 4).points.ads.n);
   close(S.points.ads.n.at(-1) * STP_TO_LIQ, S.ads.at(-1), 1e-12, 'points and curve agree at the top');
+});
+
+test('dual numbers: every relation gives an algebra with its one rule, a norm that multiplies, and exp and log that undo each other', () => {
+  const z = [1.3, 0.4], w = [0.6, -0.9], v = [-0.2, 0.7];
+  for (const rel of [RELATIONS.complex, RELATIONS.dual, RELATIONS.split, { p: -1, q: 2 }, { p: 1, q: 1 }, { p: -2, q: 1 }]) {
+    const A = algebra(rel), x = [0, 1], x2 = A.mul(x, x), name = `x² = ${rel.q}x + ${rel.p}`, same = (a, b, what) => a.forEach((c, k) => close(c, b[k], 1e-12, `${name}: ${what}`));
+    same(x2, [rel.p, rel.q], 'the square of the unit');
+    same(A.mul(z, A.mul(w, v)), A.mul(A.mul(z, w), v), 'associative'); same(A.mul(z, w), A.mul(w, z), 'commutative');
+    same(A.mul(z, A.add(w, v)), A.add(A.mul(z, w), A.mul(z, v)), 'distributive');
+    close(A.norm(A.mul(z, w)), A.norm(z) * A.norm(w), 1e-12, `${name}: the norm of a product`);
+    same(A.mul(z, A.inv(z)), [1, 0], 'z times its inverse'); same(A.fn('exp', A.fn('log', z)), z, 'exp of log');
+    same(A.fn('exp', A.add(z, w)), A.mul(A.fn('exp', z), A.fn('exp', w)), 'exp of a sum');
+    close(A.norm(unitPoint(A, 0.7)), Math.exp(rel.q * 0.7), 1e-12, `${name}: norm of e^(xθ)`);
+  }
+  assert.deepEqual([{ p: -1, q: 2 }, { p: 1, q: 1 }, { p: -2, q: 1 }].map(r => kindOf(r)), ['dual', 'split', 'complex']);
+  const [c, s] = unitPoint(algebra(RELATIONS.complex), 0.7), [ch, sh] = unitPoint(algebra(RELATIONS.split), 0.7);
+  close(c, Math.cos(0.7), 1e-14, 'cos'); close(s, Math.sin(0.7), 1e-14, 'sin'); close(ch, Math.cosh(0.7), 1e-14, 'cosh'); close(sh, Math.sinh(0.7), 1e-14, 'sinh');
+  assert.deepEqual(unitPoint(algebra(RELATIONS.dual), 0.7), [1, 0.7]);
+  assert.deepEqual(algebra(RELATIONS.split).mul([1, 1], [1, -1]), [0, 0]);
+});
+
+test('dual numbers: a dual number carries the derivative of every function; the trace repeats the evaluation', () => {
+  for (const [id, F] of Object.entries(FUNCTIONS)) {
+    const D = derivatives(F, F.x0, 1e-20);
+    close(D.dual, D.exact, 1e-13 * Math.abs(D.exact), `${id}: dual against the closed form`);
+    close(derivatives(F, F.x0, 1e-5).central, D.exact, 1e-8 * Math.abs(D.exact), `${id}: the closed form against a central difference`);
+    if (id !== 'abs') close(D.complex, D.exact, 1e-13 * Math.abs(D.exact), `${id}: complex step at 1e-20`);
+    const A = algebra(RELATIONS.dual), steps = trace(F, A, [F.x0, 1]);
+    assert.deepEqual(Array.from(steps.at(-1).out), Array.from(F.f(A, [F.x0, 1])), `${id}: the last step is the result`);
+    assert.ok(steps.every((st, i) => st.args.every(k => k < i)), `${id}: a step uses earlier steps only`);
+  }
 });
 
 console.log('engines: all checks hold');
