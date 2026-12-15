@@ -51,7 +51,10 @@ export function drawPsd(cv, { s, ruler: r = null, found = null }, sc) {
     if (w > W_RANGE[0] && w < W_RANGE[1]) {
       p.shadeX(x[0], L(w), rgba(NOW, 0.08));
       ruler(p, L(w), y);
-      p.text(`*w* = ${lab(w, w < 10 ? 2 : 1)} nm`, L(w), 0.8 * top, NOW, L(w) > 1.6 ? 'right' : 'left', ...no);
+      // the label goes to the side away from the nearest peak, on a light box, so a narrow peak beside the ruler stays readable
+      const near = on.reduce((a, q) => (a == null || Math.abs(L(q.w) - L(w)) < Math.abs(L(a.w) - L(w)) ? q : a), null);
+      const side = near ? (near.w >= w ? 'right' : 'left') : L(w) > 1.6 ? 'right' : 'left', gap = 0.012 * (x[1] - x[0]);
+      p.text(`*w* = ${lab(w, w < 10 ? 2 : 1)} nm`, L(w) + (side === 'left' ? gap : -gap), 0.8 * top, NOW, side);
     }
     p.rulerAt = w > W_RANGE[0] && w < W_RANGE[1] ? p.X(L(w)) : null;
   }
