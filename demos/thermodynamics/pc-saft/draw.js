@@ -65,7 +65,7 @@ export function stateMark(p, x, y) {
 /**
  * Panel "The Molecule": m segments of diameter σ in a straight chain, the last one paler the less of it there is;
  * with dispersion a halo, deeper the larger ε; the hydrogen-bond sites, donors (filled), acceptors (rings) and
- * sites that bond with their like (pale), on the first segment; the quadrupole as charges − + − along the chain and the dipole as − and + over the first two
+ * sites that bond with their like (pale), spread evenly around the outline of the chain; the quadrupole as charges − + − along the chain and the dipole as − and + over the first two
  * segments (it stretches over two at most), both larger and deeper the stronger they are. The model places neither
  * sites nor charges: where they sit is drawing only. With T given, the first segment also shows the hard sphere of
  * diameter d(T), dashed green. The scale is fixed (px per Å), so σ and m compare between cases.
@@ -90,11 +90,13 @@ export function drawMolecule(cv, sub, terms, sc, T) {
   if (terms.assoc && sub.kappa > 0) lines.push([`*κ*^AB^ = ${fmt(sub.kappa, 4)}, *ε*^AB^/*k* = ${fmt(sub.epsAB, 0)} K, ${schemeName(sitesOf(sub))}`, TERM_COLOR.assoc]);
   if (terms.quad && sub.Q > 0) lines.push([`|*Q*| = ${fmt(sub.Q, 2)} DÅ`, TERM_COLOR.quad]);
   if (terms.dip && sub.mu > 0) lines.push([`*μ* = ${fmt(sub.mu, 2)} D`, TERM_COLOR.dip]);
+  // the lines a fixed pitch apart, so they do not run into each other in a low panel
+  const pitch = Math.max(0.085 * H, 1.3 * (parseFloat(/([\d.]+)px/.exec(p.font('annotation'))?.[1]) || 14));
   lines.forEach(([s, col, more], i) => {
-    p.text(s, 0.03, 0.93 - i * 0.085, col, 'left', undefined, false);
-    if (more) p.text(more[0], 0.03 + (richText(ctx, s, 0, 0, p.font('annotation'), 'left', false) + 4 * sc) / W, 0.93 - i * 0.085, more[1], 'left', undefined, false);
+    p.text(s, 0.03, 0.93 - i * pitch / H, col, 'left', undefined, false);
+    if (more) p.text(more[0], 0.03 + (richText(ctx, s, 0, 0, p.font('annotation'), 'left', false) + 4 * sc) / W, 0.93 - i * pitch / H, more[1], 'left', undefined, false);
   });
-  const textEnd = H * (0.1 + lines.length * 0.085);
+  const textEnd = 0.1 * H + lines.length * pitch;
 
   // without the chain term the molecule is one hard sphere (the model then has m = 1)
   const whole = Math.floor(sub.m + 1e-9), part = terms.chain ? sub.m - whole : 0, n = terms.chain ? whole + (part > 0.02 ? 1 : 0) || 1 : 1;
@@ -147,15 +149,28 @@ export function drawMolecule(cv, sub, terms, sc, T) {
     charge([a0[0] - 0.55 * r, a0[1]], '−', TERM_COLOR.quad, f); charge(mid, '+', TERM_COLOR.quad, f); charge([end[0] + 0.55 * r, end[1]], '−', TERM_COLOR.quad, f);
   }
   if (terms.assoc && sub.kappa > 0) {
-    // on the half of the first segment that faces out, each site in a place of its own that does not move when
-    // the numbers change: donors (filled) above the axis of the chain, acceptors (rings) below it, the k-th of a
-    // kind always at the same angle, counted from the axis; sites that bond with their like (pale) around the axis
-    // where they are alone, and below the far end of the segment where there are donors or acceptors too
-    const { d = 0, a = 0, s = 0 } = sitesOf(sub), rad = 0.16 * r, SLOT = 0.42, FIRST = 0.3;
-    const put = (ang, fill, edge) => dot([a0[0] + r * Math.cos(ang), a0[1] + r * Math.sin(ang)], fill, edge, rad);
-    for (let k = 0; k < d; k++) put(Math.PI + FIRST + k * SLOT, TERM_COLOR.assoc, SEG_EDGE);
-    for (let k = 0; k < a; k++) put(Math.PI - FIRST - k * SLOT, C.surface, TERM_COLOR.assoc);
-    for (let k = 0; k < s; k++) put(d || a ? 0.55 + k * SLOT : Math.PI + (k - (s - 1) / 2) * SLOT, SITE_LIKE, TERM_COLOR.assoc);
+    // spread evenly around the outline of the whole chain, donors (filled) and acceptors (rings) in turn, then the
+    // sites that bond with their like (pale). The outline is walked as a stadium around the segments, from its left
+    // end over the top; each place is then moved onto the segment next to it. One site alone sits below the chain.
+    const { d = 0, a = 0, s = 0 } = sitesOf(sub), kinds = [];
+    for (let i = 0; i < Math.max(d, a); i++) { if (i < d) kinds.push('d'); if (i < a) kinds.push('a'); }
+    for (let i = 0; i < s; i++) kinds.push('s');
+    const N = kinds.length, turn = Math.PI * r, around = 2 * turn + 2 * len, rad = 0.16 * r;
+    /** The point of the stadium a length w along it, from its left end, over the top first. */
+    const onOutline = w => {
+      const u = ((w % around) + around) % around;
+      if (u < turn / 2) { const g = Math.PI + u / r; return [a0[0] + r * Math.cos(g), a0[1] + r * Math.sin(g)]; }
+      if (u < turn / 2 + len) return [a0[0] + (u - turn / 2), a0[1] - r];
+      if (u < 1.5 * turn + len) { const g = -Math.PI / 2 + (u - turn / 2 - len) / r; return [end[0] + r * Math.cos(g), end[1] + r * Math.sin(g)]; }
+      if (u < 1.5 * turn + 2 * len) return [end[0] - (u - 1.5 * turn - len), end[1] + r];
+      const g = Math.PI / 2 + (u - 1.5 * turn - 2 * len) / r; return [a0[0] + r * Math.cos(g), a0[1] + r * Math.sin(g)];
+    };
+    kinds.forEach((k, i) => {
+      const [px, py] = onOutline(N === 1 ? 0.75 * around : (i + 0.5) * around / N);
+      const c = centres.reduce((best, q) => (Math.hypot(px - q[0], py - q[1]) < Math.hypot(px - best[0], py - best[1]) ? q : best)), h = Math.hypot(px - c[0], py - c[1]);
+      const q = [c[0] + r * (px - c[0]) / h, c[1] + r * (py - c[1]) / h];
+      if (k === 'd') dot(q, TERM_COLOR.assoc, SEG_EDGE, rad); else if (k === 'a') dot(q, C.surface, TERM_COLOR.assoc, rad); else dot(q, SITE_LIKE, TERM_COLOR.assoc, rad);
+    });
   }
   // the radius: from the centre of the first segment upward, turned 21° to the right, clear of the sites on the left;
   // its name to the right of its middle

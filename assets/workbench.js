@@ -124,7 +124,7 @@ export function fitWorkbench() {
   const low = Math.min(...headsOf().map(h => h.canvas.clientHeight));
   if (low < MIN_PLOT) stage.style.height = `${$('wbMain').clientHeight + 2 * (MIN_PLOT - low)}px`;
 }
-const MIN_PLOT = 170;   // px, the least height of a plot in the workbench
+const MIN_PLOT = 250;   // px, the least height of a plot in the workbench: lower, a plot with its 1.5× text is squeezed
 function fitHeads() {
   // the plots of one row keep one height: what stands above a plot (title, a control that wrapped to a second
   // line) is made as tall in both panels of the row as in the taller one. Rows may differ.
