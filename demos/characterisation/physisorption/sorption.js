@@ -32,6 +32,18 @@ export const kelvin = (x, n = 2) => (n / 2) * A_KELVIN / Math.log(1 / x);
 /** The width 2(r_K + t) of the cylinders that empty (n = 2) or fill (n = 1) at x. */
 export const widthAt = (x, n = 2, film = FILMS.hj) => 2 * (kelvin(x, n) + film(x));
 
+/**
+ * The width of the open cylinders that fill at x on the adsorption branch, as the solid of this model fills them:
+ * wider than W_HYST behind a cylindrical meniscus (n = 1), narrower ones at the hemispherical pressure (n = 2), at
+ * which they also empty. Between the two pressures of a W_HYST cylinder nothing fills, and the width stays there.
+ */
+export function fillWidth(x, film = FILMS.hj) {
+  const w = widthAt(x, 1, film);
+  return w > W_HYST ? w : Math.min(W_HYST, widthAt(x, 2, film));
+}
+/** The pressure at which an open cylinder of width w fills: the inverse of fillWidth. */
+export const fillPressure = (w, film = FILMS.hj) => transition(w / 2, w > W_HYST ? 1 : 2, film);
+
 /** p/p° at which a cylinder of radius r fills or empties: r − t(x) = r_K(x), by bisection in ln(1/x). */
 export function transition(r, n = 2, film = FILMS.hj) {
   const f = u => r - film(Math.exp(-u)) - (n / 2) * A_KELVIN / u;   // rises with u = ln(1/x)
@@ -79,7 +91,7 @@ export const layerFilm = x => 0.354 * LAYERS.reduce((a, l) => a + sigmoid((Math.
  */
 export function population(q, film = FILMS.hj) {
   const necks = q.shape === 'necks', spread = necks && q.ns > 0, body = lognormal(q.w, q.s, q.V, spread ? 40 : 120);
-  const own = w => transition(w / 2, 2, film), fills = w => (q.shape !== 'closed' && w > W_HYST ? transition(w / 2, 1, film) : own(w));
+  const own = w => transition(w / 2, 2, film), fills = w => (q.shape !== 'closed' ? fillPressure(w, film) : own(w));
   // a body behind a narrower neck stays full below its own pressure: until the neck empties, or the liquid cavitates
   const behind = (w, xOwn, neck, xNeck) => (neck < w ? Math.min(xOwn, neck < W_CAV ? X_CAV : xNeck) : xOwn);
   const neckCls = spread ? lognormal(q.neck, q.ns, 1, 40) : { w: [q.neck], v: [1] }, xNecks = necks ? Array.from(neckCls.w, own) : [0];

@@ -6,7 +6,7 @@
 import { C, CHART } from '../../../assets/tokens.js';
 import { plot, ticks, rgba, richText } from '../../../assets/plot.js';
 import { grip } from '../../../assets/workbench.js';
-import { STP_TO_LIQ, widthAt } from './sorption.js';
+import { STP_TO_LIQ, widthAt, fillWidth } from './sorption.js';
 
 /**
  * One colour per part of the solid on every page; green is the ruler. Blue is kept for the adsorbed nitrogen
@@ -31,11 +31,13 @@ const density = (q, w) => q.V * Math.LN10 / (q.s * Math.sqrt(2 * Math.PI)) * Mat
 /**
  * The pore size distribution over the width on a log axis, with the IUPAC classes behind it. Each population in
  * its colour, their sum black where there is more than one; the micropore volume written in its class (the
- * model gives micropores no width). ruler: { x, n, film } draws the width that fills (n = 1) or empties (n = 2) at x
- * under the film t(x) of the solid.
+ * model gives micropores no width). ruler: { x, n, film } draws the width of the open cylinder that fills (n = 1)
+ * or empties (n = 2) at x under the film t(x) of the solid. filled: { pops, x, branch } paints under each
+ * population the part of its pores that is full at x on that branch, class by class as the isotherm counts them,
+ * so pores closed at one end or behind a neck show as the solid has them and not as the ruler would.
  * found: BJH classes, drawn as a stepped line over the populations.
  */
-export function drawPsd(cv, { s, ruler: r = null, found = null }, sc) {
+export function drawPsd(cv, { s, ruler: r = null, found = null, filled = null }, sc) {
   const on = s.modes.filter(q => q.on && q.V > 0), ws = Array.from({ length: 360 }, (_, i) => W_RANGE[0] * (W_RANGE[1] / W_RANGE[0]) ** (i / 359));
   const each = on.map(q => ws.map(w => density(q, w))), sum = ws.map((_, i) => each.reduce((a, e) => a + e[i], 0));
   const top = Math.max(...sum, ...(found ? found.map(c => c.dens) : [0]), 0.1) * 1.35,   // head room for the two rows of labels
@@ -44,6 +46,18 @@ export function drawPsd(cv, { s, ruler: r = null, found = null }, sc) {
   p.shadeX(x[0], L(2), rgba(COLOR.micro, 0.1)); p.shadeX(L(50), x[1], rgba(C['ink-500'], 0.1));
   for (const [name, a, b] of [['micropores', 0.5, 2], ['mesopores', 2, 50], ['macropores', 50, 300]]) p.text(name, (L(a) + L(b)) / 2, 0.9 * top, C['ink-500'], 'center', ...no);
   if (s.vmic + s.vmic2 > 0) p.text(`${lab(s.vmic + s.vmic2, 3)} cm³ g⁻¹`, (L(0.5) + L(2)) / 2, 0.5 * top, COLOR.micro, 'center', p.font('annotation', 600), false);
+  if (filled) for (const pop of filled.pops) {
+    const k = on.indexOf(pop.mode), c = pop.cls, at = filled.branch === 'ads' ? c.ads : c.des; if (k < 0) continue;
+    // the full share of the pore volume at each width of the population (several neck classes can share a width)
+    const share = new Map();
+    for (let i = 0; i < c.w.length; i++) { const e = share.get(c.w[i]) ?? [0, 0]; e[0] += c.v[i]; if (filled.x >= at[i]) e[1] += c.v[i]; share.set(c.w[i], e); }
+    const cw = [...share.keys()], cf = cw.map(w => share.get(w)[1] / share.get(w)[0]);
+    const full = w => { if (w < cw[0] || w > cw[cw.length - 1]) return 0; let j = 0; while (j < cw.length - 1 && Math.abs(L(cw[j + 1]) - L(w)) < Math.abs(L(cw[j]) - L(w))) j++; return cf[j]; };
+    const { ctx } = p;
+    ctx.fillStyle = rgba(LIQUID, 0.6); ctx.beginPath(); ctx.moveTo(p.X(L(ws[0])), p.Y(0));
+    ws.forEach((w, i) => ctx.lineTo(p.X(L(w)), p.Y(each[k][i] * full(w))));
+    ctx.lineTo(p.X(L(ws[ws.length - 1])), p.Y(0)); ctx.closePath(); ctx.fill();
+  }
   on.forEach((q, k) => p.line(ws.map(L), each[k], COLOR[q.key], found ? CHART.lineThin : CHART.lineData));
   if (on.length > 1 && !found) p.line(ws.map(L), sum, TOTAL, CHART.lineThin, CHART.dash);
   if (found?.length) {
@@ -52,9 +66,8 @@ export function drawPsd(cv, { s, ruler: r = null, found = null }, sc) {
     p.line(xs, ys, TOTAL, CHART.lineData);
   }
   if (r) {
-    const w = widthAt(r.x, r.n, r.film);
+    const w = r.n === 1 ? fillWidth(r.x, r.film) : widthAt(r.x, 2, r.film);
     if (w > W_RANGE[0] && w < W_RANGE[1]) {
-      p.shadeX(x[0], L(w), rgba(NOW, 0.08));
       ruler(p, L(w), y);
       // the label goes to the side away from the nearest peak, below the row of the class names
       const near = on.reduce((a, q) => (a == null || Math.abs(L(q.w) - L(w)) < Math.abs(L(a.w) - L(w)) ? q : a), null);

@@ -7,7 +7,7 @@ import { C, CHART } from '../../../../assets/tokens.js';
 import { eqNumber } from '../../../../assets/formulas.js';
 import { legend } from '../../../../assets/plot.js';
 import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, clamp, dragRuler, tipRow as row, tableHead as head } from '../../../../assets/workbench.js';
-import { STP_TO_LIQ, transition } from '../sorption.js';
+import { STP_TO_LIQ, transition, fillPressure } from '../sorption.js';
 import { modeName, carriedMaterial, carryLink } from '../material.js';
 import { drawPsd, drawPores, drawIsotherm, COLOR, LIQUID, TOTAL, NOW } from '../draw.js';
 import { materialControls } from '../controls.js';
@@ -24,7 +24,7 @@ const GENERAL = `<h2>What This Page Shows</h2>
   <p>The model is the classical one: a film on every wall, and condensation in a cylinder where the Kelvin equation allows it. It is the picture the BJH analysis assumes, so the other page of this topic can be checked against the pores set here. It leaves out what goes beyond that picture: below about 10 nm real pores are 20 to 30 % wider than the Kelvin equation reads them [@iupac, p. 1067].</p>
   <p>The cases go through the eight isotherm types of the IUPAC, I(a), I(b), II, III, IV(a), IV(b), V and VI [@iupac, Sect. 4.2, pp. 1058–1059], and the hysteresis loops H1 to H5 [@iupac, Sect. 4.3, pp. 1060–1061], each built from a solid that gives it; then distributions with two and three kinds of pores.</p>
   <h2>Using the Plots</h2>
-  <p>Drag the green ruler in panel 1, 3 or 4 to change the relative pressure, and switch the branch on the left. In panel 1 the ruler is the width of the open cylinder that fills (adsorption) or empties (desorption) at that pressure; narrower cylinders are full. The pores of the solid are the cards on the left. A case only sets values; hover it for what it shows.</p>`;
+  <p>Drag the green ruler in panel 1, 3 or 4 to change the relative pressure, and switch the branch on the left. In panel 1 the ruler is the width of the open cylinder that fills (adsorption) or empties (desorption) at that pressure, and the pores that are full are painted blue. For open cylinders the blue ends at the ruler. Pores closed at one end fill earlier than the ruler says, and pores behind a neck stay full after it has passed them. The pores of the solid are the cards on the left. A case only sets values; hover it for what it shows.</p>`;
 
 /* ---------------------------------------------------------------------------
    Engine
@@ -40,9 +40,9 @@ let P1 = null, P3 = null, P4 = null;
 const BRANCH = { ads: 'adsorption', des: 'desorption' };
 function drawPanels() {
   const s = state.s, sc = SC(), S = D.S, br = s.branch, popItems = S.pops.map(q => [q.key, COLOR[q.key], '', modeName(q.mode)]);
-  P1 = drawPsd($('cPsd'), { s, ruler: { x: s.x, n: br === 'ads' ? 1 : 2, film: S.film } }, sc);
-  $('subPsd').innerHTML = 'Pore volume per decade of width. Green: the width of the open cylinder that fills or empties at <i>x</i>.';
-  legend($('legPsd'), [...popItems, S.pops.length > 1 && ['sum', TOTAL, 'dashed'], s.vmic + s.vmic2 > 0 && ['micropores', COLOR.micro, 'bar'], [br === 'ads' ? 'fills at <i>x</i>' : 'empties at <i>x</i>', NOW, 'dashed']]);
+  P1 = drawPsd($('cPsd'), { s, ruler: { x: s.x, n: br === 'ads' ? 1 : 2, film: S.film }, filled: { pops: S.pops, x: s.x, branch: br } }, sc);
+  $('subPsd').innerHTML = 'Pore volume per decade of width. Blue: the pores that are full at <i>x</i>. Green: the width of the open cylinder that fills or empties there.';
+  legend($('legPsd'), [...popItems, S.pops.length > 1 && ['sum', TOTAL, 'dashed'], s.vmic + s.vmic2 > 0 && ['micropores', COLOR.micro, 'bar'], S.pops.length > 0 && ['full at <i>x</i>', LIQUID, 'bar'], [br === 'ads' ? 'fills at <i>x</i>' : 'empties at <i>x</i>', NOW, 'dashed']]);
 
   drawPores($('cPores'), { s, S, x: s.x, branch: br }, sc);
   $('subPores').innerHTML = 'The open surface and the median pore of each population, cut across, to one scale. Blue: adsorbed nitrogen, as film or filling the pore.';
@@ -110,7 +110,7 @@ segClick('techSeg', v => { if (v === 'analysis') location.href = carryLink('../a
 
 // the ruler: in panel 1 it is a width, in panels 3 and 4 the relative pressure itself
 const setX = x => { state.s.x = clamp(+x.toFixed(3), X.min, X.max); update(); };
-dragRuler($('cPsd'), { plotOf: () => P1, rulerXs: () => (P1?.rulerAt != null ? [P1.rulerAt] : []), onDrag: px => setX(transition(P1.widthAt(px) / 2, state.s.branch === 'ads' ? 1 : 2, D.S.film)) });
+dragRuler($('cPsd'), { plotOf: () => P1, rulerXs: () => (P1?.rulerAt != null ? [P1.rulerAt] : []), onDrag: px => { const w = P1.widthAt(px); setX(state.s.branch === 'ads' ? fillPressure(w, D.S.film) : transition(w / 2, 2, D.S.film)); } });
 for (const [id, plotOf] of [['cIso', () => P3], ['cParts', () => P4]]) dragRuler($(id), { plotOf, rulerXs: () => (plotOf() ? [plotOf().X(plotOf().logx ? Math.log10(state.s.x) : state.s.x)] : []), onDrag: px => setX(plotOf().valueAt(px)) });
 
 const page = casePage({
