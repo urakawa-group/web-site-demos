@@ -133,6 +133,10 @@ should understand the idea by changing something and watching the response.
   off by `&emsp;` without a comma. The lines of a box are aligned at their
   first equals sign; a `&&` in a line sets another place, for a
   continuation that starts with an operator.
+- **Every page is in the site tree.** `assets/sitemap.js` lists field, topic
+  and page; the tree behind the button in the header and the page lists on
+  the landing cards are drawn from it. A new page gets one line there;
+  `tests/engines.mjs` fails if a page folder is missing.
 - **A mark is never in a species colour.** What the reader picks or a method
   marks (fitted points, a chosen range, a ruler) is green or dark, and never
   the colour of a species or population that is, or can be, in the same

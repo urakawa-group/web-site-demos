@@ -12,42 +12,62 @@
   <h1>Demos from the Urakawa Group</h1>
   <p class="lead">Spectroscopy, thermodynamics, characterisation, mathematics, kinetics, reactors and instruments, explained by playing with them. Every demo runs in the browser, nothing to install.</p>
 
-  <div class="cards">
-    <a class="card" href="demos/spectroscopy/mes-psd/index.html">
-      <span class="card-tag">Spectroscopy</span>
-      <span class="card-title">Modulation Excitation and Phase-Sensitive Detection</span>
-      <span class="card-desc">How the transformation works on one signal, shown five ways, then nine cases with every setting on a control, from one band that follows the stimulus at once to a sequence of species with a spectator.</span>
-    </a>
-    <a class="card" href="demos/spectroscopy/rank/index.html">
-      <span class="card-tag">Spectroscopy</span>
-      <span class="card-title">Rank: How Many Components</span>
-      <span class="card-desc">A series of mixture spectra and the decision before MCR: how many components are signal. SVD, PCA and evolving factor analysis on the same data, with the matrix operations drawn live.</span>
-    </a>
-    <a class="card" href="demos/spectroscopy/mcr-als/index.html">
-      <span class="card-tag">Spectroscopy</span>
-      <span class="card-title">MCR-ALS: Resolving Spectra into Species</span>
-      <span class="card-desc">Four solvers one step at a time, from an initial guess to profiles and pure spectra. Why the fit has more than one answer. The four solvers side by side. And seventeen cases run to their stop: what each constraint buys and when a good fit hides a wrong answer.</span>
-    </a>
-    <a class="card" href="demos/thermodynamics/pc-saft/index.html">
-      <span class="card-tag">Thermodynamics</span>
-      <span class="card-title">PC-SAFT: An Equation of State from Chains of Spheres</span>
-      <span class="card-desc">The model built one term at a time, from the ideal gas to hard chains, dispersion, hydrogen bonds and a quadrupole, and what it predicts for six pure substances with their published parameters.</span>
-    </a>
-    <a class="card" href="demos/characterisation/physisorption/index.html">
-      <span class="card-tag">Characterisation</span>
-      <span class="card-title">N₂ Physisorption: Pores and Their Isotherm</span>
-      <span class="card-desc">A solid with known micro-, meso- and macropores and the nitrogen isotherm it gives, with film, capillary condensation and both branches. The eight isotherm types and the loops H1 to H5. Then BET, Langmuir, t-plot and BJH on that isotherm, each result beside what the solid really holds.</span>
-    </a>
-    <a class="card" href="demos/mathematics/dual-numbers/index.html">
-      <span class="card-tag">Mathematics</span>
-      <span class="card-title">Generalized Complex Numbers: Numbers That Carry a Derivative</span>
-      <span class="card-desc">Complex, dual and split-complex numbers from one construction. The derivative of a function by differences, by the complex step and by a dual number, with the error of each over the step. A dual number sent through a function one operation at a time, second derivatives from hyper-dual numbers, and the Peng-Robinson equation of state evaluated with them.</span>
-    </a>
-  </div>
+  <section class="field">
+    <h2>Spectroscopy</h2>
+    <div class="cards">
+      <a class="card" href="demos/spectroscopy/mes-psd/index.html">
+        <span class="card-title">Modulation Excitation and Phase-Sensitive Detection</span>
+        <span class="card-desc">How the transformation works on one signal, shown five ways, then nine cases with every setting on a control, from one band that follows the stimulus at once to a sequence of species with a spectator.</span>
+      </a>
+      <a class="card" href="demos/spectroscopy/rank/index.html">
+        <span class="card-title">Rank: How Many Components</span>
+        <span class="card-desc">A series of mixture spectra and the decision before MCR: how many components are signal. SVD, PCA and evolving factor analysis on the same data, with the matrix operations drawn live.</span>
+      </a>
+      <a class="card" href="demos/spectroscopy/mcr-als/index.html">
+        <span class="card-title">MCR-ALS: Resolving Spectra into Species</span>
+        <span class="card-desc">Four solvers one step at a time, from an initial guess to profiles and pure spectra. Why the fit has more than one answer. The four solvers side by side. And seventeen cases run to their stop: what each constraint buys and when a good fit hides a wrong answer.</span>
+      </a>
+    </div>
+  </section>
+  <section class="field">
+    <h2>Thermodynamics</h2>
+    <div class="cards">
+      <a class="card" href="demos/thermodynamics/pc-saft/index.html">
+        <span class="card-title">PC-SAFT: An Equation of State from Chains of Spheres</span>
+        <span class="card-desc">The model built one term at a time, from the ideal gas to hard chains, dispersion, hydrogen bonds and a quadrupole, and what it predicts for six pure substances with their published parameters.</span>
+      </a>
+    </div>
+  </section>
+  <section class="field">
+    <h2>Characterisation</h2>
+    <div class="cards">
+      <a class="card" href="demos/characterisation/physisorption/index.html">
+        <span class="card-title">N₂ Physisorption: Pores and Their Isotherm</span>
+        <span class="card-desc">A solid with known micro-, meso- and macropores and the nitrogen isotherm it gives, with film, capillary condensation and both branches. The eight isotherm types and the loops H1 to H5. Then BET, Langmuir, t-plot and BJH on that isotherm, each result beside what the solid really holds.</span>
+      </a>
+    </div>
+  </section>
+  <section class="field">
+    <h2>Mathematics</h2>
+    <div class="cards">
+      <a class="card" href="demos/mathematics/dual-numbers/index.html">
+        <span class="card-title">Generalized Complex Numbers: Numbers That Carry a Derivative</span>
+        <span class="card-desc">Complex, dual and split-complex numbers from one construction. The derivative of a function by differences, by the complex step and by a dual number, with the error of each over the step. A dual number sent through a function one operation at a time, second derivatives from hyper-dual numbers, and the Peng-Robinson equation of state evaluated with them.</span>
+      </a>
+    </div>
+  </section>
 </main>
 <script type="module">
   import { initShell } from './assets/shell.js';
   initShell({ page: 'demos' });
+  // every card lists the pages inside its topic (assets/sitemap.js); a field with a single topic says that more will come
+  import { SITE } from './assets/sitemap.js';
+  const topics = SITE.flatMap(f => f.topics);
+  for (const card of document.querySelectorAll('a.card')) {
+    const t = topics.find(x => x.href === card.getAttribute('href'));
+    if (t) card.insertAdjacentHTML('beforeend', `<span class="card-pages">${t.pages.length} pages: ${t.pages.map(q => q.title).join(' · ')}</span>`);
+  }
+  for (const row of document.querySelectorAll('.field .cards')) if (row.children.length === 1) row.insertAdjacentHTML('beforeend', '<span class="card-more">more topics to come</span>');
 </script>
 </body>
 </html>

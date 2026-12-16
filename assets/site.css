@@ -29,6 +29,19 @@ code { font-family: var(--t-code-ff); font-size: var(--t-code-size); color: var(
   display: flex; align-items: center; gap: var(--space-4);
   padding: 0 var(--space-5); min-height: 56px;
 }
+/* the tree of all demos: a button left of the wordmark, and a panel over the left edge that it opens */
+.tree-toggle { background: none; border: 1px solid transparent; border-radius: var(--radius); color: inherit; font: inherit; font-size: 18px; line-height: 1; padding: 6px 8px; margin-left: calc(-1 * var(--space-2)); cursor: pointer; }
+.tree-toggle:hover, .tree-toggle[aria-expanded="true"] { border-color: currentColor; }
+.tree-toggle .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.site-tree { position: fixed; z-index: 40; top: 56px; left: 0; bottom: 0; width: min(320px, 86vw); overflow-y: auto; background: var(--surface); border-right: 1px solid var(--line-soft); box-shadow: 4px 0 18px rgba(0, 0, 0, 0.12); padding: var(--space-3) var(--space-4) var(--space-5); }
+.site-tree[hidden] { display: none; }
+.site-tree .tree-field { font-size: var(--t-section-head-size); font-weight: var(--t-section-head-weight); color: var(--t-section-head-color); text-transform: var(--t-section-head-tt); letter-spacing: var(--t-section-head-ls); margin: var(--space-4) 0 var(--space-1); }
+.site-tree ul { list-style: none; margin: 0; padding: 0; }
+.site-tree ul ul { margin: 2px 0 var(--space-2); padding-left: var(--space-3); border-left: 1px solid var(--line-soft); }
+.site-tree a { display: block; padding: 3px 6px; border-radius: var(--radius); text-decoration: none; font-size: var(--t-card-desc-size); color: var(--ink-700); }
+.site-tree a.tree-topic { font-weight: 600; color: var(--t-card-title-color); }
+.site-tree a:hover { background: var(--line-soft); }
+.site-tree a[aria-current] { background: var(--accent-strong); color: var(--on-accent); }
 .site-header .wordmark {
   font-size: var(--t-wordmark-size); font-weight: var(--t-wordmark-weight); color: var(--t-wordmark-color);
   letter-spacing: var(--t-wordmark-ls); text-decoration: none; margin-right: auto;
@@ -80,8 +93,13 @@ p { margin: 0 0 var(--space-3); }
 /* cards */
 /* as many columns as fit: a menu fills the width of a wide window and does not grow downwards */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: var(--space-3); }
-/* the field of a topic, above its title on the landing page */
-a.card .card-tag { display: block; font-size: var(--t-section-head-size); font-weight: var(--t-section-head-weight); color: var(--t-section-head-color); text-transform: var(--t-section-head-tt); letter-spacing: var(--t-section-head-ls); margin-bottom: 2px; }
+/* the landing page: one row per field, its name on the left and its topics beside it */
+.field { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: var(--space-4); align-items: start; padding: var(--space-4) 0; border-top: 1px solid var(--line-soft); }
+.field > h2 { margin: 0; padding: 14px 0 0; border-bottom: 0; }
+/* on a landing card: the pages inside the topic, and in a row with room left a note that more will come */
+a.card .card-pages { display: block; margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--line-soft); font-size: var(--t-footer-size); color: var(--t-footer-color); }
+.card-more { display: flex; align-items: center; justify-content: center; border: 1px dashed var(--line-soft); border-radius: var(--radius-lg); padding: 14px 18px; font-size: var(--t-card-desc-size); color: var(--t-footer-color); }
+[data-w="compact"] .field { grid-template-columns: 1fr; gap: var(--space-2); }
 /* an overview of small plots, each a link (physisorption: types and loops) */
 .minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
 a.mini { display: block; background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: var(--space-2) var(--space-3); text-decoration: none; }

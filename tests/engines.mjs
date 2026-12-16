@@ -7,6 +7,8 @@
  *   node tests/engines.mjs
  */
 import assert from 'node:assert/strict';
+import { readdirSync, existsSync } from 'node:fs';
+import { SITE } from '../assets/sitemap.js';
 import { svd, sumSq, rng } from '../assets/linalg.js';
 import { shapedLike } from '../assets/util.js';
 import { build } from '../demos/spectroscopy/_matrix/mixture.js';
@@ -429,6 +431,16 @@ test('Peng-Robinson with hyper-dual numbers: the derivatives taken by hand, the 
   // the critical point of the equation: both volume derivatives of the pressure vanish at Tc and Zc = 0.3074
   const vc = 0.3074 * R_GAS * PROPANE.Tc / PROPANE.pc, crit = prProperties(P, PROPANE.Tc, vc);
   close(crit.p, PROPANE.pc, 2e-3 * PROPANE.pc, 'pc at Tc and vc'); assert.ok(Math.abs(crit.pv) < 1e-3 * R_GAS * PROPANE.Tc / (vc * vc), `∂p/∂v at the critical point: ${crit.pv}`);
+});
+
+test('site tree: every page folder under demos/ is in sitemap.js, and every entry of it exists', () => {
+  const root = new URL('../', import.meta.url), listed = SITE.flatMap(f => f.topics.flatMap(t => [t.href, ...t.pages.map(q => q.href)]));
+  for (const href of listed) assert.ok(existsSync(new URL(href, root)), `${href} is in sitemap.js but not on disk`);
+  const dirs = p => readdirSync(new URL(p, root), { withFileTypes: true }).filter(d => d.isDirectory() && !d.name.startsWith('_')).map(d => d.name);
+  for (const field of dirs('demos/')) for (const topic of dirs(`demos/${field}/`)) {
+    const pages = [`demos/${field}/${topic}/index.html`, ...dirs(`demos/${field}/${topic}/`).map(p => `demos/${field}/${topic}/${p}/index.html`)].filter(h => existsSync(new URL(h, root)));
+    for (const h of pages) assert.ok(listed.includes(h), `${h} is missing from assets/sitemap.js`);
+  }
 });
 
 console.log('engines: all checks hold');
