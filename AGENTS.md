@@ -133,6 +133,16 @@ should understand the idea by changing something and watching the response.
   off by `&emsp;` without a comma. The lines of a box are aligned at their
   first equals sign; a `&&` in a line sets another place, for a
   continuation that starts with an operator.
+- **A mark is never in a species colour.** What the reader picks or a method
+  marks (fitted points, a chosen range, a ruler) is green or dark, and never
+  the colour of a species or population that is, or can be, in the same
+  plot or on the same page.
+- **Sketches: a pale fill per phase, a line only where phases meet.** In a
+  drawn sketch (a pore, a surface, a film) each phase is a pale, less
+  saturated fill of its colour. A line in the full colour is drawn where two
+  phases touch: solid for the surface of a solid, dashed for a liquid-gas
+  interface. Where the sketch only cuts through a phase (the end of a slab,
+  the outside of a pore wall) there is no line.
 - **Derivation or definition.** A derivation is a chain of steps: one per
   line, aligned at the equals sign, and right of a line, after a bar, the
   rule applied to it (`… + bd x² &emsp; | x² = q x + p`), never a sentence

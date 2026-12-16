@@ -9,7 +9,7 @@
  */
 import { clone } from '../../../../assets/util.js';
 import { MATERIALS, simulate } from '../material.js';
-import { kelvin, widthAt } from '../sorption.js';
+import { kelvin, widthAt, fillWidth } from '../sorption.js';
 
 const cs = (id, o = {}) => ({ ...clone(MATERIALS[id]), x: 0.6, branch: 'ads', logx: false, ...o });
 export const DISPLAY_ONLY = ['x', 'branch', 'logx'];
@@ -84,5 +84,5 @@ export const CASES = [
 /** The isotherm of the settings and the state at the ruler: film, Kelvin radius, the widths that empty and fill there. */
 export function solve(s, seed = 1) {
   const S = simulate(s, seed);
-  return { S, now: S.at(s.x), t: S.film(s.x), rK: kelvin(s.x), wEmpty: widthAt(s.x, 2, S.film), wFill: widthAt(s.x, 1, S.film) };
+  return { S, now: S.at(s.x), t: S.film(s.x), rK: kelvin(s.x), wEmpty: widthAt(s.x, 2, S.film), wFill: fillWidth(s.x, S.film) };
 }

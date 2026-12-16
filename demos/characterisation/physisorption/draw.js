@@ -6,7 +6,7 @@
 import { C, CHART } from '../../../assets/tokens.js';
 import { plot, ticks, rgba, richText } from '../../../assets/plot.js';
 import { grip } from '../../../assets/workbench.js';
-import { STP_TO_LIQ, widthAt, fillWidth } from './sorption.js';
+import { STP_TO_LIQ, W_HYST, widthAt, fillWidth, fillPressure } from './sorption.js';
 
 /**
  * One colour per part of the solid on every page; green is the ruler. Blue is kept for the adsorbed nitrogen
@@ -14,6 +14,11 @@ import { STP_TO_LIQ, widthAt, fillWidth } from './sorption.js';
  */
 export const COLOR = { A: C['data-a'], B: C['data-c'], C: C['data-d'], micro: C['data-b'], ext: C['ink-500'] };
 export const LIQUID = C['data-e'];
+/**
+ * What a fit marks is never in the colour of a species: the points inside the chosen range are green, like the
+ * range itself, and the fitted equation is a dark dashed line.
+ */
+export const FITTED = C['data-highlight'], MODEL = C['ink-700'];
 export const TOTAL = C['ink-900'];
 export const NOW = C['data-highlight'];
 const L = Math.log10, lab = (v, d = 2) => String(+v.toFixed(d)), no = [undefined, false];
@@ -54,7 +59,7 @@ export function drawPsd(cv, { s, ruler: r = null, found = null, filled = null },
     const cw = [...share.keys()], cf = cw.map(w => share.get(w)[1] / share.get(w)[0]);
     const full = w => { if (w < cw[0] || w > cw[cw.length - 1]) return 0; let j = 0; while (j < cw.length - 1 && Math.abs(L(cw[j + 1]) - L(w)) < Math.abs(L(cw[j]) - L(w))) j++; return cf[j]; };
     const { ctx } = p;
-    ctx.fillStyle = rgba(LIQUID, 0.6); ctx.beginPath(); ctx.moveTo(p.X(L(ws[0])), p.Y(0));
+    ctx.fillStyle = rgba(LIQUID, 0.4); ctx.beginPath(); ctx.moveTo(p.X(L(ws[0])), p.Y(0));
     ws.forEach((w, i) => ctx.lineTo(p.X(L(w)), p.Y(each[k][i] * full(w))));
     ctx.lineTo(p.X(L(ws[ws.length - 1])), p.Y(0)); ctx.closePath(); ctx.fill();
   }
@@ -72,6 +77,9 @@ export function drawPsd(cv, { s, ruler: r = null, found = null, filled = null },
       // the label goes to the side away from the nearest peak, below the row of the class names
       const near = on.reduce((a, q) => (a == null || Math.abs(L(q.w) - L(w)) < Math.abs(L(a.w) - L(w)) ? q : a), null);
       const side = near ? (near.w >= w ? 'right' : 'left') : L(w) > 1.6 ? 'right' : 'left', gap = 0.012 * (x[1] - x[0]);
+      // between the two pressures of a W_HYST cylinder no pore of this model fills: the ruler waits there, and says until when
+      const waits = r.n === 1 && w === W_HYST && widthAt(r.x, 2, r.film) > W_HYST;
+      p.waitsUntil = waits ? fillPressure(W_HYST * 1.0001, r.film) : null;   // for the page to say so under the title
       p.text(`*w* = ${lab(w, w < 10 ? 2 : 1)} nm`, L(w) + (side === 'left' ? gap : -gap), 0.76 * top, NOW, side, ...no);
     }
     p.rulerAt = w > W_RANGE[0] && w < W_RANGE[1] ? p.X(L(w)) : null;
@@ -91,23 +99,32 @@ export function drawPsd(cv, { s, ruler: r = null, found = null, filled = null },
 export function drawPores(cv, { s, S, x, branch }, sc) {
   const p = plot(cv, { x: [0, 1], y: [0, 1], margin: { l: 0, r: 0, t: 0, b: 0 }, scale: sc }), { ctx, W, H } = p;
   const t = S.film(x), pops = S.pops, cells = pops.length + 1, cw = W / cells, wide = Math.max(4, ...pops.map(q => q.mode.w));
-  const wall = 0.07 * wide, px = Math.min(0.78 * cw, 0.58 * H) / (wide + 2 * wall), cy = 0.44 * H, font = p.font('annotation'), bold = p.font('annotation', 600);
-  const WALL = rgba(C['ink-500'], 0.55);
-  const under = (cx, lines, colour) => lines.forEach((txt, k) => { ctx.fillStyle = k ? C['ink-700'] : colour; richText(ctx, txt, cx, 0.86 * H + k * 17 * sc, k ? font : bold, 'center'); });
+  const wall = 0.07 * wide, px = Math.min(0.78 * cw, 0.58 * H) / (wide + 2 * wall), cy = 0.43 * H, font = p.font('annotation'), bold = p.font('annotation', 600);
+  // a phase is a pale fill; a line is drawn only where two phases meet: solid where a wall ends, dashed where
+  // liquid meets gas. Where the sketch only cuts through a phase (the sides of the slab, the outside of a wall)
+  // there is no line.
+  const SOLID = C['ink-500'], fillOf = col => rgba(col, 0.3), ring = (cx, r, col, dash = []) => { ctx.strokeStyle = col; ctx.lineWidth = 1.5 * sc; ctx.setLineDash(dash); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); };
+  const edge = (x0, x1, y, col, dash = []) => { ctx.strokeStyle = col; ctx.lineWidth = 1.5 * sc; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.setLineDash([]); };
+  const DASH = [5 * sc, 3 * sc];
+  const under = (cx, lines, colour) => lines.forEach((txt, k) => { ctx.fillStyle = k ? C['ink-700'] : colour; richText(ctx, txt, cx, 0.82 * H + k * 16 * sc, k ? font : bold, 'center'); });
   // the open surface: a slab with its film on top
   { const cx = cw / 2, half = 0.3 * cw, base = cy + 0.5 * wide * px * 0.5;
-    ctx.fillStyle = WALL; ctx.fillRect(cx - half, base, 2 * half, wall * px);
-    ctx.fillStyle = rgba(LIQUID, 0.75); ctx.fillRect(cx - half, base - t * px, 2 * half, t * px);
-    under(cx, ['open surface', `film *t* = ${lab(t)} nm`], COLOR.ext); }
+    ctx.fillStyle = fillOf(SOLID); ctx.fillRect(cx - half, base, 2 * half, wall * px);
+    ctx.fillStyle = fillOf(LIQUID); ctx.fillRect(cx - half, base - t * px, 2 * half, t * px);
+    edge(cx - half, cx + half, base, SOLID); edge(cx - half, cx + half, base - t * px, LIQUID, DASH);
+    under(cx, ['open surface', `film *t* = ${lab(t)} nm`, `area ${lab(S.truth.aExt, 0)} m² g⁻¹`], COLOR.ext); }
   pops.forEach((q, k) => {
-    const cx = (k + 1.5) * cw, R = q.mode.w / 2, full = x >= (branch === 'ads' ? q.fillsAt : q.emptiesAt), col = COLOR[q.key];
-    ctx.strokeStyle = col; ctx.lineWidth = wall * px; ctx.beginPath(); ctx.arc(cx, cy, (R + wall / 2) * px, 0, 2 * Math.PI); ctx.stroke();
-    ctx.fillStyle = rgba(LIQUID, 0.75); ctx.beginPath(); ctx.arc(cx, cy, R * px, 0, 2 * Math.PI); ctx.fill();
-    if (!full && R > t) { ctx.fillStyle = C.surface; ctx.beginPath(); ctx.arc(cx, cy, (R - t) * px, 0, 2 * Math.PI); ctx.fill(); }
-    under(cx, [`${q.key} · ${lab(q.mode.w, 1)} nm`, full || R <= t ? 'full' : `core 2*r* = ${lab(2 * (R - t))} nm`], col);
+    const cx = (k + 1.5) * cw, R = q.mode.w / 2, full = x >= (branch === 'ads' ? q.fillsAt : q.emptiesAt) || R <= t, col = COLOR[q.key];
+    // the wall as a pale ring (its outside is where the sketch ends), the liquid inside it, the gas in the core
+    ctx.fillStyle = fillOf(col); ctx.beginPath(); ctx.arc(cx, cy, (R + wall) * px, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = C.surface; ctx.beginPath(); ctx.arc(cx, cy, R * px, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = fillOf(LIQUID); ctx.beginPath(); ctx.arc(cx, cy, R * px, 0, 2 * Math.PI); ctx.fill();
+    if (!full) { ctx.fillStyle = C.surface; ctx.beginPath(); ctx.arc(cx, cy, (R - t) * px, 0, 2 * Math.PI); ctx.fill(); ring(cx, (R - t) * px, LIQUID, DASH); }
+    ring(cx, R * px, col);
+    under(cx, [`${q.key} · ${lab(q.mode.w, 1)} nm`, full ? 'full' : `core 2*r* = ${lab(2 * (R - t))} nm`, `walls ${lab(S.truth.aOf[q.key] ?? 0, 0)} m² g⁻¹`], col);
   });
   ctx.fillStyle = C['ink-500'];
-  richText(ctx, `*p*/*p*° = ${lab(x, 3)}, ${branch === 'ads' ? 'adsorption' : 'desorption'}`, W / 2, 0.08 * H, font, 'center');
+  richText(ctx, `*p*/*p*° = ${lab(x, 3)}, ${branch === 'ads' ? 'adsorption' : 'desorption'} · surface outside micropores ${lab(S.truth.aOut, 0)} m² g⁻¹`, W / 2, 0.08 * H, font, 'center');
   return p;
 }
 
@@ -123,15 +140,16 @@ export function drawIsotherm(cv, { S, lines, points = [], bands = [], rulers = [
   for (const [lo, hi] of bands) p.shadeX(X(lo), X(hi), rgba(NOW, 0.1));
   const xs = S.x.map(X);
   for (const l of lines) p.line(xs, l.ys.map(gas), l.color, l.w ?? CHART.lineData, l.dash ?? []);
-  if (model) { const ok = S.x.map((v, k) => [xs[k], model(v)]).filter(q => Number.isFinite(q[1])); p.line(ok.map(q => q[0]), ok.map(q => q[1]), COLOR.A, CHART.lineThin, CHART.dash); }
+  if (model) { const ok = S.x.map((v, k) => [xs[k], model(v)]).filter(q => Number.isFinite(q[1])); p.line(ok.map(q => q[0]), ok.map(q => q[1]), MODEL, CHART.lineThin, CHART.dash); }
   for (const q of points) q.x.forEach((v, k) => p.dot(X(v), q.n[k], q.color, 2.6));
   for (const r of rulers) ruler(p, X(r), y);
   if (dot) p.dot(X(dot[0]), gas(dot[1]), NOW);
   p.axes();
   for (const r of rulers) grip(p, p.X(X(r)), NOW);
   p.logx = logx;
-  /** The p/p° under a pixel position of this plot. */
+  /** The p/p° under a pixel position of this plot, and the pixel of a p/p° (the names drawFit uses too). */
   p.valueAt = px => (logx ? 10 ** p.xAt(px) : p.xAt(px));
+  p.coordAt = p.valueAt; p.at = v => p.X(X(v));
   return p;
 }
 
@@ -159,7 +177,7 @@ export function drawFit(cv, { X, Y, shown, fitted, line = null, origin = false, 
     if (origin) p.dot(to(0), line.i, TOTAL, 3.4);
   }
   const inFit = new Set(fitted);
-  for (const k of shown) if (Number.isFinite(Y[k])) p.dot(to(X[k]), Y[k], inFit.has(k) ? COLOR.A : C['ink-300'], inFit.has(k) ? 3.4 : 2.4);
+  for (const k of shown) if (Number.isFinite(Y[k])) p.dot(to(X[k]), Y[k], inFit.has(k) ? FITTED : C['ink-300'], inFit.has(k) ? 3.4 : 2.4);
   if (note) p.text(note.text, to(X[note.k]), Y[note.k] + 0.06 * span, C['ink-700'], to(X[note.k]) > (xr[0] + xr[1]) / 2 ? 'right' : 'left', ...no);
   for (const e of ends) ruler(p, to(e), y);
   p.axes();

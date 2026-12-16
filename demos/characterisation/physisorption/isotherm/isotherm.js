@@ -24,7 +24,7 @@ const GENERAL = `<h2>What This Page Shows</h2>
   <p>The model is the classical one: a film on every wall, and condensation in a cylinder where the Kelvin equation allows it. It is the picture the BJH analysis assumes, so the other page of this topic can be checked against the pores set here. It leaves out what goes beyond that picture: below about 10 nm real pores are 20 to 30 % wider than the Kelvin equation reads them [@iupac, p. 1067].</p>
   <p>The cases go through the eight isotherm types of the IUPAC, I(a), I(b), II, III, IV(a), IV(b), V and VI [@iupac, Sect. 4.2, pp. 1058–1059], and the hysteresis loops H1 to H5 [@iupac, Sect. 4.3, pp. 1060–1061], each built from a solid that gives it; then distributions with two and three kinds of pores.</p>
   <h2>Using the Plots</h2>
-  <p>Drag the green ruler in panel 1, 3 or 4 to change the relative pressure, and switch the branch on the left. In panel 1 the ruler is the width of the open cylinder that fills (adsorption) or empties (desorption) at that pressure, and the pores that are full are painted blue. For open cylinders the blue ends at the ruler. Pores closed at one end fill earlier than the ruler says, and pores behind a neck stay full after it has passed them. The pores of the solid are the cards on the left. A case only sets values; hover it for what it shows.</p>`;
+  <p>Drag the green ruler in panel 1, 3 or 4 to change the relative pressure, and switch the branch on the left. In panel 1 the ruler is the width of the open cylinder that fills (adsorption) or empties (desorption) at that pressure, and the pores that are full are painted blue. For open cylinders the blue ends at the ruler. Cylinders of 4 nm and narrower fill at the pressure at which they also empty, wider ones only behind a cylindrical meniscus, at a higher pressure: between the two the ruler waits at 4 nm. Pores closed at one end fill earlier than the ruler says, and pores behind a neck stay full after it has passed them. The pores of the solid are the cards on the left. A case only sets values; hover it for what it shows.</p>`;
 
 /* ---------------------------------------------------------------------------
    Engine
@@ -41,12 +41,12 @@ const BRANCH = { ads: 'adsorption', des: 'desorption' };
 function drawPanels() {
   const s = state.s, sc = SC(), S = D.S, br = s.branch, popItems = S.pops.map(q => [q.key, COLOR[q.key], '', modeName(q.mode)]);
   P1 = drawPsd($('cPsd'), { s, ruler: { x: s.x, n: br === 'ads' ? 1 : 2, film: S.film }, filled: { pops: S.pops, x: s.x, branch: br } }, sc);
-  $('subPsd').innerHTML = 'Pore volume per decade of width. Blue: the pores that are full at <i>x</i>. Green: the width of the open cylinder that fills or empties there.';
+  $('subPsd').innerHTML = `Pore volume per decade of width. Blue: the pores that are full at <i>x</i>. Green: the width of the open cylinder that fills or empties there.${P1.waitsUntil ? ` It waits at 4 nm until <i>x</i> = ${P1.waitsUntil.toFixed(2)}: no pore fills in between.` : ''}`;
   legend($('legPsd'), [...popItems, S.pops.length > 1 && ['sum', TOTAL, 'dashed'], s.vmic + s.vmic2 > 0 && ['micropores', COLOR.micro, 'bar'], S.pops.length > 0 && ['full at <i>x</i>', LIQUID, 'bar'], [br === 'ads' ? 'fills at <i>x</i>' : 'empties at <i>x</i>', NOW, 'dashed']]);
 
   drawPores($('cPores'), { s, S, x: s.x, branch: br }, sc);
-  $('subPores').innerHTML = 'The open surface and the median pore of each population, cut across, to one scale. Blue: adsorbed nitrogen, as film or filling the pore.';
-  legend($('legPores'), [['adsorbed N₂', LIQUID, 'bar'], ['open surface', C['ink-300'], 'bar'], ...popItems.map(([k, col, , tip]) => [`wall of ${k}`, col, 'bar', tip])]);
+  $('subPores').innerHTML = 'The open surface and the median pore of each population, cut across, to one scale. Blue: adsorbed nitrogen, as film or filling the pore; dashed where it meets the gas.';
+  legend($('legPores'), [['adsorbed N₂', LIQUID, 'bar'], ['liquid meets gas', LIQUID, 'dashed'], ['open surface', C['ink-500'], 'bar'], ...popItems.map(([k, col, , tip]) => [`wall of ${k}`, col, 'bar', tip])]);
 
   P3 = drawIsotherm($('cIso'), { S, lines: [{ ys: S.des, color: C['ink-500'], w: CHART.lineThin, dash: CHART.dash }, { ys: S.ads, color: TOTAL }], rulers: [s.x], dot: [s.x, D.now[br]], logx: s.logx }, sc);
   $('subIso').innerHTML = 'Amount adsorbed, as gas at STP, over the relative pressure. Drag the green ruler.';
@@ -71,11 +71,12 @@ function drawTable() {
   r += tipRow('<i>V</i><sub>macro</sub> / cm³ g⁻¹', f(T.vMacro, 3), 'Volume of cylinders wider than 50 nm.', E.cls);
   r += tipRow('<i>a</i><sub>walls</sub> / m² g⁻¹', f(T.aPore, 1), 'Wall area of the cylinders, 4<i>V</i>/<i>w</i> summed over every class.', E.sum);
   r += tipRow('<i>a</i><sub>ext</sub> / m² g⁻¹', f(T.aExt, 1), 'Open surface outside every pore.', E.sum);
+  r += tipRow('<i>a</i>, outside micropores / m² g⁻¹', f(T.aOut, 1), 'Walls of the cylinders plus the open surface: the area a film can form on, and what a t-plot aims at. Micropores have a volume in this model and no area.', E.sum);
   r += head(`at <i>x</i> = ${f(s.x, 3)}`);
   r += tipRow('<i>t</i> / nm', f(D.t, 3), 'Thickness of the film on a flat surface of this solid.', E.film);
   r += tipRow('<i>r</i><sub>K</sub> / nm', f(D.rK, 3), 'Kelvin radius for a hemispherical meniscus, <i>n</i> = 2.', E.kel);
   r += tipRow('empties: <i>w</i> / nm', f(D.wEmpty, 2), 'Width of the cylinder that empties at <i>x</i>: 2(<i>r</i><sub>K</sub> + <i>t</i>) with <i>n</i> = 2.', E.kel);
-  r += tipRow('fills: <i>w</i> / nm', f(D.wFill, 2), 'Width of the open cylinder that fills at <i>x</i>: 2(<i>r</i><sub>K</sub> + <i>t</i>) with <i>n</i> = 1.', E.kel);
+  r += tipRow('fills: <i>w</i> / nm', f(D.wFill, 2), 'Width of the open cylinder that fills at <i>x</i>: 2(<i>r</i><sub>K</sub> + <i>t</i>) with <i>n</i> = 1 above 4 nm, with <i>n</i> = 2 below; 4 nm while the ruler waits between the two.', E.kel);
   r += tipRow('<i>n</i>, adsorption / cm³ g⁻¹', f(gas(n.ads), 1), 'Amount adsorbed on the adsorption branch, as gas at STP.', E.sum);
   r += tipRow('<i>n</i>, desorption / cm³ g⁻¹', f(gas(n.des), 1), 'Amount adsorbed on the desorption branch, as gas at STP.', E.sum);
   r += tipRow('in the pores / –', T.vPore > 0 ? f(held / T.vPore, 2) : '–', `Liquid in micropores and cylinders on the ${BRANCH[s.branch]} branch, as a fraction of the pore volume. The film on the open surface is left out.`, E.sum);

@@ -110,15 +110,16 @@ export function simulate(m, seed = 1) {
   return last.S;
 }
 
-/** What the solid holds: volumes by IUPAC class of width, the wall area of its cylinders, the area outside micropores. */
+/** What the solid holds: volumes by IUPAC class of width, the wall area of its cylinders, the area outside micropores. aOf: the wall area of each population by its key. */
 export function truthOf(m, pops) {
   let small = 0, meso = 0, macro = 0, aPore = 0;
-  for (const { cls } of pops) for (let i = 0; i < cls.w.length; i++) {
+  const aOf = {};   // wall area per population, m² g⁻¹
+  for (const { key, cls } of pops) for (let i = 0; i < cls.w.length; i++) {
     if (cls.w[i] < 2) small += cls.v[i]; else if (cls.w[i] <= 50) meso += cls.v[i]; else macro += cls.v[i];
-    aPore += 4e3 * cls.v[i] / cls.w[i];
+    aPore += 4e3 * cls.v[i] / cls.w[i]; aOf[key] = (aOf[key] ?? 0) + 4e3 * cls.v[i] / cls.w[i];
   }
   const micro = m.vmic + m.vmic2 + small;
-  return { vMicro: micro, vMeso: meso, vMacro: macro, vPore: micro + meso + macro, aPore, aExt: m.ext, aOut: m.ext + aPore };
+  return { vMicro: micro, vMeso: meso, vMacro: macro, vPore: micro + meso + macro, aPore, aOf, aExt: m.ext, aOut: m.ext + aPore };
 }
 
 /** A material carried in the address (?data=), fitted to the shape of the base; null without one. */

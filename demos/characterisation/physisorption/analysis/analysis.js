@@ -10,7 +10,7 @@ import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segCli
 import { FILM_NAME } from '../sorption.js';
 import { FITS, P0 } from '../methods.js';
 import { modeName, carriedMaterial, carryLink } from '../material.js';
-import { drawPsd, drawIsotherm, drawFit, fitAxis, T_AXIS, COLOR, TOTAL, NOW } from '../draw.js';
+import { drawPsd, drawIsotherm, drawFit, fitAxis, T_AXIS, COLOR, TOTAL, NOW, FITTED, MODEL } from '../draw.js';
 import { materialControls } from '../controls.js';
 import { SOURCES, EQ_BET, EQ_ROUQUEROL, EQ_LANGMUIR, EQ_FREUNDLICH, EQ_TEMKIN, EQ_TPLOT, EQ_TOTAL, EQ_BJH, EQ_FILM, EQ_KELVIN, f } from '../equations.js';
 import { CASES, DISPLAY_ONLY, solve } from './model.js';
@@ -23,7 +23,7 @@ const GENERAL = `<h2>What This Page Shows</h2>
   <p>The points of a measured isotherm and the numbers an instrument report prints from them. Panel 2 fits an isotherm equation as a line: BET for the surface area, or Langmuir, Freundlich or Temkin; panel 1 draws the fitted equation back over the points. Panel 3 is the t-plot for the micropore volume and the area outside the micropores, panel 4 the pore size distribution by BJH. The solid is the one of the other page of this topic, so each result stands beside what the solid really holds: its pores are the coloured lines of panel 4 and the last rows of the table.</p>
   <p>The methods use the constants and the forms of a Micromeritics TriStar report, and the table names the field of <code>lab-data-parser</code> that holds each number of such a report.</p>
   <h2>Using the Plots</h2>
-  <p>Pick the isotherm equation on the left. Drag the green rulers in panel 2 to set the range of its fit and in panel 3 that of the t-plot; the filled points are the fitted ones. Every equation keeps its own range, and the table shows all four. The thickness curve and the branch and meniscus of BJH are on the left, the solid below them. A case only sets values; hover it for what it shows.</p>`;
+  <p>Pick the isotherm equation on the left. Drag the green rulers in panel 1 or 2 to set the range of its fit and in panel 3 that of the t-plot; the filled points are the fitted ones. Every equation keeps its own range, and the table shows all four. The thickness curve and the branch and meniscus of BJH are on the left, the solid below them. A case only sets values; hover it for what it shows.</p>`;
 
 /* ---------------------------------------------------------------------------
    Engine
@@ -35,18 +35,18 @@ function compute() { D = solve(state.s, state.seed); }
 /* ---------------------------------------------------------------------------
    Drawing
    --------------------------------------------------------------------------- */
-let P2 = null, P3 = null;
+let P1 = null, P2 = null, P3 = null;
 const BRANCH = { ads: 'adsorption', des: 'desorption' };
 /** Panel 2 shows n(1 − x) only for BET; for the other equations it is always their line. */
 const view2 = () => (state.s.fit === 'bet' ? state.s.view2 : 'fit');
 function drawPanels() {
   const s = state.s, sc = SC(), { S, P, fits, B, T, J } = D, kind = s.fit, def = FITS[kind], F = fits[kind], [lo, hi] = s.ranges[kind], x = P.ads.x;
-  drawIsotherm($('cIso'), {
+  P1 = drawIsotherm($('cIso'), {
     S, lines: [{ ys: S.des, color: C['ink-300'], w: 1 }, { ys: S.ads, color: C['ink-300'], w: 1 }], points: [{ ...P.des, color: C['ink-500'] }, { ...P.ads, color: TOTAL }],
-    bands: [[lo, hi]], logx: s.logx, model: F.ok ? v => def.curve(v, F) : null,
+    bands: [[lo, hi]], rulers: [lo, hi], logx: s.logx, model: F.ok ? v => def.curve(v, F) : null,
   }, sc);
-  $('subIso').innerHTML = `The measured points of both branches, as gas at STP. Shaded: the range of the ${def.name} fit. Dashed: the fitted equation.`;
-  legend($('legIso'), [['adsorption', TOTAL, 'dot'], ['desorption', C['ink-500'], 'dot'], [`${def.name}, fitted`, COLOR.A, 'dashed'], ['range', NOW, 'bar']]);
+  $('subIso').innerHTML = `The measured points of both branches, as gas at STP. Shaded: the range of the ${def.name} fit; drag its two rulers, here or in panel 2. Dashed: the fitted equation.`;
+  legend($('legIso'), [['adsorption', TOTAL, 'dot'], ['desorption', C['ink-500'], 'dot'], [`${def.name}, fitted`, MODEL, 'dashed'], ['range', NOW, 'dashed']]);
 
   const shown = x.map((_, k) => k).filter(k => x[k] <= 0.5), rq = view2() === 'rouquerol', peak = shown.reduce((a, k) => (B.rouq[k] > B.rouq[a] ? k : a), shown[0]);
   P2 = drawFit($('cBet'), {
@@ -54,11 +54,11 @@ function drawPanels() {
     line: !rq && F.ok ? F : null, note: rq ? { k: peak, text: `maximum at ${f(x[peak], 3)}` } : null,
   }, sc);
   $('subBet').innerHTML = rq ? 'Criterion 2: the range of the BET fit must end before the maximum of <i>n</i>(1 − <i>x</i>).' : `The adsorption points in the coordinates in which the ${def.name} equation is a line. Drag the rulers to set the range.`;
-  legend($('legBet'), [['fitted', COLOR.A, 'dot'], ['not fitted', C['ink-300'], 'dot'], !rq && [`${def.name} line`, TOTAL, ''], ['range', NOW, 'dashed']]);
+  legend($('legBet'), [['fitted', FITTED, 'dot'], ['not fitted', C['ink-300'], 'dot'], !rq && [`${def.name} line`, TOTAL, ''], ['range', NOW, 'dashed']]);
 
   P3 = drawFit($('cT'), { ...T_AXIS, X: T.t, Y: P.ads.n, shown: T.t.map((_, k) => k).filter(k => T.t[k] <= T_AXIS.xr[1]), fitted: T.idx, ends: [s.tLo, s.tHi], line: T.ok ? T : null, origin: true }, sc);
   $('subT').innerHTML = `The adsorption points over the film thickness of a flat surface (${FILM_NAME[s.film]}). The intercept of the line is the micropore volume, its slope the area outside the micropores.`;
-  legend($('legT'), [['fitted', COLOR.A, 'dot'], ['not fitted', C['ink-300'], 'dot'], ['line, with its intercept', TOTAL, ''], ['range', NOW, 'dashed']]);
+  legend($('legT'), [['fitted', FITTED, 'dot'], ['not fitted', C['ink-300'], 'dot'], ['line, with its intercept', TOTAL, ''], ['range', NOW, 'dashed']]);
 
   drawPsd($('cPsd'), { s, found: J.classes }, sc);
   $('subPsd').innerHTML = `BJH on the ${BRANCH[s.bjhBranch]} branch over the pores the solid has.`;
@@ -170,6 +170,7 @@ function range(cv, plotOf, a, b, toPlot, toValue) {
 // in the n(1 − x) view the coordinate of panel 2 is x itself, as for BET
 const def2 = () => FITS[view2() === 'rouquerol' ? 'bet' : state.s.fit];
 range($('cBet'), () => P2, 'lo', 'hi', v => def2().X(v), X => def2().x(X));
+range($('cIso'), () => P1, 'lo', 'hi', v => v, v => v);
 range($('cT'), () => P3, 'tLo', 'tHi', v => v, v => v);
 
 const page = casePage({
