@@ -78,7 +78,10 @@ p { margin: 0 0 var(--space-3); }
 [data-w="compact"] .info-grid .k { margin-top: var(--space-2); }
 
 /* cards */
-.cards { display: grid; gap: var(--space-3); }
+/* as many columns as fit: a menu fills the width of a wide window and does not grow downwards */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: var(--space-3); }
+/* the field of a topic, above its title on the landing page */
+a.card .card-tag { display: block; font-size: var(--t-section-head-size); font-weight: var(--t-section-head-weight); color: var(--t-section-head-color); text-transform: var(--t-section-head-tt); letter-spacing: var(--t-section-head-ls); margin-bottom: 2px; }
 /* an overview of small plots, each a link (physisorption: types and loops) */
 .minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
 a.mini { display: block; background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: var(--space-2) var(--space-3); text-decoration: none; }

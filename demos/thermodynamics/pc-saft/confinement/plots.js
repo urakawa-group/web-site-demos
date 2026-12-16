@@ -13,7 +13,8 @@ import { wallPotential, GEOMETRIES, V_MAX } from '../pore.js';
 const lab = (v, d = 2) => String(+v.toFixed(d));
 const no = [undefined, false];
 /** The wall in every panel: one grey. */
-export const WALL = rgba(C['ink-500'], 0.55);
+// a sketch has a pale fill per phase and a line only where phases meet (AGENTS.md): the wall is pale, its surface a line
+export const WALL = rgba(C['ink-500'], 0.3), WALL_LINE = C['ink-500'];
 const SHADE = C['ink-700'];
 export const GEO_NAME = { slit: 'slit', cylinder: 'cylinder', sphere: 'sphere' };
 
@@ -40,10 +41,13 @@ export function drawPore(cv, { geo, width, at, text }, sc) {
     const h = Math.min(0.62 * H, 0.6 * span * s), y0 = cy - h / 2, half = width / 2 * s;
     if (at) at.x.forEach((x, i) => { ctx.fillStyle = rgba(SHADE, 0.85 * at.rho[i] / top); ctx.fillRect(cx + x * s - dz / 2, y0, dz + 0.5, h); });
     ctx.fillStyle = WALL; ctx.fillRect(cx - half - thick * s, y0, thick * s, h); ctx.fillRect(cx + half, y0, thick * s, h);
+    // the two surfaces that face the fluid; top, bottom and the outsides are where the sketch ends
+    ctx.strokeStyle = WALL_LINE; ctx.lineWidth = 1.5 * sc; ctx.beginPath(); for (const x of [cx - half, cx + half]) { ctx.moveTo(x, y0); ctx.lineTo(x, y0 + h); } ctx.stroke();
   } else {
     const R = width / 2 * s;
     if (at) { ctx.lineWidth = dz + 0.5; at.x.forEach((x, i) => { ctx.strokeStyle = rgba(SHADE, 0.85 * at.rho[i] / top); ctx.beginPath(); ctx.arc(cx, cy, Math.max(x * s, 0.1), 0, 2 * Math.PI); ctx.stroke(); }); }
     ctx.strokeStyle = WALL; ctx.lineWidth = thick * s; ctx.beginPath(); ctx.arc(cx, cy, R + thick * s / 2, 0, 2 * Math.PI); ctx.stroke();
+    ctx.strokeStyle = WALL_LINE; ctx.lineWidth = 1.5 * sc; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.stroke();   // the surface that faces the fluid
   }
   // the width, as a line with ends under the pore
   const half = width / 2 * s, yd = cy + (flat ? Math.min(0.62 * H, 0.6 * span * s) / 2 : half + thick * s) + 14 * sc;
