@@ -6,10 +6,10 @@ import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { eqNumber, onPanel } from '../../../../assets/formulas.js';
 import { plot, ticks, richText, rgba } from '../../../../assets/plot.js';
-import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, clamp, rail, tipRow, tableHead as head } from '../../../../assets/workbench.js';
+import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, clamp, dragRuler, grip, rail, tipRow, tableHead as head } from '../../../../assets/workbench.js';
 import { FUNCTIONS } from '../functions.js';
 import { SOURCES, EQ_RULES, EQ_MATRIX, EQ_TAYLOR, num } from '../equations.js';
-import { KIND, labelLines } from '../parts.js';
+import { KIND, labelLines, yRangeOf } from '../parts.js';
 import { CASES, DISPLAY_ONLY, LIMITS, TEMPO, solve, labelOf, ruleOf } from './model.js';
 
 initShell({ page: 'demo' });
@@ -56,19 +56,27 @@ function drawOps(cv, sc) {
 }
 
 /** Panel 2: the result of the step in turn as a function of x, with the tangent its second part gives. */
+let P2 = null;
 function drawMid(cv, sc) {
-  const s = state.s, k = R.at, lo = Math.max(LIMITS.x[0] / 2, s.x - 1), hi = s.x + 1, xs = Array.from({ length: 81 }, (_, i) => lo + (hi - lo) * i / 80);
-  const ys = R.intermediate(k, xs), ok = ys.filter(Number.isFinite), a = Math.min(...ok), b = Math.max(...ok), pad = 0.15 * (b - a || 1), y = [a - pad, b + pad], st = R.steps[k];
+  // the x axis is the whole range of x and the y range is fixed per function and step, so dragging x moves only the point
+  const s = state.s, k = R.at, [lo, hi] = LIMITS.x, xs = Array.from({ length: 141 }, (_, i) => lo + (hi - lo) * i / 140);
+  const ys = R.intermediate(k, xs), y = yRangeOf([ys]), st = R.steps[k];
   const p = plot(cv, { x: [lo, hi], y, xlabel: '*x* / –', ylabel: `${rich(labelOf(st, k)).split(' = ')[0]}(*x*) / –`, xticks: ticks(lo, hi, 4, v => lab(v, 1)), yticks: ticks(y[0], y[1], 5, v => lab(v, 2)), scale: sc });
   p.line([lo, hi], [st.out[0] + second(st) * (lo - s.x), st.out[0] + second(st) * (hi - s.x)], PART, CHART.lineThin);
   const pts = xs.map((x, i) => [x, ys[i]]).filter(q => Number.isFinite(q[1]));
   p.line(pts.map(q => q[0]), pts.map(q => q[1]), VALUE);
-  p.dot(s.x, st.out[0], NOW); p.text('*x*', s.x, p.yAt(p.Y(st.out[0]) + 18), NOW, 'center', p.font('annotation'), false);
+  p.line([s.x, s.x], y, NOW, 1.2, [4, 3]);
+  p.dot(s.x, st.out[0], NOW);
   // the names sit on the lines, no legend
   labelLines(p, [{ xs: pts.map(q => q[0]), ys: pts.map(q => q[1]), text: rich(labelOf(st, k)).split(' = ')[0], color: VALUE },
-    { xs: [lo, hi], ys: [st.out[0] + second(st) * (lo - s.x), st.out[0] + second(st) * (hi - s.x)], text: 'tangent from the second part', color: PART }], p.font('annotation'));
+    { xs: [lo, hi], ys: [st.out[0] + second(st) * (lo - s.x), st.out[0] + second(st) * (hi - s.x)], text: 'tangent', color: PART }], p.font('annotation'), [], [s.x]);
   p.axes();
+  grip(p, p.X(s.x), NOW);
+  P2 = p;
 }
+
+// panel 2: the ruler at x is dragged to move x
+dragRuler($('cMid'), { plotOf: () => P2, rulerXs: () => (P2 ? [P2.X(state.s.x)] : []), onDrag: px => { state.s.x = clamp(+P2.xAt(px).toFixed(2), ...LIMITS.x); update(); } });
 
 /** A 2 × 2 matrix of texts with its brackets, centred at (cx, cy); returns its width. */
 function matrix(ctx, cells, cx, cy, font, sc, colour) {
@@ -126,7 +134,7 @@ function drawPanels() {
   drawOps($('cOps'), sc);
   $('subOps').innerHTML = 'The function as its elementary operations, each with the two parts of its result.';
   drawMid($('cMid'), sc);
-  $('subMid').innerHTML = `The result of the step in turn as a function of <i>x</i>. The tangent has the slope its second part gives.`;
+  $('subMid').innerHTML = `The result of the step in turn as a function of <i>x</i>; drag the green ruler to move <i>x</i>. The tangent has the slope its second part gives.`;
   drawMat($('cMat'), sc);
   $('subMat').innerHTML = 'The same step with each number written as a 2 × 2 matrix.';
   drawBars($('cBars'), sc);

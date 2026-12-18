@@ -67,7 +67,7 @@ function drawFunction(cv, sc) {
   // middle slice is named, the tangents already carry their y
   const fx = finite(curves[R.two ? 1 : 0].ys);
   if (!R.two) labelLines(p, [{ xs: fx[0], ys: fx[1], text: '*f*', color: C['ink-900'] }, { xs: [s.x - half, s.x + half], ys: [D.value - D.first[0] * half, D.value + D.first[0] * half], text: 'tangent', color: C['ink-500'] },
-    { xs, ys: xs.map(x => D.value + D.first[0] * (x - s.x) + D.hyper / 2 * (x - s.x) ** 2), text: 'parabola of *f*″', color: UNIT.both }], p.font('annotation'));
+    { xs, ys: xs.map(x => D.value + D.first[0] * (x - s.x) + D.hyper / 2 * (x - s.x) ** 2), text: 'parabola of *f*″', color: UNIT.both }], p.font('annotation'), [], [s.x]);
   p.line([s.x, s.x], y, NOW, 1.2, [4, 3]);
   p.axes();
   grip(p, p.X(s.x), NOW);

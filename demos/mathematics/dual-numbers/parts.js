@@ -51,9 +51,9 @@ export function fitFont(ctx, f, full, texts, w) {
  * Names for the lines of a plot, written in the plot beside each line where it stands furthest from the other
  * lines and from the names already placed, so no legend is needed. lines: [{ xs, ys, text, color }] in data
  * coordinates, xs ascending; a point that is not finite is skipped. taken: texts already in the plot, as
- * [{ x, y, text, align }] in data coordinates, which the names keep clear of.
+ * [{ x, y, text, align }] in data coordinates, which the names keep clear of; rulers: x of vertical rulers, the same.
  */
-export function labelLines(p, lines, font, taken = []) {
+export function labelLines(p, lines, font, taken = [], rulers = []) {
   const yAt = (l, x) => { const i = l.xs.findIndex(v => v >= x); if (i <= 0) return NaN; const t = (x - l.xs[i - 1]) / (l.xs[i] - l.xs[i - 1]); return l.ys[i - 1] + t * (l.ys[i] - l.ys[i - 1]); };
   const { inner } = p, x0 = p.xAt(inner.l), x1 = p.xAt(inner.r);
   const placed = taken.map(q => { const w = richText(p.ctx, q.text, 0, 0, font, 'left', false); return { px: p.X(q.x) + (q.align === 'left' ? w / 2 : q.align === 'right' ? -w / 2 : 0), ly: p.Y(q.y), half: w / 2 + 4 }; });
@@ -63,6 +63,7 @@ export function labelLines(p, lines, font, taken = []) {
     for (let k = 1; k <= 39; k++) {
       const px = inner.l + (inner.r - inner.l) * k / 40;
       if (px - half < inner.l + 2 || px + half > inner.r - 2) continue;   // the whole name inside the frame
+      if (rulers.some(r => Math.abs(p.X(r) - px) < half + 6)) continue;   // and clear of a ruler (x in data units)
       const y = yAt(l, p.xAt(px));
       if (!Number.isFinite(y)) continue;
       const py = p.Y(y);

@@ -57,7 +57,7 @@ function drawFunction(cv, sc) {
   // the names sit on the lines, no legend
   const along = slope => ({ xs: [s.x - half, s.x + half], ys: [f0 - slope * half, f0 + slope * half] });
   labelLines(p, [{ xs: seg.map(q => q[0]), ys: seg.map(q => q[1]), text: '*f*', color: C['ink-900'] }, { ...along(R.D.exact), text: 'tangent', color: C['ink-500'] },
-    ...(Number.isFinite(R.D.forward) && R.h >= 1e-3 ? [{ ...along(R.D.forward), text: 'secant', color: WAY.forward[1] }] : [])], p.font('annotation'));
+    ...(Number.isFinite(R.D.forward) && R.h >= 1e-3 ? [{ ...along(R.D.forward), text: 'secant', color: WAY.forward[1] }] : [])], p.font('annotation'), [], [s.x]);
   p.axes();
   grip(p, p.X(s.x), NOW);
   P1 = p;
