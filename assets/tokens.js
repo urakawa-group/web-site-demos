@@ -336,7 +336,7 @@ export const WRITING_RULES = [
   { rule: 'The middle dot multiplies, and only that', detail: 'A product is written with ·, numbers as well as quantities: 2 · 3, 4 · 10⁸, (n/2) · 0.953 nm. × is kept for dimensions (a 2 × 2 matrix, q × m). The dot never separates: a list or a pair of values takes |, a breadcrumb |, and a numbered item a full stop ("3. Panel Title").' },
   { rule: 'Axis labels read quantity / unit', detail: '"time / T", "wavenumber / cm⁻¹", "phase-resolved absorbance / –". Running text says "in cm⁻¹" instead.' },
   { rule: 'A formula divides with a stacked fraction, never a slash', detail: 'A formula box, and a formula drawn in a plot or panel, sets 2/T, (360° − φ<sub>max</sub>)/360° and 1/√(1 + (ωτ)²) as stacked fractions, numerator over denominator. Only running text writes them on one line, and an axis label keeps its quantity / unit.' },
-  { rule: 'Units in powers', detail: 'm² s⁻¹, mol m⁻³ s⁻¹, never m²/s.' },
+  { rule: 'Units in powers', detail: 'm² s⁻¹, mol m⁻³ s⁻¹, J mol⁻¹ K⁻¹, never m²/s, in text, tables and plots alike. The one slash beside a unit is the one between quantity and unit in an axis label.' },
   { rule: 'Unicode, not markup, for formulas in text', detail: 'CO₂, cm⁻¹, Cu²⁺, A₁. Only a letter subscript Unicode has no character for (t<sub>con</sub>, φ<sub>max</sub>) is written with &lt;sub&gt;. Never bare CO2 in visible text.' },
   { rule: 'Subscripts identify, superscripts state', detail: 'φ<sub>max</sub>, t<sub>con</sub>, A<sub>k</sub> name which one; φ<sup>PSD</sup> or p° give the state or reference.' },
   { rule: 'Quantities italic, words upright', detail: '<i>T</i>, <i>τ</i>, <i>φ</i>, <i>k</i> are italic; "on", "max", "con" in a subscript are upright.' },

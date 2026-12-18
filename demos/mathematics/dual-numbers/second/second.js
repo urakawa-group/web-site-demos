@@ -1,5 +1,5 @@
 /**
- * Generalized Complex Numbers | Second Derivatives: the page. State, controls and drawing; the numbers come from model.js. See
+ * Generalized Complex Numbers | 2nd Derivative with Hyper-Dual Numbers: the page. State, controls and drawing; the numbers come from model.js. See
  * the comment block in index.html.
  */
 import { initShell } from '../../../../assets/shell.js';
@@ -81,9 +81,9 @@ function drawOne(cv, sc) {
   const title = R.two ? 'one evaluation: *f*(*x* + ε_1_, *y* + ε_2_)' : 'one evaluation: *f*(*x* + ε_1_ + ε_2_)';
   drawParts(cv, sc, title, [
     ['real part: *f*', num(f, 10), same(f, D.value), UNIT.real],
-    [R.two ? 'part with ε_1_: ∂*f*/∂*x*' : 'part with ε_1_: *f*′', num(d1, 10), same(d1, D.first[0]), UNIT.one],
-    [R.two ? 'part with ε_2_: ∂*f*/∂*y*' : 'part with ε_2_: *f*′ again', num(d2, 10), same(d2, D.first[1]), UNIT.two],
-    [R.two ? 'part with ε_1_ε_2_: ∂²*f*/∂*x*∂*y*' : 'part with ε_1_ε_2_: *f*″', num(d12, 10), same(d12, D.exact), UNIT.both],
+    [R.two ? ['part with ε_1_: ', { n: '∂*f*', d: '∂*x*' }] : 'part with ε_1_: *f*′', num(d1, 10), same(d1, D.first[0]), UNIT.one],
+    [R.two ? ['part with ε_2_: ', { n: '∂*f*', d: '∂*y*' }] : 'part with ε_2_: *f*′ again', num(d2, 10), same(d2, D.first[1]), UNIT.two],
+    [R.two ? ['part with ε_1_ε_2_: ', { n: '∂²*f*', d: '∂*x* ∂*y*' }] : 'part with ε_1_ε_2_: *f*″', num(d12, 10), same(d12, D.exact), UNIT.both],
   ], [3]);
 }
 

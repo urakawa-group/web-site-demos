@@ -1,5 +1,5 @@
 /**
- * Generalized Complex Numbers | Second Derivatives, without the page: the settings, the cases with their texts, and solve().
+ * Generalized Complex Numbers | 2nd Derivative with Hyper-Dual Numbers, without the page: the settings, the cases with their texts, and solve().
  * No drawing and no document in here, so tests/claims.mjs can run every case and check its text.
  *
  * Settings:

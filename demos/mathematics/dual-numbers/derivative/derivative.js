@@ -1,5 +1,5 @@
 /**
- * Generalized Complex Numbers | A Derivative from One Evaluation: the page. State, controls and drawing; the numbers come from
+ * Generalized Complex Numbers | 1st Derivative from One Evaluation: the page. State, controls and drawing; the numbers come from
  * model.js. See the comment block in index.html.
  */
 import { initShell } from '../../../../assets/shell.js';
