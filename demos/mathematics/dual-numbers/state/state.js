@@ -5,11 +5,11 @@
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { eqNumber, onPanel } from '../../../../assets/formulas.js';
-import { plot, ticks, legend, richText, rgba } from '../../../../assets/plot.js';
+import { plot, ticks, richText, rgba } from '../../../../assets/plot.js';
 import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, clamp, dragRuler, grip, rail, tipRow, tableHead as head } from '../../../../assets/workbench.js';
 import { SOURCES, EQ_PR, EQ_FIRST, EQ_SEEDS, EQ_PROPS, num } from '../equations.js';
 import { SEEDS } from '../eos.js';
-import { drawParts, KIND } from '../parts.js';
+import { drawParts, KIND, labelLines } from '../parts.js';
 import { CASES, DISPLAY_ONLY, LIMITS, PROPS, SUBSTANCE, P, solve } from './model.js';
 
 initShell({ page: 'demo' });
@@ -63,6 +63,10 @@ function drawIsotherm(cv, sc) {
   p.line(lvs, lvs.map(l => bar(a.p + a.pv * (10 ** l * 1e-6 - R.v))), UNIT.both, CHART.lineThin);
   p.line([s.lv, s.lv], P_RANGE, NOW, 1.2, [4, 3]);
   p.dot(s.lv, clamp(bar(a.p), ...P_RANGE), NOW);
+  // the names sit on the lines, no legend: the stable isotherm, its unstable piece, the tangent
+  const iso = stable => ({ xs: R.iso.map(q => q.lv), ys: R.iso.map(q => (q.stable === stable && bar(q.p) <= P_RANGE[1] && bar(q.p) >= P_RANGE[0] ? bar(q.p) : NaN)) });
+  labelLines(p, [{ ...iso(true), text: 'isotherm', color: C['ink-900'] }, { ...iso(false), text: 'not stable', color: C['ink-500'] },
+    { xs: lvs, ys: lvs.map(l => bar(a.p + a.pv * (10 ** l * 1e-6 - R.v))), text: 'tangent', color: UNIT.both }], p.font('annotation'));
   p.axes();
   grip(p, p.X(s.lv), NOW);
   return p;
@@ -93,6 +97,7 @@ function drawProperty(cv, sc) {
   const flush = () => { if (run.length > 1) p.line(run.map(q => q[0]), run.map(q => q[1]), UNIT.both, CHART.lineData); run = []; };
   R.iso.forEach((q, i) => { if (Number.isFinite(ys[i])) run.push([q.lv, clamp(ys[i], y[0], y[1])]); else flush(); });
   flush();
+  labelLines(p, [{ xs: R.iso.map(q => q.lv), ys: ys.map(v => (Number.isFinite(v) && v >= y[0] && v <= y[1] ? v : NaN)), text: def.name, color: UNIT.both }], p.font('annotation'));
   p.line([s.lv, s.lv], y, NOW, 1.2, [4, 3]);
   if (Number.isFinite(f(now))) p.dot(s.lv, clamp(f(now), y[0], y[1]), NOW);
   else p.text('not stable here', s.lv + 0.05, y[0] + 0.85 * (y[1] - y[0]), C['ink-500'], 'left', ...no);
@@ -130,13 +135,10 @@ function drawPanels() {
   const s = state.s, sc = SC(), def = PROPS[s.prop];
   P1 = drawIsotherm($('cIso'), sc);
   $('subIso').innerHTML = `The isotherm of ${SUBSTANCE.name} at ${num(s.T, 4)} K: every point one evaluation of the energy. The tangent has the slope from the part with ε<sub>1</sub>ε<sub>2</sub>. Drag the green ruler.`;
-  legend($('legIso'), [['isotherm', C['ink-900'], ''], ['not stable', C['ink-300'], 'dashed'], ['tangent', UNIT.both, ''], ['state', NOW, 'dot']]);
   drawOne($('cOne'), sc);
   $('subOne').innerHTML = 'The residual Helmholtz energy with a hyper-dual temperature and volume: its four parts, and the property each one is.';
-  legend($('legOne'), [['real', UNIT.real, 'bar'], ['ε<sub>1</sub>', UNIT.one, 'bar'], ['ε<sub>2</sub>', UNIT.two, 'bar'], ['ε<sub>1</sub>ε<sub>2</sub>', UNIT.both, 'bar']]);
   P3 = drawProperty($('cProp'), sc);
   $('subProp').innerHTML = `The ${def.name} along the isotherm, from the second derivatives of the energy. Left out where the state is not stable.`;
-  legend($('legProp'), [[def.name, UNIT.both, ''], ['state', NOW, 'dot']]);
   drawTable4($('cAll'), sc);
   $('subAll').innerHTML = 'The residual energy, its two first and its three second derivatives: three evaluations fill the table.';
   setSeg($('seed'), s.seed); setSeg($('prop'), s.prop);

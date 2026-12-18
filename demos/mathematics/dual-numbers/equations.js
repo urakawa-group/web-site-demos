@@ -118,4 +118,4 @@ export const EQ_PROPS = callout({
 });
 
 /** A number for a table or a label: as many digits as tell, an en dash where there is none. */
-export const num = (v, digits = 6) => (v == null || !Number.isFinite(v) ? '–' : Math.abs(v) >= 1e5 || (v !== 0 && Math.abs(v) < 1e-4) ? v.toExponential(2).replace('e+', 'e').replace('e', ' · 10^').replace('^-', '^−').replace(/\^(−?\d+)/, (_, e) => [...e].map(c => ({ '−': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' }[c])).join('')) : String(+v.toPrecision(digits)).replace('-', '−'));
+export const num = (v, digits = 6) => (v == null || !Number.isFinite(v) ? '–' : Math.abs(v) >= 1e5 || (v !== 0 && Math.abs(v) < 1e-4) ? v.toExponential(2).replace(/^-/, '−').replace('e+', 'e').replace('e', ' · 10^').replace('^-', '^−').replace(/\^(−?\d+)/, (_, e) => [...e].map(c => ({ '−': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' }[c])).join('')) : String(+v.toPrecision(digits)).replace('-', '−'));

@@ -5,10 +5,10 @@
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { eqNumber, onPanel } from '../../../../assets/formulas.js';
-import { plot, ticks, legend, richText, rgba } from '../../../../assets/plot.js';
+import { plot, ticks, richText, rgba } from '../../../../assets/plot.js';
 import { valueControls, rowTips, foldingGroups, layout, casePage, SC, $, lin, clamp, dragRuler, grip, rail, tipRow, tableHead as head } from '../../../../assets/workbench.js';
 import { SOURCES, EQ_HYPER, EQ_HRULES, EQ_SECOND, EQ_CROSS, num } from '../equations.js';
-import { drawParts, KIND } from '../parts.js';
+import { drawParts, KIND, labelLines } from '../parts.js';
 import { CASES, FNS, LIMITS, DY, solve } from './model.js';
 
 initShell({ page: 'demo' });
@@ -62,6 +62,12 @@ function drawFunction(cv, sc) {
     }
     p.dot(s.x, q.f0, mid ? NOW : C['ink-500'], mid ? 4 : 3);
   });
+  // the names sit on the lines, no legend: one variable, the function, its tangent and the parabola of f″; two, the
+  // middle slice is named, the tangents already carry their y
+  const fx = finite(curves[R.two ? 1 : 0].ys);
+  if (!R.two) labelLines(p, [{ xs: fx[0], ys: fx[1], text: '*f*', color: C['ink-900'] }, { xs: [s.x - half, s.x + half], ys: [D.value - D.first[0] * half, D.value + D.first[0] * half], text: 'tangent', color: C['ink-500'] },
+    { xs, ys: xs.map(x => D.value + D.first[0] * (x - s.x) + D.hyper / 2 * (x - s.x) ** 2), text: 'parabola of *f*″', color: UNIT.both }], p.font('annotation'));
+  p.text('*x*', s.x, p.yAt(p.Y(curves[R.two ? 1 : 0].f0) + 18), NOW, 'center', p.font('annotation'), false);
   p.axes();
 }
 
@@ -83,10 +89,13 @@ function drawErrors(cv, sc) {
   const s = state.s, x = LIMITS.lh, y = [FLOOR, TOP], t = v => [v, v === 0 ? '1' : `10${sup(v)}`];
   const p = plot(cv, { x, y, xlabel: 'step *h* / –', ylabel: 'relative error / –', xticks: [-16, -12, -8, -4, 0].map(t), yticks: [4, 0, -4, -8, -12].map(t), scale: sc });
   p.hline(FLOOR + 0.02, C['ink-300']);
+  const named = [];
   for (const k of ['central', 'complex', 'hyper']) {
-    const pts = R.curve.map(q => [q.lh, lg(q[k])]).filter(q => Number.isFinite(q[1]));
+    const pts = R.curve.map(q => [q.lh, lg(q[k])]).filter(q => Number.isFinite(q[1])).sort((a, b) => a[0] - b[0]);
     p.line(pts.map(q => q[0]), pts.map(q => q[1]), WAY[k][1], k === 'hyper' ? CHART.lineThin : CHART.lineData, k === 'hyper' ? CHART.dash : []);
+    if (pts.length) named.push({ xs: pts.map(q => q[0]), ys: pts.map(q => q[1]), text: { central: 'central', complex: 'complex step', hyper: 'hyper-dual' }[k], color: WAY[k][1] });
   }
+  labelLines(p, named, p.font('annotation'), [{ x: x[0] + 0.03 * (x[1] - x[0]), y: FLOOR + 1.3, text: 'within rounding', align: 'left' }]);
   p.line([s.lh, s.lh], y, NOW, 1.2, [4, 3]);
   for (const k of ['central', 'complex']) if (Number.isFinite(lg(R.E[k]))) p.dot(s.lh, lg(R.E[k]), WAY[k][1], 3.5);
   p.text('within rounding', x[0] + 0.03 * (x[1] - x[0]), FLOOR + 1.3, C['ink-500'], 'left', ...no);
@@ -122,13 +131,10 @@ function drawPanels() {
   const s = state.s, sc = SC(), key = k => [WAY[k][0], WAY[k][1], k === 'hyper' ? 'dashed' : ''];
   drawFunction($('cFn'), sc);
   $('subFn').innerHTML = R.two ? `The function along <i>x</i> at three values of <i>y</i>, ${DY} apart, each with its tangent at <i>x</i>. The mixed derivative is how fast that slope changes with <i>y</i>.` : 'The function around <i>x</i>, its tangent, and the parabola with the same value, slope and second derivative.';
-  legend($('legFn'), R.two ? [['<i>f</i> at <i>y</i>', C['ink-900'], ''], [`<i>f</i> at <i>y</i> ± ${DY}`, C['ink-500'], ''], ['tangent along <i>x</i>', UNIT.one, ''], ['<i>x</i>', NOW, 'dot']] : [['<i>f</i>', C['ink-900'], ''], ['tangent', C['ink-300'], 'dashed'], ['parabola of <i>f</i>″', UNIT.both, ''], ['<i>x</i>', NOW, 'dot']]);
   drawOne($('cOne'), sc);
   $('subOne').innerHTML = R.two ? 'One unit on each variable: the function, both slopes and the mixed derivative from one evaluation.' : 'Both units on <i>x</i>: the function, the slope twice and the second derivative from one evaluation.';
-  legend($('legOne'), [['real', UNIT.real, 'bar'], ['ε<sub>1</sub>', UNIT.one, 'bar'], ['ε<sub>2</sub>', UNIT.two, 'bar'], ['ε<sub>1</sub>ε<sub>2</sub>', UNIT.both, 'bar']]);
   P3 = drawErrors($('cErr'), sc);
   $('subErr').innerHTML = `Error of each way against the ${R.two ? 'mixed' : 'second'} derivative in closed form. Drag the green ruler.${R.two ? ' A complex step has no formula for it.' : ''}`;
-  legend($('legErr'), [key('central'), !R.two && key('complex'), key('hyper'), ['<i>h</i>', NOW, 'dashed']]);
   drawUnits($('cUnits'), sc);
   $('subUnits').innerHTML = 'Row times column. Every product of a hyper-dual number is built from these sixteen.';
   $('fn').value = s.fn;

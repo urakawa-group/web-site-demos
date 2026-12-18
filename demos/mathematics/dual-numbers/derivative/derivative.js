@@ -5,11 +5,11 @@
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { eqNumber, onPanel } from '../../../../assets/formulas.js';
-import { plot, ticks, legend, richText, rgba } from '../../../../assets/plot.js';
+import { plot, ticks, richText, rgba } from '../../../../assets/plot.js';
 import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, clamp, dragRuler, grip, rail, tipRow, tableHead as head } from '../../../../assets/workbench.js';
 import { FUNCTIONS } from '../functions.js';
 import { SOURCES, EQ_TAYLOR, EQ_FOUR, EQ_ABS, num } from '../equations.js';
-import { KIND } from '../parts.js';
+import { KIND, labelLines, fitFont, sizeOf, resized } from '../parts.js';
 import { CASES, DISPLAY_ONLY, LIMITS, solve } from './model.js';
 
 initShell({ page: 'demo' });
@@ -51,7 +51,11 @@ function drawFunction(cv, sc) {
   if (Number.isFinite(R.D.forward) && R.h >= 1e-3) { line(R.D.forward, WAY.forward[1], CHART.lineThin); p.dot(s.x + R.h, R.real(s.x + R.h), WAY.forward[1], 3.5); }
   const seg = xs.map((x, i) => [x, ys[i]]).filter(q => Number.isFinite(q[1]));
   p.line(seg.map(q => q[0]), seg.map(q => q[1]), C['ink-900']);
-  p.dot(s.x, f0, NOW);
+  p.dot(s.x, f0, NOW); p.text('*x*', s.x, p.yAt(p.Y(f0) + 18), NOW, 'center', p.font('annotation'), false);
+  // the names sit on the lines, no legend
+  const along = slope => ({ xs: [s.x - half, s.x + half], ys: [f0 - slope * half, f0 + slope * half] });
+  labelLines(p, [{ xs: seg.map(q => q[0]), ys: seg.map(q => q[1]), text: '*f*', color: C['ink-900'] }, { ...along(R.D.exact), text: 'tangent', color: C['ink-500'] },
+    ...(Number.isFinite(R.D.forward) && R.h >= 1e-3 ? [{ ...along(R.D.forward), text: 'secant', color: WAY.forward[1] }] : [])], p.font('annotation'));
   p.axes();
 }
 
@@ -60,10 +64,12 @@ function drawOne(cv, sc) {
   const p = plot(cv, { x: [0, 1], y: [0, 1], margin: { l: 0, r: 0, t: 0, b: 0 }, scale: sc }), { ctx, W, H } = p, font = p.font('annotation'), bold = p.font('annotation', 600);
   const D = R.D, h = R.h, off = (v, ref) => { const e = Math.abs(v - ref) / Math.abs(ref); return e === 0 ? 'equal to it' : e <= ROUNDING ? 'equal within rounding' : `off by ${num(e, 2)} of it`; };
   const rows = [
-    ['complex step, *f*(*x* + i*h*)', WAY.complex[1], [['real part', num(R.complex[0], 10), `*f* = ${num(D.value, 10)}: ${off(R.complex[0], D.value)}`], ['imaginary part / *h*', num(R.complex[1] / h, 10), `*f*′ = ${num(D.exact, 10)}: ${off(R.complex[1] / h, D.exact)}`]]],
+    ['complex step, *f*(*x* + i*h*)', WAY.complex[1], [['real part', num(R.complex[0], 10), `*f*: ${off(R.complex[0], D.value)}`], ['imaginary part / *h*', num(R.complex[1] / h, 10), `*f*′: ${off(R.complex[1] / h, D.exact)}`]]],
     ['dual number, *f*(*x* + ε)', WAY.dual[1], [['real part', num(R.dual[0], 10), `*f*: ${off(R.dual[0], D.value)}`], ['part with ε', num(R.dual[1], 10), `*f*′: ${off(R.dual[1], D.exact)}`]]],
   ];
-  const m = 0.04 * W, bw = (W - 3 * m) / 2, bh = 0.3 * H;
+  const m = 0.04 * W, bw = (W - 3 * m) / 2, bh = 0.3 * H, all = rows.flatMap(r => r[2]);
+  // the texts shrink until the longest fits its box
+  const small = fitFont(ctx, resized(font), sizeOf(font), all.flatMap(c => [c[0], c[2]]), bw - 20), big = p.font('axis', 600), vfont = fitFont(ctx, resized(big), sizeOf(big), all.map(c => c[1]), bw - 20);
   rows.forEach(([title, col, cells], r) => {
     const y0 = (0.06 + r * 0.48) * H;
     ctx.fillStyle = col; richText(ctx, title, m, y0 + 14 * sc, bold, 'left');
@@ -71,9 +77,9 @@ function drawOne(cv, sc) {
       const x0 = m + k * (bw + m), top = y0 + 24 * sc;
       ctx.fillStyle = rgba(col, 0.08); ctx.fillRect(x0, top, bw, bh);
       ctx.strokeStyle = rgba(col, 0.5); ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, top + 0.5, bw - 1, bh - 1);
-      ctx.fillStyle = C['ink-500']; richText(ctx, what, x0 + 10, top + 0.26 * bh, font, 'left');
-      ctx.fillStyle = C['ink-900']; richText(ctx, value, x0 + 10, top + 0.56 * bh, p.font('axis', 600), 'left');
-      ctx.fillStyle = C['ink-500']; richText(ctx, note, x0 + 10, top + 0.86 * bh, font, 'left');
+      ctx.fillStyle = C['ink-500']; richText(ctx, what, x0 + 10, top + 0.26 * bh, small, 'left');
+      ctx.fillStyle = C['ink-900']; richText(ctx, value, x0 + 10, top + 0.56 * bh, vfont, 'left');
+      ctx.fillStyle = C['ink-500']; richText(ctx, note, x0 + 10, top + 0.86 * bh, small, 'left');
     });
   });
 }
@@ -84,10 +90,13 @@ function drawErrors(cv, sc) {
   const xt = (s.far ? [-300, -200, -100, 0] : [-20, -15, -10, -5, 0]).map(v => [v, v === 0 ? '1' : `10${sup(v)}`]), yt = [0, -4, -8, -12].map(v => [v, v === 0 ? '1' : `10${sup(v)}`]);
   const p = plot(cv, { x, y, xlabel: 'step *h* / –', ylabel: 'relative error / –', xticks: xt, yticks: yt, scale: sc });
   p.hline(FLOOR + 0.02, C['ink-300']);
+  const named = [];
   for (const k of ['forward', 'central', 'complex', 'dual']) {
-    const pts = R.curve.map(q => [q.lh, lg(q[k])]).filter(q => q[0] >= x[0] && Number.isFinite(q[1]));
+    const pts = R.curve.map(q => [q.lh, lg(q[k])]).filter(q => q[0] >= x[0] && Number.isFinite(q[1])).sort((a, b) => a[0] - b[0]);
     p.line(pts.map(q => q[0]), pts.map(q => q[1]), WAY[k][1], k === 'dual' ? CHART.lineThin : CHART.lineData, k === 'dual' ? CHART.dash : []);
+    named.push({ xs: pts.map(q => q[0]), ys: pts.map(q => q[1]), text: SHORT[k], color: WAY[k][1] });
   }
+  labelLines(p, named, p.font('annotation'), [{ x: x[0] + 0.03 * (x[1] - x[0]), y: FLOOR + 1.1, text: 'within rounding', align: 'left' }]);
   const at = clamp(s.lh, x[0], x[1]);
   p.line([at, at], y, NOW, 1.2, [4, 3]);
   for (const k of ['forward', 'central', 'complex']) if (Number.isFinite(lg(R.E[k]))) p.dot(at, lg(R.E[k]), WAY[k][1], 3.5);
@@ -96,6 +105,7 @@ function drawErrors(cv, sc) {
   grip(p, p.X(at), NOW);
   return p;
 }
+const SHORT = { forward: 'forward', central: 'central', complex: 'complex step', dual: 'dual number' };
 const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' }, sup = v => [...String(v)].map(c => SUP[c]).join('');
 
 /** Panel 4: a sketch of the plane, not to scale: the points of the differences on the real axis, the complex step off it, the dual number at x. */
@@ -115,16 +125,12 @@ function drawPanels() {
   const s = state.s, sc = SC(), key = k => [WAY[k][0], WAY[k][1], k === 'dual' ? 'dashed' : ''];
   drawFunction($('cFn'), sc);
   $('subFn').innerHTML = 'The function around <i>x</i> with its tangent. The secant of the forward difference is drawn for steps of 10⁻³ and larger.';
-  legend($('legFn'), [['<i>f</i>', C['ink-900'], ''], ['tangent', C['ink-300'], 'dashed'], R.h >= 1e-3 && ['secant, forward', WAY.forward[1], ''], ['<i>x</i>', NOW, 'dot']]);
   drawOne($('cOne'), sc);
   $('subOne').innerHTML = 'One evaluation with a complex number and one with a dual number: the two parts each returns.';
-  legend($('legOne'), [key('complex'), ['dual number', WAY.dual[1], '']]);
   P3 = drawErrors($('cErr'), sc);
   $('subErr').innerHTML = 'Error of each way against the derivative in closed form. Drag the green ruler.';
-  legend($('legErr'), [key('forward'), key('central'), key('complex'), key('dual'), ['<i>h</i>', NOW, 'dashed']]);
   drawWhere($('cWhere'), sc);
   $('subWhere').innerHTML = 'A sketch, not to scale: the points at which each way evaluates the function.';
-  legend($('legWhere'), [key('forward'), key('central'), key('complex'), ['dual number', WAY.dual[1], 'dot']]);
   setSeg($('far'), s.far ? 'far' : 'near'); $('fn').value = s.fn;
 }
 

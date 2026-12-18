@@ -5,11 +5,11 @@
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { eqNumber, onPanel } from '../../../../assets/formulas.js';
-import { plot, ticks, legend, richText, rgba } from '../../../../assets/plot.js';
+import { plot, ticks, richText, rgba } from '../../../../assets/plot.js';
 import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, clamp, rail, tipRow, tableHead as head } from '../../../../assets/workbench.js';
 import { FUNCTIONS } from '../functions.js';
 import { SOURCES, EQ_RULES, EQ_MATRIX, EQ_TAYLOR, num } from '../equations.js';
-import { KIND } from '../parts.js';
+import { KIND, labelLines } from '../parts.js';
 import { CASES, DISPLAY_ONLY, LIMITS, TEMPO, solve, labelOf, ruleOf } from './model.js';
 
 initShell({ page: 'demo' });
@@ -63,7 +63,10 @@ function drawMid(cv, sc) {
   p.line([lo, hi], [st.out[0] + second(st) * (lo - s.x), st.out[0] + second(st) * (hi - s.x)], PART, CHART.lineThin);
   const pts = xs.map((x, i) => [x, ys[i]]).filter(q => Number.isFinite(q[1]));
   p.line(pts.map(q => q[0]), pts.map(q => q[1]), VALUE);
-  p.dot(s.x, st.out[0], NOW);
+  p.dot(s.x, st.out[0], NOW); p.text('*x*', s.x, p.yAt(p.Y(st.out[0]) + 18), NOW, 'center', p.font('annotation'), false);
+  // the names sit on the lines, no legend
+  labelLines(p, [{ xs: pts.map(q => q[0]), ys: pts.map(q => q[1]), text: rich(labelOf(st, k)).split(' = ')[0], color: VALUE },
+    { xs: [lo, hi], ys: [st.out[0] + second(st) * (lo - s.x), st.out[0] + second(st) * (hi - s.x)], text: 'tangent from the second part', color: PART }], p.font('annotation'));
   p.axes();
 }
 
@@ -104,6 +107,8 @@ function drawBars(cv, sc) {
   vals.forEach((v, i) => {
     const x0 = p.X(i - 0.32), w = p.X(i + 0.32) - x0, y0 = p.Y(Math.max(v, 0)), h = Math.abs(p.Y(v) - p.Y(0));
     if (i <= R.at) { ctx.fillStyle = i === R.at ? NOW : PART; ctx.fillRect(x0, y0, w, h); } else { ctx.strokeStyle = C['ink-300']; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, Math.max(h - 1, 0)); }
+    // the bar of the step in turn says so, above it (or below it, for a negative part)
+    if (i === R.at) p.text('in turn', i, p.yAt(v >= 0 ? p.Y(v) - 10 : p.Y(v) + 18), NOW, 'center', p.font('annotation'), false);
   });
   p.axes();
 }
@@ -120,16 +125,12 @@ function drawPanels() {
   const s = state.s, sc = SC(), st = R.steps[R.at], name = s.kind === 'dual' ? 'part with ε' : 'imaginary part / <i>h</i>';
   drawOps($('cOps'), sc);
   $('subOps').innerHTML = 'The function as its elementary operations, each with the two parts of its result.';
-  legend($('legOps'), [['value', VALUE, 'bar'], [name, PART, 'bar'], ['step in turn', NOW, 'outline']]);
   drawMid($('cMid'), sc);
   $('subMid').innerHTML = `The result of the step in turn as a function of <i>x</i>. The tangent has the slope its second part gives.`;
-  legend($('legMid'), [[labelOf(st, R.at).split(' = ')[0], VALUE, ''], ['tangent from the second part', PART, ''], ['<i>x</i>', NOW, 'dot']]);
   drawMat($('cMat'), sc);
   $('subMat').innerHTML = 'The same step with each number written as a 2 × 2 matrix.';
-  legend($('legMat'), [['value', VALUE, 'bar'], [name, PART, 'bar']]);
   drawBars($('cBars'), sc);
   $('subBars').innerHTML = 'The second part after every step. At the last step it is the derivative of the function.';
-  legend($('legBars'), [['done', PART, 'bar'], ['step in turn', NOW, 'bar'], ['to come', C['ink-300'], 'outline']]);
   setSeg($('kind'), s.kind); setSeg($('tempoSeg'), s.tempo); $('fn').value = s.fn;
   $('stPlay').textContent = timer ? 'pause' : 'play';
 }
