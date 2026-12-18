@@ -13,7 +13,8 @@ import { molL } from '../fluid.js';
 import { SOURCES, setTitle } from '../parameters.js';
 import { TOTAL, NOW, STATE } from '../draw.js';
 import { T_UNITS, P_UNITS, num, tipRow, tStr as tText, pStr as pText } from '../values.js';
-import { CASES, solve, ends, substancesOf } from './model.js';
+import { CASES, ends, substancesOf } from './model.js';
+import { background } from '../../../../assets/background.js';
 import { drawPairs, drawPxy, drawPhi, drawYx, COMP, CROSS } from './plots.js';
 
 initShell({ page: 'demo', views: true });
@@ -65,9 +66,10 @@ const GENERAL = `<h2>What This Page Shows</h2>
    Engine
    --------------------------------------------------------------------------- */
 const state = { idx: 0, s: null };
-const cache = new Map();
 let S = null;
-function compute() { S = solve(state.s, cache); }
+const solveBg = background(new URL('./worker.js', import.meta.url), r => { S = r.S; draw(); });
+/** Solve in the background (worker.js, which keeps the cache) and draw when it is done. */
+function compute() { solveBg(state.s, ['computing the diagram …']); }
 
 /* ---------------------------------------------------------------------------
    Drawing
@@ -132,8 +134,11 @@ function drawTable() {
   $('sideNote').innerHTML = 'All values are the model\'s; hover a row for what it is and the equation behind it. Two values in a row are component 1 · component 2. Click the unit of <i>T</i> or <i>p</i> for another.';
 }
 
-function draw() { drawPanels(); drawTable(); sums(); controls.refresh(); }
-function update() { compute(); draw(); page.markChanged(); }
+function draw() {
+  if (S) { drawPanels(); drawTable(); }   // no result yet on the first load
+  sums(); controls.refresh();
+}
+function update() { compute(); page.markChanged(); }
 
 /* ---------------------------------------------------------------------------
    Controls
@@ -154,7 +159,7 @@ const controls = valueControls({
   after: () => { if (state.s) renderSets(); },
 });
 const sums = foldingGroups(() => ({
-  sets: S.C.map(c => c.par.label).join(' · '),
+  sets: S ? S.C.map(c => c.par.label).join(' · ') : '',
   pair: `<i>k</i><sub>12</sub> = ${state.s.kij.toFixed(4)}`,
   state: `${tStr(state.s.T)}, ${pStr(state.s.p)}, feed <i>z</i><sub>1</sub> = ${state.s.z.toFixed(2)}`,
 }));

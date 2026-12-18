@@ -39,6 +39,7 @@
 <link rel="modulepreload" href="plots.js">
 <link rel="modulepreload" href="../values.js">
 <link rel="modulepreload" href="model.js">
+<link rel="modulepreload" href="../../../../assets/background.js">
 <link rel="modulepreload" href="../equations.js">
 </head>
 <body>
@@ -47,7 +48,7 @@
     <p class="crumbs"><a href="../index.html">PC-SAFT</a> · Mixtures</p>
     <h1>PC-SAFT: Mixtures</h1>
     <p class="lead">Two substances, each with its published parameters, and the rules that combine them. See where a binary splits into liquid and vapour, what each phase holds, and how the fugacity coefficients move up to 1000 bar.</p>
-    <div class="wb-banner" role="status"><button type="button" class="term-i" aria-label="what takes the time" aria-describedby="whyM">i</button><span><b>Not instant: up to a second when the pair, its sets, <i>T</i> or <i>k</i><sub>12</sub> change.</b></span><span class="wb-more" id="whyM" hidden><span class="tip-title">What takes the time</span><p>The diagram is 20 to 40 bubble points, each a Newton iteration on pressure and composition. Every step needs the fugacity coefficients of both phases, taken as numerical derivatives of the Helmholtz energy, and both densities at that pressure. A change of <i>p</i> or <i>z</i> only moves the tie line and is quick.</p></span></div>
+    <div class="wb-banner" role="status"><button type="button" class="term-i" aria-label="what takes the time" aria-describedby="whyM">i</button><span><b>Not instant: up to a second when the pair, its sets, <i>T</i> or <i>k</i><sub>12</sub> change.</b></span><span class="wb-busy" id="busy"></span><span class="wb-more" id="whyM" hidden><span class="tip-title">What takes the time</span><p>The diagram is 20 to 40 bubble points, each a Newton iteration on pressure and composition. Every step needs the fugacity coefficients of both phases, taken as numerical derivatives of the Helmholtz energy, and both densities at that pressure. A change of <i>p</i> or <i>z</i> only moves the tie line and is quick. It runs in the background: the plots keep the last result, faded, until the new one is there, and a further change stops the running work and starts over.</p></span></div>
   </div>
 
   <div class="side-open">
