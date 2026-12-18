@@ -6,7 +6,7 @@ import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { eqNumber, onPanel } from '../../../../assets/formulas.js';
 import { plot, ticks, richText, rgba } from '../../../../assets/plot.js';
-import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, clamp, dragRuler, grip, rail, tipRow, tableHead as head } from '../../../../assets/workbench.js';
+import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, clamp, dragRuler, grip, rail, tipRow, tableHead as head, tableGroup } from '../../../../assets/workbench.js';
 import { FUNCTIONS } from '../functions.js';
 import { SOURCES, EQ_TAYLOR, EQ_FOUR, EQ_ABS, num } from '../equations.js';
 import { KIND, labelLines, fitFont, sizeOf, resized, yRangeOf, regions, drawParts } from '../parts.js';
@@ -68,7 +68,7 @@ function drawOne(cv, sc) {
   const p = plot(cv, { x: [0, 1], y: [0, 1], margin: { l: 0, r: 0, t: 0, b: 0 }, scale: sc }), { ctx, W, H } = p, font = p.font('annotation'), bold = p.font('annotation', 600);
   const D = R.D, h = R.h, off = (v, ref) => { const e = Math.abs(v - ref) / Math.abs(ref); return e === 0 ? 'equal to it' : e <= ROUNDING ? 'equal within rounding' : `off by ${num(e, 2)} of it`; };
   const rows = [
-    ['complex step, *f*(*x* + i*h*)', WAY.complex[1], [['real part', num(R.complex[0], 10), `*f*: ${off(R.complex[0], D.value)}`], ['imaginary part / *h*', num(R.complex[1] / h, 10), `*f*′: ${off(R.complex[1] / h, D.exact)}`]]],
+    ['complex step, *f*(*x* + i*h*)', WAY.complex[1], [['real part', num(R.complex[0], 10), `*f*: ${off(R.complex[0], D.value)}`], ['imaginary part, divided by *h*', num(R.complex[1] / h, 10), `*f*′: ${off(R.complex[1] / h, D.exact)}`]]],
     ['dual number, *f*(*x* + ε)', WAY.dual[1], [['real part', num(R.dual[0], 10), `*f*: ${off(R.dual[0], D.value)}`], ['part with ε', num(R.dual[1], 10), `*f*′: ${off(R.dual[1], D.exact)}`]]],
   ];
   const m = 0.04 * W, bw = (W - 3 * m) / 2, bh = 0.3 * H, all = rows.flatMap(r => r[2]);
@@ -115,10 +115,10 @@ const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵
 
 /** Panel 4: the four ways, each with its formula, in the colour of its line in panel 3. */
 function drawWays(cv, sc) {
-  drawParts(cv, sc, 'four ways to *f*′(*x*)', [
-    ['forward difference', '[*f*(*x* + *h*) − *f*(*x*)] / *h*', 'slope of the secant: two values, subtracted', WAY.forward[1]],
-    ['central difference', '[*f*(*x* + *h*) − *f*(*x* − *h*)] / 2*h*', 'a point on each side: more accurate', WAY.central[1]],
-    ['complex step', 'Im *f*(*x* + i*h*) / *h*', 'step size *h* along i, nothing subtracted', WAY.complex[1]],
+  drawParts(cv, sc, '', [
+    ['forward difference', { n: '*f*(*x* + *h*) − *f*(*x*)', d: '*h*' }, 'the secant: two values, subtracted', WAY.forward[1]],
+    ['central difference', { n: '*f*(*x* + *h*) − *f*(*x* − *h*)', d: '2*h*' }, 'a value on each side: more accurate', WAY.central[1]],
+    ['complex step', { n: 'Im *f*(*x* + i*h*)', d: '*h*' }, 'a step along i, nothing subtracted', WAY.complex[1]],
     ['dual number', 'ε part of *f*(*x* + ε), ε² = 0', 'no step, exact', WAY.dual[1]],
   ], [3]);
 }
@@ -144,11 +144,13 @@ function drawTable() {
   r += tipRow('<i>f</i>', num(D.value, 10), 'The value of the function.');
   r += tipRow('<i>f</i>′, closed form', num(D.exact, 14), 'The derivative from the formula of the function: the reference for every error on this page.');
   r += tipRow('<i>h</i>', `10${sup(s.lh)}`, 'The step size of the two differences and of the complex step.', FOUR, eq);
+  r = tableGroup(r);
   for (const k of ['forward', 'central', 'complex', 'dual']) {
-    r += head(WAY[k][0]);
-    r += tipRow('<i>f</i>′', num(D[k], 14), k === 'dual' ? 'The part with ε of one evaluation at <i>x</i> + ε.' : 'The derivative by this way at the step size <i>h</i>.', FOUR, eq);
-    r += tipRow('relative error', R.E[k] === 0 ? '0' : num(R.E[k], 2), 'Distance from the closed form, relative to it. 0: equal in every digit.', FOUR, eq);
-    r += tipRow('correct digits', digits(R.E[k]), 'Decimal digits that agree with the closed form, of the 16 a double holds.', FOUR, eq);
+    let g = head(WAY[k][0], WAY[k][1]);
+    g += tipRow('<i>f</i>′', num(D[k], 14), k === 'dual' ? 'The part with ε of one evaluation at <i>x</i> + ε.' : 'The derivative by this way at the step size <i>h</i>.', FOUR, eq);
+    g += tipRow('relative error', R.E[k] === 0 ? '0' : num(R.E[k], 2), 'Distance from the closed form, relative to it. 0: equal in every digit.', FOUR, eq);
+    g += tipRow('correct digits', digits(R.E[k]), 'Decimal digits that agree with the closed form, of the 16 a double holds.', FOUR, eq);
+    r += tableGroup(g, WAY[k][1]);
   }
   $('readout').innerHTML = r;
   $('sideNote').innerHTML = 'Hover a row for what it is. All numbers are doubles: about 16 decimal digits.';

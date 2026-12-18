@@ -30,14 +30,14 @@ export function yRangeOf(curves) {
 }
 
 /**
- * The two regions of an error plot over the step, named at the ends of the line of the x label: a step too small
+ * The two regions of an error plot over the step, named at the ends of the line of the x label: a step size too small
  * loses digits in a subtraction (rounding), one too large cuts the Taylor series off (truncation).
  */
 export function regions(p, color) {
   const { ctx, H, inner } = p, f = p.font('annotation');
   ctx.fillStyle = color;
-  richText(ctx, '← too small: rounding', inner.l, H - 5, f, 'left');
-  richText(ctx, 'too large: truncation →', inner.r, H - 5, f, 'right');
+  richText(ctx, '← rounding', inner.l, H - 5, f, 'left');
+  richText(ctx, 'truncation →', inner.r, H - 5, f, 'right');
 }
 
 export const sizeOf = f => parseFloat(f.match(/(\d+(?:\.\d+)?)px/)[1]);
@@ -84,21 +84,47 @@ export function labelLines(p, lines, font, taken = []) {
 }
 
 /**
- * cells: four of [what, value, note, colour]; title: the line above them; marked: indices of the cells drawn with
- * a heavy frame. Text takes the *…*, _…_ and ^…^ marks of plot.js. The texts shrink to fit their box.
+ * A value in a box: a text, or a stacked fraction { pre, n, d } (pre, optional, before it). Returns the width; with
+ * draw false only measures. y is the middle line of a fraction, the baseline of a text.
+ */
+function valueText(ctx, v, x, y, font, draw = true) {
+  if (typeof v === 'string') return richText(ctx, v, x, y, font, 'left', draw);
+  const size = sizeOf(font), gap = v.pre ? richText(ctx, v.pre + ' ', 0, 0, font, 'left', false) : 0;
+  const wn = richText(ctx, v.n, 0, 0, font, 'left', false), wd = richText(ctx, v.d, 0, 0, font, 'left', false), w = Math.max(wn, wd) + 4;
+  if (draw) {
+    if (v.pre) richText(ctx, v.pre, x, y + 0.35 * size, font, 'left');
+    const x0 = x + gap;
+    richText(ctx, v.n, x0 + (w - wn) / 2, y - 0.3 * size, font, 'left');
+    richText(ctx, v.d, x0 + (w - wd) / 2, y + 1.05 * size, font, 'left');
+    ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = Math.max(1, size / 14);
+    ctx.beginPath(); ctx.moveTo(x0, y + 0.08 * size); ctx.lineTo(x0 + w, y + 0.08 * size); ctx.stroke();
+  }
+  return gap + w;
+}
+
+/**
+ * cells: four of [what, value, note, colour], the value a text or a stacked fraction { pre, n, d }; title: the line
+ * above them, or none; marked: indices of the cells drawn with a heavy frame. Text takes the *…*, _…_ and ^…^ marks
+ * of plot.js. The texts shrink to fit their box.
  */
 export function drawParts(cv, sc, title, cells, marked = []) {
   const p = plot(cv, { x: [0, 1], y: [0, 1], margin: { l: 0, r: 0, t: 0, b: 0 }, scale: sc }), { ctx, W, H } = p, font = p.font('annotation');
-  const m = 0.04 * W, top0 = 30 * sc, bw = (W - 3 * m) / 2, bh = (H - top0 - 2.5 * m) / 2;
-  ctx.fillStyle = C['ink-900']; richText(ctx, title, m, 19 * sc, p.font('annotation', 600), 'left');
+  const m = 0.04 * W, top0 = title ? 30 * sc : m, bw = (W - 3 * m) / 2, bh = (H - top0 - 2.5 * m) / 2;
+  if (title) { ctx.fillStyle = C['ink-900']; richText(ctx, title, m, 19 * sc, p.font('annotation', 600), 'left'); }
   const fit = fitFont(ctx, resized(font), sizeOf(font), cells.flatMap(c => [c[0], c[2]]), bw - 20);
-  const vbig = p.font('axis', 600), vfit = fitFont(ctx, resized(vbig), sizeOf(vbig), cells.map(c => c[1]), bw - 20);
+  const vbig = p.font('axis', 600), frac = cells.some(c => typeof c[1] !== 'string');
+  // the values shrink until each fits its box, a fraction also in height
+  let vfit = vbig;
+  for (let size = sizeOf(vbig); size > 0.5 * sizeOf(vbig); size -= 0.5) {
+    vfit = resized(vbig)(size);
+    if (cells.every(c => valueText(ctx, c[1], 0, 0, vfit, false) <= bw - 20) && (!frac || 2.3 * size <= 0.46 * bh)) break;
+  }
   cells.forEach(([what, value, note, col], k) => {
     const x0 = m + (k % 2) * (bw + m), top = top0 + Math.floor(k / 2) * (bh + m), heavy = marked.includes(k);
     ctx.fillStyle = rgba(col, heavy ? 0.14 : 0.06); ctx.fillRect(x0, top, bw, bh);
     ctx.strokeStyle = rgba(col, heavy ? 1 : 0.5); ctx.lineWidth = heavy ? 2 : 1; ctx.strokeRect(x0 + 0.5, top + 0.5, bw - 1, bh - 1);
-    ctx.fillStyle = col; richText(ctx, what, x0 + 10, top + 0.24 * bh, fit, 'left');
-    ctx.fillStyle = C['ink-900']; richText(ctx, value, x0 + 10, top + 0.55 * bh, vfit, 'left');
-    ctx.fillStyle = C['ink-500']; richText(ctx, note, x0 + 10, top + 0.84 * bh, fit, 'left');
+    ctx.fillStyle = col; richText(ctx, what, x0 + 10, top + 0.22 * bh, fit, 'left');
+    ctx.fillStyle = C['ink-900']; valueText(ctx, value, x0 + 10, top + (typeof value === 'string' ? 0.57 : 0.5) * bh - (typeof value === 'string' ? 0 : 0.35 * sizeOf(vfit)), vfit);
+    ctx.fillStyle = C['ink-500']; richText(ctx, note, x0 + 10, top + 0.88 * bh, fit, 'left');
   });
 }

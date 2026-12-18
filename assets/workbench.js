@@ -699,7 +699,11 @@ export function tipRow(label, value, what, title = null, eq = null, more = '') {
   return `<tr data-tip="${escAttr(tip)}"><td><span class="row-i" aria-hidden="true">i</span>${label}</td><td>${value}</td></tr>`;
 }
 /** A heading row of a values table. */
-export const tableHead = text => `<tr><th colspan="2">${text}</th></tr>`;
+/** A heading row of a values table; color (a token value), when given, ties it to the line of the same colour in a plot. */
+export const tableHead = (text, color) => `<tr><th colspan="2"${color ? ` style="color: ${color}"` : ''}>${text}</th></tr>`;
+
+/** Rows of a values table as one group; color (a token value), when given, draws the strip of that colour beside them, as on a marked control. */
+export const tableGroup = (rows, color) => `<tbody${color ? ` class="mark" style="--c: ${color}"` : ''}>${rows}</tbody>`;
 
 /** Tooltips for the rows of a values table: a row with data-tip shows it on hover. Set once; rows may be redrawn. */
 export function rowTips(table) {

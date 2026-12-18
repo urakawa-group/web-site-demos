@@ -58,8 +58,8 @@ export const SITE = [
       {
         title: 'Generalized Complex Numbers', href: 'demos/mathematics/dual-numbers/index.html', pages: [
           { title: 'Three Number Systems', href: 'demos/mathematics/dual-numbers/systems/index.html' },
-          { title: 'A Derivative from One Evaluation', href: 'demos/mathematics/dual-numbers/derivative/index.html' },
           { title: 'Arithmetic, Step by Step', href: 'demos/mathematics/dual-numbers/steps/index.html' },
+          { title: 'A Derivative from One Evaluation', href: 'demos/mathematics/dual-numbers/derivative/index.html' },
           { title: 'Second Derivatives', href: 'demos/mathematics/dual-numbers/second/index.html' },
           { title: 'An Equation of State', href: 'demos/mathematics/dual-numbers/state/index.html' },
         ],

@@ -43,7 +43,9 @@ should understand the idea by changing something and watching the response.
 - **A written-out matrix is a matrix.** `mat()` in `assets/formulas.js`
   sets rows and columns between brackets; a quotient is `frac()`, a proper
   fraction. Every formula box is a `callout()` from there; a page never
-  writes its own.
+  writes its own. A formula drawn on a canvas stacks its fractions too
+  (`{ n, d }` in `drawParts`, dual-numbers/parts.js); a slash divides only
+  in running text and in an axis label.
   A case or an input explains one idea in at most 130 words. A small topic
   with nothing to transform can stay one page.
 - **Every setting is always there; a case only sets values.** Every value the

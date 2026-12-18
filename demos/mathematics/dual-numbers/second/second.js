@@ -6,7 +6,7 @@ import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { eqNumber, onPanel } from '../../../../assets/formulas.js';
 import { plot, ticks } from '../../../../assets/plot.js';
-import { valueControls, rowTips, foldingGroups, layout, casePage, SC, $, lin, clamp, dragRuler, grip, rail, tipRow, tableHead as head } from '../../../../assets/workbench.js';
+import { valueControls, rowTips, foldingGroups, layout, casePage, SC, $, lin, clamp, dragRuler, grip, rail, tipRow, tableHead as head, tableGroup } from '../../../../assets/workbench.js';
 import { SOURCES, EQ_HYPER, EQ_HRULES, EQ_SECOND, EQ_CROSS, num } from '../equations.js';
 import { drawParts, KIND, labelLines, yRangeOf, regions } from '../parts.js';
 import { CASES, FNS, LIMITS, DY, solve } from './model.js';
@@ -58,7 +58,8 @@ function drawFunction(cv, sc) {
     p.line(...finite(q.ys), mid ? C['ink-900'] : C['ink-500'], mid ? CHART.lineData : CHART.lineThin);
     if (R.two) {
       p.line([s.x - 0.35, s.x + 0.35], [q.f0 - 0.35 * q.slope, q.f0 + 0.35 * q.slope], UNIT.one, CHART.lineData);
-      p.text(`*y* = ${lab(q.y, 2)}: slope ${num(q.slope, 3)}`, s.x + 0.4, q.f0 + 0.4 * q.slope, UNIT.one, 'left', ...no);
+      // the slopes as a short list in the top left corner, highest y first, on a pale ground
+      p.text(`*y* = ${lab(q.y, 2)}: slope ${num(q.slope, 3)}`, xa + 0.03 * half, y[1] - (0.1 + 0.1 * (2 - i)) * (y[1] - y[0]), UNIT.one, 'left', p.font('annotation'), true);
     }
     p.dot(s.x, q.f0, mid ? NOW : C['ink-500'], mid ? 4 : 3);
   });
@@ -109,16 +110,16 @@ function drawErrors(cv, sc) {
 
 /** Panel 4: the ways, each with its formula, in the colour of its line in panel 3. */
 function drawWays(cv, sc) {
-  drawParts(cv, sc, R.two ? 'ways to ∂²*f*/∂*x*∂*y*' : 'three ways to *f*″(*x*)', R.two ? [
-    ['central difference', '[*f*_++_ − *f*_+−_ − *f*_−+_ + *f*_−−_] / 4*h*²', '*f* at *x* ± *h*, *y* ± *h*: four values, subtracted', WAY.central[1]],
-    ['complex step', 'none', 'one unit i cannot keep *x* and *y* apart', WAY.complex[1]],
+  drawParts(cv, sc, '', R.two ? [
+    ['central difference', { n: '*f*_++_ − *f*_+−_ − *f*_−+_ + *f*_−−_', d: '4*h*²' }, 'four values, subtracted', WAY.central[1]],
+    ['complex step', 'none', 'one unit i cannot keep *x*, *y* apart', WAY.complex[1]],
     ['hyper-dual number', 'ε_1_ε_2_ part of *f*(*x* + ε_1_, *y* + ε_2_)', 'no step, exact', WAY.hyper[1]],
-    ['the units', 'ε_1_² = ε_2_² = 0, ε_1_ε_2_ ≠ 0', 'a unit twice gives zero; the product stays', UNIT.both],
+    ['the units', 'ε_1_² = ε_2_² = 0, ε_1_ε_2_ ≠ 0', 'a unit twice gives zero', UNIT.both],
   ] : [
-    ['central difference', '[*f*(*x* + *h*) − 2*f*(*x*) + *f*(*x* − *h*)] / *h*²', 'three values, subtracted', WAY.central[1]],
-    ['complex step', '2 [*f*(*x*) − Re *f*(*x* + i*h*)] / *h*²', 'step size *h* along i, but subtracted again', WAY.complex[1]],
+    ['central difference', { n: '*f*(*x* + *h*) − 2*f*(*x*) + *f*(*x* − *h*)', d: '*h*²' }, 'three values, subtracted', WAY.central[1]],
+    ['complex step', { n: '2 [*f*(*x*) − Re *f*(*x* + i*h*)]', d: '*h*²' }, 'a step along i, then subtracted', WAY.complex[1]],
     ['hyper-dual number', 'ε_1_ε_2_ part of *f*(*x* + ε_1_ + ε_2_)', 'no step, exact', WAY.hyper[1]],
-    ['the units', 'ε_1_² = ε_2_² = 0, ε_1_ε_2_ ≠ 0', 'a unit twice gives zero; the product stays', UNIT.both],
+    ['the units', 'ε_1_² = ε_2_² = 0, ε_1_ε_2_ ≠ 0', 'a unit twice gives zero', UNIT.both],
   ], [2]);
 }
 
@@ -143,15 +144,18 @@ function drawTable() {
   r += tipRow('<i>f</i>', num(D.value, 10), 'The value of the function.');
   r += tipRow(`${what}, closed form`, num(D.exact, 14), 'The derivative from the formula of the function: the reference for every error on this page.');
   r += tipRow('<i>h</i>', `10${sup(s.lh)}`, 'The step size of the central difference and of the complex step.', WAYS, eq);
+  r = tableGroup(r);
   for (const k of R.two ? ['central', 'hyper'] : ['central', 'complex', 'hyper']) {
-    r += head(WAY[k][0]);
-    r += tipRow(what, num(D[k], 14), k === 'hyper' ? 'The part with ε<sub>1</sub>ε<sub>2</sub> of one evaluation.' : 'The derivative by this way at the step size <i>h</i>.', k === 'hyper' ? 'Two Units That Square to Zero' : WAYS, eq);
-    r += tipRow('relative error', R.E[k] === 0 ? '0' : num(R.E[k], 2), 'Distance from the closed form, relative to it. 0: equal in every digit.', WAYS, eq);
-    r += tipRow('correct digits', digits(R.E[k]), 'Decimal digits that agree with the closed form, of the 16 a double holds.', WAYS, eq);
+    let g = head(WAY[k][0], WAY[k][1]);
+    g += tipRow(what, num(D[k], 14), k === 'hyper' ? 'The part with ε<sub>1</sub>ε<sub>2</sub> of one evaluation.' : 'The derivative by this way at the step size <i>h</i>.', k === 'hyper' ? 'Two Units That Square to Zero' : WAYS, eq);
+    g += tipRow('relative error', R.E[k] === 0 ? '0' : num(R.E[k], 2), 'Distance from the closed form, relative to it. 0: equal in every digit.', WAYS, eq);
+    g += tipRow('correct digits', digits(R.E[k]), 'Decimal digits that agree with the closed form, of the 16 a double holds.', WAYS, eq);
+    r += tableGroup(g, WAY[k][1]);
   }
-  r += head('the same evaluation also gives');
-  r += tipRow(R.two ? '∂<i>f</i>/∂<i>x</i>' : '<i>f</i>′', num(D.parts[1], 14), 'The part with ε<sub>1</sub>.', 'Two Units That Square to Zero', eq);
-  if (R.two) r += tipRow('∂<i>f</i>/∂<i>y</i>', num(D.parts[2], 14), 'The part with ε<sub>2</sub>.', 'Two Variables: The Mixed Derivative', eq);
+  let also = head('the same evaluation also gives');
+  also += tipRow(R.two ? '∂<i>f</i>/∂<i>x</i>' : '<i>f</i>′', num(D.parts[1], 14), 'The part with ε<sub>1</sub>.', 'Two Units That Square to Zero', eq);
+  if (R.two) also += tipRow('∂<i>f</i>/∂<i>y</i>', num(D.parts[2], 14), 'The part with ε<sub>2</sub>.', 'Two Variables: The Mixed Derivative', eq);
+  r += tableGroup(also, WAY.hyper[1]);
   $('readout').innerHTML = r;
   $('sideNote').innerHTML = 'Hover a row for what it is. All numbers are doubles: about 16 decimal digits.';
 }

@@ -235,7 +235,7 @@ body.wb-locked { overflow: hidden; }
 .seg.tight button { padding: 4px 8px; min-width: 2em; }
 .title-row > :is(.view-seg, .phi-field, .seg-pair) { margin-left: auto; }
 /* the way to the equation of a panel: a small round mark beside the title, like the one for its subtitle */
-.eq-go, .sub-i { flex: none; box-sizing: content-box; display: inline-flex; align-items: center; justify-content: center; width: 1.16em; height: 1.06em; padding: 0 0 0.1em; margin-left: -0.18em; position: relative; top: -0.07em; font: inherit; font-size: calc(var(--t-panel-title-size) * 0.65); font-weight: 600; line-height: 1; color: var(--ink-300); background: none; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }
+.eq-go, .sub-i { flex: none; box-sizing: content-box; display: inline-flex; align-items: center; justify-content: center; width: 1.16em; height: 0.9em; padding: 0.23em 0 0.03em; margin-left: -0.18em; position: relative; top: -0.07em; font: inherit; font-size: calc(var(--t-panel-title-size) * 0.65); font-weight: 600; line-height: 1; color: var(--ink-300); background: none; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }
 /* the circle as before, the mark in it smaller */
 [data-w="wide"] :is(.eq-go, .sub-i) { font-size: calc(var(--t-panel-title-size) * var(--wb-text-scale) * 0.65); }
 .eq-go:hover, .eq-go:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
@@ -383,6 +383,8 @@ table.readout.side td:first-child { font-weight: var(--t-control-value-weight); 
 #species { display: flex; flex-direction: column; gap: var(--space-2); }
 /* a setting that belongs to a point or a curve in the plots carries its colour as a line at the left (set by the page) */
 .ctl[data-mark] { border-left: 3px solid var(--c, transparent); padding-left: var(--space-2); }
+/* a group of values that belongs to a line of a plot: the strip of its colour, as on a marked control */
+.readout tbody.mark > tr > :first-child { border-left: 3px solid var(--c, transparent); padding-left: var(--space-2); }
 .sp-card { border: 1px solid var(--line-soft); border-left: 3px solid var(--c); border-radius: var(--radius-sm); padding: var(--space-2); }
 .sp-card.off { opacity: 0.55; border-left-color: var(--line); }
 .sp-card.off:hover, .sp-card.off:focus-within { opacity: 0.85; }
