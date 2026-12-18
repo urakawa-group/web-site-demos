@@ -12,7 +12,7 @@ import { SEEDS } from '../eos.js';
 import { drawParts, KIND } from '../parts.js';
 import { CASES, DISPLAY_ONLY, LIMITS, PROPS, SUBSTANCE, P, solve } from './model.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 /** One colour per unit on the whole page, as on the page of second derivatives; green is the state. */

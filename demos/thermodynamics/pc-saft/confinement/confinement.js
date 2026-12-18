@@ -18,7 +18,7 @@ import { FUNCTIONAL } from '../equations.js';
 import { CASES, STARTS, moleculeOf, poreOf, bulkOf, pressuresOf, sorted } from './model.js';
 import { drawPore, drawWall, drawProfile, drawIsotherm, drawWaiting, WALL, GEO_NAME } from './plots.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 const tStr = T => tText(T, controls.unit('T')), pStr = p => pText(p, controls.unit('p'));

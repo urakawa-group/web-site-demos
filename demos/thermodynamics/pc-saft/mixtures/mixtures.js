@@ -17,7 +17,7 @@ import { CASES, ends, substancesOf } from './model.js';
 import { background } from '../../../../assets/background.js';
 import { drawPairs, drawPxy, drawPhi, drawYx, COMP, CROSS } from './plots.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 const tStr = T => tText(T, controls.unit('T')), pStr = p => pText(p, controls.unit('p'));

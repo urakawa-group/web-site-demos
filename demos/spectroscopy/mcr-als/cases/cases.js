@@ -24,7 +24,7 @@ import { run, congruence } from '../als.js';
 import { NMAX, CASES, windowsOn } from './model.js';
 import { background } from '../../../../assets/background.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 /* Locators read from the PDFs: Bro & Sidiropoulos 1998, p. 229 (a rising and a falling regression either side

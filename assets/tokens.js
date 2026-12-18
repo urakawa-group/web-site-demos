@@ -279,8 +279,7 @@ export const PAGE_LAYOUT = {
 
 /* ---------------------------------------------------------------------------
    Width steps. The shell measures itself and writes <html data-w="…">;
-   layout rules key off that attribute, never off a media query, so they stay
-   right when presentation mode zooms the page.
+   layout rules key off that attribute, never off a media query.
    --------------------------------------------------------------------------- */
 
 export const WIDTH_CLASSES = [
@@ -293,32 +292,6 @@ export function widthClass(px) {
   for (const w of WIDTH_CLASSES) if (px <= w.max) return w.key;
   return 'wide';
 }
-
-/* ---------------------------------------------------------------------------
-   The two views
-   --------------------------------------------------------------------------- */
-
-/**
- * Desktop is the default view: everything on, read at arm's length.
- *
- * Presentation is a demo on a screen at the front of a room. As in IR-bands
- * the problem there is angular size, not density, so the view is a
- * magnification first (one CSS zoom on the page, which reflows rather than
- * paints bigger) and a short list of subtractions second. Reached three
- * ways, all the same state: Shift+P, ?present=1 (or ?present=1.75 to name
- * the scale) and the view switch in the header. + and − step the scale,
- * Escape leaves.
- */
-export const PRESENTATION = {
-  scales: [1.25, 1.5, 1.75, 2],
-  defaultScale: 1.5,
-  subtractions: [
-    { what: 'The site header and footer', why: 'Navigation for a reader at a desk. On a wall it is a band of nothing that costs an eighth of the screen.' },
-    { what: 'The lead under the title', why: 'The presenter says it. The title stays, so the room knows what it is looking at.' },
-    { what: 'The breadcrumb above the title of a sub-page', why: 'It is for finding the sibling page at a desk. The presenter switches pages with the address bar or a link, the room does not need the path.' },
-    { what: 'The explanation and the reference list', why: 'Prose is read at a desk, not from the back of a room. The citation numbers in the panel subtitles stay, so a slide photographed by a student still says where the equation comes from.' },
-  ],
-};
 
 /* ---------------------------------------------------------------------------
    Charts

@@ -18,7 +18,7 @@ import { CASES, solve } from './model.js';
 import { READING, VALUE_BOXES, T_, PARAM_INFO } from '../equations.js';
 import { T_UNITS, P_UNITS, tipRow, valueRows, tStr as tText, pStr as pText } from '../values.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 const DISPLAY_ONLY = ['view2', 'view3', 'add3', 'view4'];

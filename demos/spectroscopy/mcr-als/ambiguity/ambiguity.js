@@ -22,7 +22,7 @@ import { EQ_BILINEAR, EQ_RESIDUAL } from '../../_matrix/formulas.js';
 import { R_MAX, rotate, negativity } from '../rotate.js';
 import { TWO, CASES, solve, mix } from './model.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 const SOURCES = {

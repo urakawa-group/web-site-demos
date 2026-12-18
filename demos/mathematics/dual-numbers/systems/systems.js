@@ -12,7 +12,7 @@ import { SOURCES, EQ_RELATION, EQ_PRODUCT, EQ_NORM, EQ_EXP, num } from '../equat
 import { KIND } from '../parts.js';
 import { CASES, LIMITS, KIND_NAME, MOVE, solve } from './model.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 /** One colour per kind of number on the whole page; green is the point of the settings. */

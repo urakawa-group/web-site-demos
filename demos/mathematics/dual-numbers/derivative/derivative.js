@@ -12,7 +12,7 @@ import { SOURCES, EQ_TAYLOR, EQ_FOUR, EQ_ABS, num } from '../equations.js';
 import { KIND } from '../parts.js';
 import { CASES, DISPLAY_ONLY, LIMITS, solve } from './model.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 /** One colour per way on the whole page; green is the ruler of the step. */

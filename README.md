@@ -75,13 +75,9 @@ start `python -m http.server` in the repository root, open
 `http://localhost:8000/tests/pages.html` and wait for the last line (a few
 minutes).
 
-## Two views
+## Links to a case
 
-Every demo has a desktop view and a presentation view for a screen at the
-front of a room: a zoom of 1.25× to 2× plus a few subtractions (header, lead,
-explanation). Switch with the button in the header, with Shift+P, or open a
-link with `?present=1` (`?present=1.75` names the scale); + and − step the
-scale, Escape leaves. A page with cases also takes `?case=<id>`, the transformation page `?input=<id>`.
+A page with cases takes `?case=<id>`, the transformation page `?input=<id>`.
 
 ## Adding a demo
 

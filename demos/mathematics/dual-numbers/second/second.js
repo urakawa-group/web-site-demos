@@ -11,7 +11,7 @@ import { SOURCES, EQ_HYPER, EQ_HRULES, EQ_SECOND, EQ_CROSS, num } from '../equat
 import { drawParts, KIND } from '../parts.js';
 import { CASES, FNS, LIMITS, DY, solve } from './model.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 /** One colour per way and per unit on the whole page; green is the ruler of the step. */

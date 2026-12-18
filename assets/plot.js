@@ -53,9 +53,8 @@ export function richText(ctx, s, x, y, font, align = 'left', draw = true) {
 
 export function plot(canvas, o) {
   const W = canvas.clientWidth, H = canvas.clientHeight;
-  // backing store at device pixels, including presentation zoom, so lines stay sharp
-  const zoom = parseFloat(document.body.style.zoom) || 1;
-  const d = (window.devicePixelRatio || 1) * zoom;
+  // backing store at device pixels, so lines stay sharp
+  const d = window.devicePixelRatio || 1;
   const ctx = canvas.getContext('2d');
   if (!o.keep) {
     canvas.width = Math.round(W * d);

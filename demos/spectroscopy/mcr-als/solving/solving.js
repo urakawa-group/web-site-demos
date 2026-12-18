@@ -24,7 +24,7 @@ import { run, congruence, volume } from '../als.js';
 import { NMAX, LAST, SOLVERS, CASES } from './model.js';
 import { background } from '../../../../assets/background.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 /* Locators read from the PDFs: Tauler 1995, p. 139 (Eq. 1 and the alternating

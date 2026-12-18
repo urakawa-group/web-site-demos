@@ -18,7 +18,7 @@ import { FUNCTIONAL } from '../equations.js';
 import { CASES, moleculeOf, criticalT, curveTs } from './model.js';
 import { drawDensity, drawOmega, drawProfiles, drawGamma, drawWaiting } from './plots.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 const tStr = T => tText(T, controls.unit('T'));

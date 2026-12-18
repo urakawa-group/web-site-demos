@@ -149,7 +149,7 @@ export function dragDataK(cv, setK) {
      or a string: an operator ('=', '−', '+', '≈', '→') or ' ' for a gap
    --------------------------------------------------------------------------- */
 export function drawBlocks(cv, terms, { title = '', note = '', mode = 'numbers' } = {}) {
-  const W = cv.clientWidth, H = cv.clientHeight, zoom = parseFloat(document.body.style.zoom) || 1, d = (window.devicePixelRatio || 1) * zoom;
+  const W = cv.clientWidth, H = cv.clientHeight, d = window.devicePixelRatio || 1;
   cv.width = Math.round(W * d); cv.height = Math.round(H * d);
   const ctx = cv.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, W, H);
   const sc = SC(), opW = 26 * sc, gapW = 18 * sc, padL = 8, padR = 8, top = 30 * sc, bottom = 26 * sc;

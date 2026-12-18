@@ -26,7 +26,7 @@
   sec('Rules of the Road', '', `<ol class="sg-rules">
     <li>No page and no demo hard-codes a colour, font size or font weight. CSS uses <code>var(--token)</code>; a canvas imports <code>C</code>, <code>CHART</code> or <code>typeFont()</code> from tokens.js.</li>
     <li>A new token is added in tokens.js with a usage note. That note is the text shown here.</li>
-    <li>Layout keys off <code>&lt;html data-w&gt;</code>, set by the shell from the width it actually has, never off a media query, so it stays right when the presentation view zooms the page.</li>
+    <li>Layout keys off <code>&lt;html data-w&gt;</code>, set by the shell from the width it actually has, never off a media query.</li>
     <li>Citations come from <code>references.bib</code> through markers <code>[@alias, locator]</code>; nothing on a page types a reference by hand.</li></ol>`);
 
   for (const g of T.COLOR_GROUPS) {
@@ -56,10 +56,6 @@
   sec('Shape, Rhythm and Layout', '', scale('Radii', T.RADII) + scale('Spacing', T.SPACING) + scale('Shadows', T.SHADOWS) + scale('Page layout', T.PAGE_LAYOUT) +
     `<h3 class="sg-h3">Width steps</h3><table class="sg-type">${T.WIDTH_CLASSES.map(w => `<tr><td><code>data-w="${w.key}"</code></td><td class="val">${w.max === Infinity ? '&gt; 1180px' : '≤ ' + w.max + 'px'}</td><td class="use">${esc(w.usage)}</td></tr>`).join('')}</table>`);
 
-  sec('Two Views: Desktop and Presentation', 'Desktop is the default. Presentation is one CSS zoom on the page plus the subtractions below; reached by Shift+P, by ?present=1 (or ?present=1.75) and by the switch in a demo\'s header. + and − step the scale, Escape leaves.',
-    `<p class="sg-note">Scales: ${T.PRESENTATION.scales.map(s => s + '×').join(', ')}; the view opens at ${T.PRESENTATION.defaultScale}×.</p>
-     <table class="sg-type">${T.PRESENTATION.subtractions.map(s => `<tr><td><b>${esc(s.what)}</b></td><td class="use" colspan="2">${esc(s.why)}</td></tr>`).join('')}</table>
-     <p class="sg-note">Adding a subtraction means adding it to <code>PRESENTATION.subtractions</code> with the reason it is noise from the back of a room, in the same change as the CSS.</p>`);
 
   sec('Charts', 'A closed frame, ticks outside, labels as quantity / unit, everything inside the plot lowercase. The specimen below is drawn by assets/plot.js with the data-role colours.',
     `<div class="sg-chart"><div class="panel"><h3>1 · Specimen Plot</h3><p class="sub">Red and blue: the two half-periods. Dashed: the stimulus. Green: the one trace to look at.</p><canvas id="specimen"></canvas></div>

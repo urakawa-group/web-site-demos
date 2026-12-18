@@ -53,14 +53,6 @@ code { font-family: var(--t-code-ff); font-size: var(--t-code-size); color: var(
 }
 .site-header nav a:hover, .site-header nav a[aria-current] { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
 
-.view-switch { display: inline-flex; border: 1px solid var(--on-accent); border-radius: var(--radius-sm); overflow: hidden; }
-.view-switch button {
-  font: inherit; font-size: var(--t-nav-size); font-weight: var(--t-nav-weight);
-  background: transparent; color: var(--on-accent); border: 0; padding: 4px 12px; cursor: pointer; min-height: 30px;
-}
-.view-switch button[aria-pressed="true"] { background: var(--on-accent); color: var(--accent-strong); }
-.view-switch button:disabled { opacity: 0.55; cursor: not-allowed; }   /* the presentation view while it is switched off (shell.js) */
-
 .site-footer {
   font-size: var(--t-footer-size); color: var(--t-footer-color);
   max-width: 1760px; margin: var(--space-6) auto 0; padding: var(--space-3) var(--space-5) var(--space-5);
@@ -587,21 +579,6 @@ table.readout th, table.readout td { padding: 5px 12px; border-bottom: 1px solid
 .int { display: inline-flex; align-items: center; font-size: 1.5em; line-height: 1; margin: 0 0.12em; }
 .int .lims { display: inline-flex; flex-direction: column; justify-content: space-between; font-size: 0.55em; height: 2.3em; margin-left: 0.15em; line-height: 1; }
 
-/* ---------- presentation view: zoom plus the subtractions in tokens.js ---------- */
-html[data-view="presentation"] .site-header,
-html[data-view="presentation"] .site-footer,
-html[data-view="presentation"] .lead,
-html[data-view="presentation"] .explain,
-html[data-view="presentation"] .refs-section,
-html[data-view="presentation"] .crumbs { display: none; }
-.present-bar { display: none; }
-html[data-view="presentation"] .present-bar {
-  display: flex; gap: var(--space-2); align-items: center; position: fixed; right: 10px; bottom: 10px; z-index: 10;
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 4px 6px;
-  font-size: var(--t-control-size); color: var(--t-control-color); opacity: 0.25; transition: opacity 0.2s;
-}
-html[data-view="presentation"] .present-bar:hover { opacity: 1; }
-
 /* ---------- style guide ---------- */
 .sg-section { max-width: 1100px; }
 .sg-note { color: var(--ink-500); max-width: 760px; }
@@ -624,10 +601,9 @@ table.sg-type td:nth-child(2) { width: 22%; }
 .sg-chart { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
 [data-w="compact"] .sg-chart, [data-w="mid"] .sg-chart { grid-template-columns: 1fr; }
 
-/* compact shell: the header keeps one line, the view switch goes (nobody presents from a phone) */
+/* compact shell: the header keeps one line */
 .site-header .wordmark { white-space: nowrap; }
 [data-w="compact"] .site-header { padding: 0 var(--space-3); gap: var(--space-3); }
-[data-w="compact"] .site-header .view-switch { display: none; }
 
 /* An equation and its plot name each other (linkEquations in workbench.js): "panel 2" in the head of an equation
    box, "eq." beside the title of the panel. */

@@ -18,7 +18,7 @@ import { CASES, solve, changed } from './model.js';
 import { READING, VALUE_BOXES, T_, factorInfo } from '../equations.js';
 import { T_UNITS, P_UNITS, valueRows, tipRow, tStr as tText, pStr as pText } from '../values.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 const ALL = termsOf(TERMS.length);

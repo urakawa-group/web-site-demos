@@ -15,7 +15,7 @@ import { SOURCES, EQ_CLASSES, EQ_FILM, EQ_SURFACE, EQ_KELVIN, EQ_SUM, EQ_LOOP, f
 import { onPanel } from '../../../../assets/formulas.js';
 import { CASES, DISPLAY_ONLY, solve } from './model.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 const EQUATIONS = [onPanel(EQ_CLASSES, 1), onPanel(EQ_FILM, 2), onPanel(EQ_SURFACE, 2), onPanel(EQ_KELVIN, [1, 2]), onPanel(EQ_LOOP, 3), onPanel(EQ_SUM, [3, 4])];

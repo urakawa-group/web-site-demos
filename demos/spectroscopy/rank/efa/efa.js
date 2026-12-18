@@ -22,7 +22,7 @@ import { EQ_BILINEAR, EQ_NOISE } from '../../_matrix/formulas.js';
 import { techniqueSwitch } from '../technique.js';
 import { NMAX, CASES, solve, NE } from './model.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 const SOURCES = {

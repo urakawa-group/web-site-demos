@@ -17,7 +17,7 @@ import {
 import { SHAPE_NAME } from '../stimulus.js';
 import { valueControls, foldingGroups, tooltip, setSeg, rail, clamp, layout, casePage, SC, $, speciesCards } from '../../../../assets/workbench.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 /* ---------------------------------------------------------------------------

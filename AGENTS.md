@@ -202,12 +202,6 @@ should understand the idea by changing something and watching the response.
   setting or sweeps φ. The one exception is the harmonic: the axes of
   demodulated signals follow k (1/k for a square wave), or harmonics above
   the first look empty.
-- **The presentation view is switched off for now** (`PRESENTATION_READY` in
-  `assets/shell.js`): its button stays in the header, disabled and marked "in
-  work", and `?present=` and Shift+P do nothing. Until it is back, the
-  presentation checks below do not apply.
-- **The presentation view of the workbench is not settled yet.** For now it
-  is the zoom of the shell, which stacks the three columns.
 
 ## How a demo is built
 
@@ -232,8 +226,7 @@ should understand the idea by changing something and watching the response.
   the cases (pick, reset, the changed mark, the address, the texts). A page
   module supplies the cases (from its `model.js`), `apply()` (new values: compute, set limits),
   `draw()`, its rail and its controls. The frame and the case logic are
-  never copied into a page; the presentation view will be built in those
-  two functions.
+  never copied into a page.
 - **Code several topics share sits in a folder beside them**, named with an
   underscore: `demos/spectroscopy/_matrix/` holds the mock mixture, its
   controls, the data panel, the shared equations and EFA for the Rank and
@@ -270,7 +263,7 @@ should understand the idea by changing something and watching the response.
   font is Source Sans 3 from `assets/fonts/`, never Google Fonts.
 - It is served over http (GitHub Pages, or `python -m http.server` locally):
   modules and `references.bib` do not load from `file://`.
-- It works on a phone width as well as a desktop, and in the presentation view.
+- It works on a phone width as well as a desktop.
 - `index.html` starts with a comment block: what the demo shows, the model and
   equations behind it, its sources, its URL parameters, author and date. Not
   the layout and not where the code is: the workbench and the imports say that.
@@ -278,7 +271,7 @@ should understand the idea by changing something and watching the response.
 ## The design system
 
 `assets/tokens.js` is the single source of truth for every colour, type role,
-radius, spacing step, chart constant, presentation setting, writing rule and
+radius, spacing step, chart constant, writing rule and
 editorial limit. `installTokens()` writes them into `:root` before anything
 renders, and the style guide renders itself from the same objects, so the
 guide cannot drift from the site.
@@ -302,11 +295,6 @@ guide cannot drift from the site.
   also on and off, a plot that shows them as signs draws no on/off shading.
 - **Responsive rules key off `<html data-w>`** (`compact`, `mid`, `wide`), set by
   the shell from the width it actually has, never off `@media (max-width)`.
-  Otherwise the layout stays wide while the presentation zoom makes the content
-  narrow.
-- **The presentation view is a zoom plus subtractions.** A new subtraction is
-  added to `PRESENTATION.subtractions` with the reason it is noise from the back
-  of a room, in the same change as its CSS.
 
 ## Numbers and references
 
@@ -348,8 +336,8 @@ ones most often broken:
    `references.bib`.
 2. Add a row to the table in [`README.md`](README.md) and a card on the landing
    page `index.html`.
-3. Serve the repository and open the demo at desktop width, phone width and in
-   the presentation view; check every control does what the text says, and
+3. Serve the repository and open the demo at desktop width and phone width;
+   check every control does what the text says, and
    every number in the readout against the formula it claims to follow.
 4. One demo per commit: `Add <field>/<demo> demo`, later changes as
    `<demo>: <what changed>`.

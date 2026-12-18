@@ -32,7 +32,6 @@ import { clamp, clone, shortName, plainName } from './util.js';
 
 /** The element with this id. */
 export const $ = id => document.getElementById(id);
-const zoomOf = () => parseFloat(document.body.style.zoom) || 1;
 export { clamp };
 /**
  * Text scale of the plots in the centre: CHART.workbenchScale on a wide screen, where they fill the window,
@@ -41,7 +40,7 @@ export { clamp };
 export const SC = () => {
   if (document.documentElement.dataset.w !== 'wide') return 1;
   const { workbenchScale: hi, workbenchScaleLow: lo, workbenchTall: tall, workbenchLow: low } = CHART;
-  return lo + (hi - lo) * clamp((window.innerHeight / zoomOf() - low) / (tall - low), 0, 1);
+  return lo + (hi - lo) * clamp((window.innerHeight - low) / (tall - low), 0, 1);
 };
 
 export function setSeg(el, v) {
@@ -63,8 +62,7 @@ export const segClick = (id, fn) => $(id).addEventListener('click', e => { const
    group and the rail, the centre with the head and panels over the texts and
    references, the right panel with its toggle. data-word is what a stored
    set of values is called on the page ("case" or "input").
-   Every page gets its frame here and nowhere else, so a view that arranges
-   the same parts differently (the presentation view) belongs here too.
+   Every page gets its frame here and nowhere else.
    --------------------------------------------------------------------------- */
 export function layout() {
   const main = document.querySelector('main.page-wb'), word = main.dataset.word ?? 'case', Word = word[0].toUpperCase() + word.slice(1);
@@ -128,7 +126,7 @@ export function fitWorkbench() {
   const head = document.querySelector('.wb-head');
   head.classList.remove('lead-tip');
   if (!wide) { wb.style.height = ''; stage.style.height = ''; headsOf().forEach(h => { h.first.style.minHeight = ''; }); return; }
-  wb.style.height = `${Math.max(560, window.innerHeight / zoomOf() - wb.offsetTop)}px`;
+  wb.style.height = `${Math.max(560, window.innerHeight - wb.offsetTop)}px`;
   const fit = () => { stage.style.height = `${$('wbMain').clientHeight}px`; fitHeads(); return Math.min(...headsOf().map(h => h.canvas.clientHeight)); };
   let low = fit();
   // a low window first gives up the lead: it comes up under the title on hover, as a panel's subtitle does
@@ -162,7 +160,7 @@ const ROOMY = 1600;   // px of window width from which both side panels open wit
 export function initWorkbench({ redraw, renderRail }) {
   $('below').append(document.querySelector('.site-footer'));
   // on a window too narrow for both panels beside four plots, the values start folded away behind their tab
-  const panels = { left: true, right: window.innerWidth / zoomOf() >= ROOMY };
+  const panels = { left: true, right: window.innerWidth >= ROOMY };
   if (!panels.right) { $('workbench').classList.add('right-closed'); $('rightOpen').hidden = false; }
   panels.set = () => {
     const wb = $('workbench');
@@ -227,11 +225,11 @@ export const rail = {
    --------------------------------------------------------------------------- */
 export const tooltip = {
   show(html, x, y, place = 'cursor') {
-    const tip = $('tip'), z = zoomOf();
+    const tip = $('tip');
     tip.innerHTML = html; tip.hidden = false;
-    const w = tip.offsetWidth, h = tip.offsetHeight, vw = window.innerWidth / z, vh = window.innerHeight / z;
-    let left = x / z + 14, top = place === 'right' ? y / z : y / z + 14;
-    if (left + w > vw - 8) left = Math.max(8, x / z - w - 14);
+    const w = tip.offsetWidth, h = tip.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+    let left = x + 14, top = place === 'right' ? y : y + 14;
+    if (left + w > vw - 8) left = Math.max(8, x - w - 14);
     if (top + h > vh - 8) top = Math.max(8, vh - h - 8);
     tip.style.left = `${left}px`; tip.style.top = `${top}px`;
   },
@@ -705,7 +703,7 @@ export function rowTips(table) {
   table.addEventListener('mouseleave', () => tooltip.hide());
 }
 
-/** Pointer position in a canvas's own CSS px, whatever the presentation zoom. */
+/** Pointer position in a canvas's own CSS px. */
 export function localIn(cv, e) {
   const r = cv.getBoundingClientRect(), f = cv.clientWidth / r.width;
   return { x: (e.clientX - r.left) * f, y: (e.clientY - r.top) * f };

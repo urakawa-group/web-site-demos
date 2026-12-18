@@ -22,7 +22,7 @@ import { residual } from '../rank.js';
 import { techniqueSwitch } from '../technique.js';
 import { NMAX, CASES, solve, NTAB } from './model.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 const SOURCES = {

@@ -21,7 +21,7 @@ import { PREP_NAME, residual } from '../rank.js';
 import { techniqueSwitch } from '../technique.js';
 import { NMAX, CASES, solve, NTAB, PREPS } from './model.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 /* ---------------------------------------------------------------------------

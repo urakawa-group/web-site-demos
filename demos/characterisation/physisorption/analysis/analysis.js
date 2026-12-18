@@ -15,7 +15,7 @@ import { materialControls } from '../controls.js';
 import { SOURCES, EQ_BET, EQ_ROUQUEROL, EQ_LANGMUIR, EQ_FREUNDLICH, EQ_TEMKIN, EQ_TPLOT, EQ_TOTAL, EQ_BJH, EQ_FILM, EQ_KELVIN, f } from '../equations.js';
 import { CASES, DISPLAY_ONLY, solve } from './model.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 const EQUATIONS = [onPanel(EQ_BET, 2), onPanel(EQ_ROUQUEROL, 2), onPanel(EQ_LANGMUIR, 2), onPanel(EQ_FREUNDLICH, 2), onPanel(EQ_TEMKIN, 2), onPanel(EQ_TPLOT, 3), EQ_TOTAL, onPanel(EQ_BJH, 4), onPanel(EQ_FILM, 3), onPanel(EQ_KELVIN, 4)];

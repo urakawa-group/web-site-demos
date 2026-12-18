@@ -24,7 +24,7 @@ import { run, volume } from '../als.js';
 import { NMAX, SOLVERS, GUESSES, CASES } from './model.js';
 import { background } from '../../../../assets/background.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 const SOURCES = {

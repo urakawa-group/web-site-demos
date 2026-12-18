@@ -15,7 +15,7 @@ import { SHAPE_NAME } from '../stimulus.js';
 import {
   valueControls, foldingGroups, tooltip, setSeg, rail, markMaxima, grip, dragRuler, localIn, clamp, layout, casePage, SC, $ } from '../../../../assets/workbench.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 const SOURCES = {

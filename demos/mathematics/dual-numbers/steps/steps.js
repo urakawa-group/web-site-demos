@@ -12,7 +12,7 @@ import { SOURCES, EQ_RULES, EQ_MATRIX, EQ_TAYLOR, num } from '../equations.js';
 import { KIND } from '../parts.js';
 import { CASES, DISPLAY_ONLY, LIMITS, TEMPO, solve, labelOf, ruleOf } from './model.js';
 
-initShell({ page: 'demo', views: true });
+initShell({ page: 'demo' });
 layout();
 
 const VALUE = C['ink-900'], NOW = C['data-highlight'];   // the first part; the step in turn
