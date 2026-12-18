@@ -235,8 +235,9 @@ body.wb-locked { overflow: hidden; }
 .seg.tight button { padding: 4px 8px; min-width: 2em; }
 .title-row > :is(.view-seg, .phi-field, .seg-pair) { margin-left: auto; }
 /* the way to the equation of a panel: a small round mark beside the title, like the one for its subtitle */
-.eq-go, .sub-i { flex: none; box-sizing: content-box; display: inline-flex; align-items: center; justify-content: center; width: 0.94em; height: 0.86em; padding: 0 0 0.08em; margin-left: -0.15em; position: relative; top: -0.06em; font: inherit; font-size: calc(var(--t-panel-title-size) * 0.8); font-weight: 600; line-height: 1; color: var(--ink-300); background: none; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }
-[data-w="wide"] :is(.eq-go, .sub-i) { font-size: calc(var(--t-panel-title-size) * var(--wb-text-scale) * 0.8); }
+.eq-go, .sub-i { flex: none; box-sizing: content-box; display: inline-flex; align-items: center; justify-content: center; width: 1.16em; height: 1.06em; padding: 0 0 0.1em; margin-left: -0.18em; position: relative; top: -0.07em; font: inherit; font-size: calc(var(--t-panel-title-size) * 0.65); font-weight: 600; line-height: 1; color: var(--ink-300); background: none; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }
+/* the circle as before, the mark in it smaller */
+[data-w="wide"] :is(.eq-go, .sub-i) { font-size: calc(var(--t-panel-title-size) * var(--wb-text-scale) * 0.65); }
 .eq-go:hover, .eq-go:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
 .phi-field input {
   font: inherit; color: inherit; width: 3.2em; text-align: right; font-variant-numeric: tabular-nums;
@@ -267,7 +268,7 @@ body.wb-locked { overflow: hidden; }
 [data-w="wide"] .wb-center .panel { position: relative; }
 [data-w="wide"] .wb-center .panel h3 { cursor: help; }
 /* the i beside the title is the same ring as the = of the equations (.eq-go above); it shows only where subtitles are popups */
-.sub-i { display: none; cursor: help; margin-left: -0.15em; }
+.sub-i { display: none; cursor: help; margin-left: -0.18em; }
 [data-w="wide"] .sub-i { display: inline-flex; }
 [data-w="wide"] .wb-center .panel .sub { position: absolute; z-index: 5; left: var(--space-3); right: var(--space-3); top: calc(var(--space-3) + var(--title-h, 2em)); height: auto; min-height: 0; margin: 0; padding: var(--space-2) var(--space-3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-menu); visibility: hidden; }
 /* a window too low for the plots: the lead of the page comes up under its title on hover (fitWorkbench in workbench.js) */

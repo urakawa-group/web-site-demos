@@ -6,7 +6,7 @@
  *   fn      the function: one of one variable (FUNCTIONS with a second derivative) or of two (FUNCTIONS2)
  *   x       where the derivative is taken
  *   y       the second variable; used by the functions of two variables only
- *   lh      log₁₀ of the step h of the central difference and of the complex step
+ *   lh      log₁₀ of the step size h of the central difference and of the complex step
  */
 import { FUNCTIONS, FUNCTIONS2, seconds, errors2 } from '../functions.js';
 import { algebra, hyperdual, RELATIONS } from '../numbers.js';
@@ -21,19 +21,19 @@ const cs = (fn, o = {}) => ({ fn, x: FNS[fn].x0, y: FNS[fn].y0 ?? 1, lh: -4, ...
 export const CASES = [
   {
     id: 'curve', title: 'A Second Derivative: Three Ways to the Curvature', s: cs('product'),
-    text: `<p><i>x</i> sin <i>x</i> at <i>x</i> = 1.2, where the second derivative is −0.3937. With a step of 10⁻⁴ the central difference is off by 9.0 · 10⁻⁸ of it and the complex step by 2.2 · 10⁻⁸; a step ten times smaller makes both worse. The hyper-dual number returns the function, the slope twice, and the second derivative, without a step.</p><p>Drag the green ruler in panel 3 to change the step.</p>`,
+    text: `<p><i>x</i> sin <i>x</i> at <i>x</i> = 1.2, where the second derivative is −0.3937. With a step size of 10⁻⁴ the central difference is off by 9.0 · 10⁻⁸ of it and the complex step by 2.2 · 10⁻⁸; a step ten times smaller makes both worse. The hyper-dual number returns the function, the slope twice, and the second derivative, without a step.</p><p>Drag the green ruler in panel 3 to change the step size.</p>`,
   },
   {
-    id: 'large', title: 'Too Large a Step: Truncation', s: cs('nested', { lh: -1 }),
-    text: `<p>exp(sin <i>x</i>) · ln <i>x</i> at <i>x</i> = 2 with a step of 0.1. The central difference and the complex step both cut the Taylor series off after the same term and are both off by 0.32 %. Each decade less in the step takes the error down by two decades.</p>`,
+    id: 'large', title: 'Too Large a Step Size: Truncation', s: cs('nested', { lh: -1 }),
+    text: `<p>exp(sin <i>x</i>) · ln <i>x</i> at <i>x</i> = 2 with a step size of 0.1. The central difference and the complex step both cut the Taylor series off after the same term and are both off by 0.32 %. Each decade less in the step size takes the error down by two decades.</p>`,
   },
   {
-    id: 'cancel', title: 'Too Small a Step: The Complex Step Loses Too', s: cs('nested', { lh: -8 }),
-    text: `<p>The same function with a step of 10⁻⁸. For a first derivative the complex step was safe at any step. For the second it has to subtract the real part from the function value [@fike, Eq. 7]: the two agree in every digit, and it returns zero, an error of 100 %. The central difference is off by 176 %.</p><p>The step enters squared, so cancellation sets in at 10⁻⁴ already.</p>`,
+    id: 'cancel', title: 'Too Small a Step Size: The Complex Step Loses Too', s: cs('nested', { lh: -8 }),
+    text: `<p>The same function with a step size of 10⁻⁸. For a first derivative the complex step was safe at any step. For the second it has to subtract the real part from the function value [@fike, Eq. 7]: the two agree in every digit, and it returns zero, an error of 100 %. The central difference is off by 176 %.</p><p>The step size enters squared, so cancellation sets in at 10⁻⁴ already.</p>`,
   },
   {
     id: 'martins', title: 'The Example of Martins et al., Once More', s: cs('martins', { lh: -3 }),
-    text: `<p>e<sup><i>x</i></sup>/√(sin³<i>x</i> + cos³<i>x</i>) at <i>x</i> = 1.5 [@martins, Eq. 12]. The hyper-dual number gives the second derivative 9.4630736816 in every digit a double holds. At a step of 10⁻³ the central difference and the complex step are both off by 8.6 · 10⁻⁷, six digits; no step takes the complex step past eight.</p>`,
+    text: `<p>e<sup><i>x</i></sup>/√(sin³<i>x</i> + cos³<i>x</i>) at <i>x</i> = 1.5 [@martins, Eq. 12]. The hyper-dual number gives the second derivative 9.4630736816 in every digit a double holds. At a step size of 10⁻³ the central difference and the complex step are both off by 8.6 · 10⁻⁷, six digits; no step takes the complex step past eight.</p>`,
   },
   {
     id: 'cross', title: 'Two Variables: The Mixed Derivative', s: cs('power'),
@@ -41,7 +41,7 @@ export const CASES = [
   },
   {
     id: 'wave', title: 'A Mixed Derivative from Four Points', s: cs('wave', { lh: -8 }),
-    text: `<p>sin(<i>x y</i>) + e<sup><i>x</i></sup> ln <i>y</i> at <i>x</i> = 1.2, <i>y</i> = 2, where the mixed derivative is −0.6984. The central difference needs four function values around the point; at a step of 10⁻⁸ they cancel, and it returns −2.22, off by 218 %. A complex step cannot be used here at all: it has one unit for two directions.</p>`,
+    text: `<p>sin(<i>x y</i>) + e<sup><i>x</i></sup> ln <i>y</i> at <i>x</i> = 1.2, <i>y</i> = 2, where the mixed derivative is −0.6984. The central difference needs four function values around the point; at a step size of 10⁻⁸ they cancel, and it returns −2.22, off by 218 %. A complex step cannot be used here at all: it has one unit for two directions.</p>`,
   },
 ];
 
@@ -49,8 +49,8 @@ const HD = hyperdual(), DU = algebra(RELATIONS.dual);
 /** log₁₀ h of the points of the error curves: every quarter decade from 1 down to 10⁻¹⁶. */
 const GRID = Array.from({ length: 65 }, (_, i) => -i / 4);
 /**
- * The second derivative by each way at the step of the settings (functions.js: seconds), the errors, the error
- * curves over the step, and what panel 1 draws: for one variable the function around x, for two the function
+ * The second derivative by each way at the step size of the settings (functions.js: seconds), the errors, the error
+ * curves over the step size, and what panel 1 draws: for one variable the function around x, for two the function
  * along x at y − DY, y and y + DY, each with its slope at x. cache: a Map kept between calls for the curves.
  */
 export function solve(s, cache = new Map()) {

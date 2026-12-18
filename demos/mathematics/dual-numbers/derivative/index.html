@@ -1,12 +1,11 @@
 <!DOCTYPE html>
 <!--
   Generalized Complex Numbers | A Derivative from One Evaluation: the derivative of a function at a point by a forward
-  difference, a central difference, the complex step and a dual number, over the step h. Four panels: the
+  difference, a central difference, the complex step and a dual number, over the step size h. Four panels: the
   function with the tangent and the secant of the forward difference; what one evaluation with a complex and with
-  a dual number returns; the error of each way over the step, from 1 down to 10⁻³⁰⁰; and where each way
-  evaluates the function.
+  a dual number returns; the error of each way over the step size, from 1 down to 10⁻³⁰⁰; and the four ways with their formulas.
 
-  Equations: f(x + hE) = f + h f′ E + h²/2 f″ E² + …; forward [f(x + h) − f(x)]/h; central
+  Equations: f(x + ih) = (f − h²/2 f″ + …) + i (h f′ − …); f(x + hε) = f + h f′ ε; forward [f(x + h) − f(x)]/h; central
   [f(x + h) − f(x − h)]/(2h); complex step Im f(x + ih)/h; dual: the ε part of f(x + ε). Every function is
   written once against the operations of a number (../functions.js, ../numbers.js) and evaluated with reals,
   complex and dual numbers by the same code; the error is measured against its derivative in closed form.
@@ -40,7 +39,7 @@
   <div class="wb-head">
     <p class="crumbs"><a href="../index.html">Generalized Complex Numbers</a> | A Derivative from One Evaluation</p>
     <h1>Generalized Complex Numbers: A Derivative from One Evaluation</h1>
-    <p class="lead">Four ways to the slope of a function: two differences, a step along the imaginary unit, and a dual number. See what the size of the step does to each, and why one of them has no step.</p>
+    <p class="lead">Four ways to the slope of a function: two differences, a step along the imaginary unit, and a dual number. See what the size of the step size does to each, and why one of them has no step.</p>
   </div>
 
   <div class="side-open">
@@ -53,7 +52,7 @@
     </section>
 
     <section class="sgroup" data-g="step">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The step h of the two differences and of the complex step, as its power of ten. The dual number has none. Click to fold"><span class="sg-name">step</span><span class="sg-sum"></span></button></div>
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The step size h of the two differences and of the complex step, as its power of ten. The dual number has none. Click to fold"><span class="sg-name">step size</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
         <div class="ctl vctl" data-k="lh"></div>
       </div>
@@ -72,12 +71,12 @@
       <canvas id="cOne"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>3. Error over the Step</h3><span class="seg view-seg tight" id="far"><button type="button" data-v="near" title="steps from 1 down to 10⁻²⁰">to 10⁻²⁰</button><button type="button" data-v="far" title="steps down to 10⁻³⁰⁰, close to the smallest number of the format">to 10⁻³⁰⁰</button></span></div>
+      <div class="title-row"><h3>3. Error over the Step Size</h3><span class="seg view-seg tight" id="far"><button type="button" data-v="near" title="step sizes from 1 down to 10⁻²⁰">to 10⁻²⁰</button><button type="button" data-v="far" title="step sizes down to 10⁻³⁰⁰, close to the smallest number of the format">to 10⁻³⁰⁰</button></span></div>
       <p class="sub" id="subErr"></p>
       <canvas id="cErr"></canvas>
     </section>
     <section class="panel">
-      <h3>4. Where the Function Is Evaluated</h3>
+      <h3>4. The Four Ways</h3>
       <p class="sub" id="subWhere"></p>
       <canvas id="cWhere"></canvas>
     </section>

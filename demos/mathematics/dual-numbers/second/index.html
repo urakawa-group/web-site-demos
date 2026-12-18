@@ -4,7 +4,7 @@
   function of two variables, by a central difference, the complex step and a hyper-dual number. Four panels:
   the function with its tangent and the parabola of its second derivative (two variables: three cuts along x
   with their slopes); the four parts one evaluation with a hyper-dual number returns; the error of each way
-  over the step; and the products of the four units.
+  over the step size; and the ways with their formulas.
 
   Equations: z = z₀ + z₁ε₁ + z₂ε₂ + z₁₂ε₁ε₂ with ε₁² = ε₂² = (ε₁ε₂)² = 0; f(x + ε₁ + ε₂) = f + f′ε₁ + f′ε₂ + f″ε₁ε₂;
   f(x + ε₁, y + ε₂) = f + f_x ε₁ + f_y ε₂ + f_xy ε₁ε₂; central [f(x + h) − 2f(x) + f(x − h)]/h²; complex step
@@ -41,7 +41,7 @@
   <div class="wb-head">
     <p class="crumbs"><a href="../index.html">Generalized Complex Numbers</a> | Second Derivatives</p>
     <h1>Generalized Complex Numbers: Second Derivatives</h1>
-    <p class="lead">A number with two dual units carries a second derivative. See what one evaluation returns, for one variable and for two, and what a step does to the ways that need one.</p>
+    <p class="lead">A number with two dual units carries a second derivative. See what one evaluation returns, for one variable and for two, and what the step size does to the ways that need one.</p>
   </div>
 
   <div class="side-open">
@@ -55,7 +55,7 @@
     </section>
 
     <section class="sgroup" data-g="step">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The step h of the central difference and of the complex step, as its power of ten. The hyper-dual number has none. Click to fold"><span class="sg-name">step</span><span class="sg-sum"></span></button></div>
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The step size h of the central difference and of the complex step, as its power of ten. The hyper-dual number has none. Click to fold"><span class="sg-name">step size</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
         <div class="ctl vctl" data-k="lh"></div>
       </div>
@@ -74,12 +74,12 @@
       <canvas id="cOne"></canvas>
     </section>
     <section class="panel">
-      <h3>3. Error over the Step</h3>
+      <h3>3. Error over the Step Size</h3>
       <p class="sub" id="subErr"></p>
       <canvas id="cErr"></canvas>
     </section>
     <section class="panel">
-      <h3>4. The Products of the Units</h3>
+      <h3>4. The Ways</h3>
       <p class="sub" id="subUnits"></p>
       <canvas id="cUnits"></canvas>
     </section>

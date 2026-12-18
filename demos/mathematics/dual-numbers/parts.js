@@ -18,6 +18,28 @@ export const KIND = { complex: C['data-a'], dual: C['data-c'], split: C['data-b'
  * f: size in px → a canvas font string; texts: strings with the marks of plot.js.
  */
 /** The size in px of a canvas font string ("600 13px 'Source Sans 3'"), and a function giving that font at another size. */
+/**
+ * A fixed y range for curves over the whole x range of a page: the 5 % and 95 % quantiles of their finite values,
+ * padded, so a pole does not flatten the curve and nothing rescales while x is dragged. curves: arrays of values.
+ */
+export function yRangeOf(curves) {
+  const v = curves.flat().filter(Number.isFinite).sort((a, b) => a - b);
+  if (!v.length) return [-1, 1];
+  const q = f => v[Math.min(v.length - 1, Math.floor(f * (v.length - 1)))], lo = q(0.05), hi = q(0.95), pad = 0.25 * (hi - lo || 1);
+  return [lo - pad, hi + pad];
+}
+
+/**
+ * The two regions of an error plot over the step, named at the ends of the line of the x label: a step too small
+ * loses digits in a subtraction (rounding), one too large cuts the Taylor series off (truncation).
+ */
+export function regions(p, color) {
+  const { ctx, H, inner } = p, f = p.font('annotation');
+  ctx.fillStyle = color;
+  richText(ctx, '← too small: rounding', inner.l, H - 5, f, 'left');
+  richText(ctx, 'too large: truncation →', inner.r, H - 5, f, 'right');
+}
+
 export const sizeOf = f => parseFloat(f.match(/(\d+(?:\.\d+)?)px/)[1]);
 export const resized = f => s => f.replace(/\d+(?:\.\d+)?px/, `${s}px`);
 export function fitFont(ctx, f, full, texts, w) {

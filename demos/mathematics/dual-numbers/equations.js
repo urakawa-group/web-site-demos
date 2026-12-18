@@ -37,9 +37,9 @@ export const EQ_EXP = callout({
 
 export const EQ_TAYLOR = callout({
   title: 'A Step Along the Unit',
-  math: [`<i>f</i>(<i>x</i> + <i>h E</i>) = <i>f</i> + <i>h f</i>′ <i>E</i> + ${frac('<i>h</i>²', '2')} <i>f</i>″ <i>E</i>² + ${frac('<i>h</i>³', '6')} <i>f</i>‴ <i>E</i>³ + …`, `<i>E</i>² = −1: &emsp; <i>f</i>(<i>x</i> + i<i>h</i>) = (<i>f</i> − ${frac('<i>h</i>²', '2')} <i>f</i>″ + …) + i (<i>h f</i>′ − ${frac('<i>h</i>³', '6')} <i>f</i>‴ + …)`, '<i>E</i>² = 0: &emsp; <i>f</i>(<i>x</i> + <i>h</i>ε) = <i>f</i> + <i>h f</i>′ ε'],
-  text: 'The Taylor series of an analytic function for a step along a unit <i>E</i>. With the imaginary unit the higher terms fall back into the real and the imaginary part in turn [@martins, Eq. 7]. With the dual unit every term from the third on is zero: the series ends by itself, and the part with ε is the derivative, for any <i>h</i> [@rehner, Eq. 4].',
-  symbols: [['<i>E</i>', 'the unit: i or ε'], ['<i>h</i>', 'step, a real number']],
+  math: [`i² = −1: &emsp; <i>f</i>(<i>x</i> + i<i>h</i>) = (<i>f</i> − ${frac('<i>h</i>²', '2')} <i>f</i>″ + …) + i (<i>h f</i>′ − ${frac('<i>h</i>³', '6')} <i>f</i>‴ + …)`, 'ε² = 0: &emsp; <i>f</i>(<i>x</i> + <i>h</i>ε) = <i>f</i> + <i>h f</i>′ ε'],
+  text: 'The Taylor series of an analytic function for a step <i>h</i> along the imaginary unit i and along the dual unit ε. With i the higher terms fall back into the real and the imaginary part in turn [@martins, Eq. 7]. With ε every term from the third on is zero: the series ends by itself, and the part with ε is the derivative, for any <i>h</i> [@rehner, Eq. 4].',
+  symbols: [['i', 'imaginary unit'], ['ε', 'dual unit'], ['<i>h</i>', 'step, a real number']],
 });
 export const EQ_FOUR = callout({
   title: 'Four Ways to a Derivative',
