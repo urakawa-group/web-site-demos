@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  PC-SAFT · Confinement: a pure fluid in a pore that is open to a bulk fluid at T and p, from the density
+  PC-SAFT | Confinement: a pure fluid in a pore that is open to a bulk fluid at T and p, from the density
   functional of Sauer and Gross 2017 with a wall potential. Three geometries (slit, cylinder, sphere) and three
   walls (hard, Lennard-Jones 9-3, Steele 10-4-3). Four panels: the pore to scale with the fluid in it, the wall
   potential over the distance from the wall, the density across the pore (the stable state, and the metastable one
@@ -42,7 +42,7 @@
 <body>
 <main class="page-wb" data-word="case">
   <div class="wb-head">
-    <p class="crumbs"><a href="../index.html">PC-SAFT</a> · Confinement</p>
+    <p class="crumbs"><a href="../index.html">PC-SAFT</a> | Confinement</p>
     <h1>PC-SAFT: Confinement</h1>
     <p class="lead">A fluid between walls a few molecules apart: it stands in layers, and it condenses below its vapour pressure. Change the geometry of the pore and its wall, and see how much it holds.</p>
     <div class="wb-banner" role="status"><button type="button" class="term-i" aria-label="what takes the time" aria-describedby="whyI">i</button><span><b>Not instant: about half a second per state.</b></span><span class="wb-busy" id="busy"></span><progress id="bar" max="1" value="0" aria-label="states computed"></progress><span class="wb-more" id="whyI" hidden><span class="tip-title">What takes the time</span><p>Every state is a density profile on a grid of 0.1 Å, solved by 50 to 300 rounds of iteration, and each round averages the density over spheres around every grid point. At each pressure the pore is solved twice, from the gas and from the liquid: 2 states for the pressure on the left and 26 for the isotherm of panel 4. A change of a setting stops the running state and starts over with the new one.</p></span></div>
@@ -86,25 +86,25 @@
 
   <div class="wb-center">
     <section class="panel">
-      <h3>1 · The Pore</h3>
+      <h3>1. The Pore</h3>
       <p class="sub" id="subPore"></p>
       <div class="legend" id="legPore"></div>
       <canvas id="cPore"></canvas>
     </section>
     <section class="panel">
-      <h3>2 · Wall Potential</h3>
+      <h3>2. Wall Potential</h3>
       <p class="sub" id="subWall"></p>
       <div class="legend" id="legWall"></div>
       <canvas id="cWall"></canvas>
     </section>
     <section class="panel">
-      <h3>3 · Density in the Pore</h3>
+      <h3>3. Density in the Pore</h3>
       <p class="sub" id="subRho"></p>
       <div class="legend" id="legRho"></div>
       <canvas id="cRho"></canvas>
     </section>
     <section class="panel">
-      <h3>4 · How Much the Pore Holds</h3>
+      <h3>4. How Much the Pore Holds</h3>
       <p class="sub" id="subIso"></p>
       <div class="legend" id="legIso"></div>
       <canvas id="cIso"></canvas>

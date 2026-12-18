@@ -1,5 +1,5 @@
 /**
- * MCR-ALS · Solvers Compared, without the page: the settings, the cases with their texts, and
+ * MCR-ALS | Solvers Compared, without the page: the settings, the cases with their texts, and
  * solve() and spreadOf(), which run the four solvers on the same data and guess and from five guesses.
  * No drawing and no document in here, so tests/claims.mjs can run every case
  * and check what its text says.

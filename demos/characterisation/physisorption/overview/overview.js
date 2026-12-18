@@ -1,5 +1,5 @@
 /**
- * N₂ Physisorption · Types and Loops at a Glance: every isotherm type and hysteresis loop of the IUPAC
+ * N₂ Physisorption | Types and Loops at a Glance: every isotherm type and hysteresis loop of the IUPAC
  * classification as one small plot, each computed from the stored material the workbench page uses for that
  * case (material.js). Nothing to set here; a click on a plot opens the case on From Pores to Isotherm.
  */

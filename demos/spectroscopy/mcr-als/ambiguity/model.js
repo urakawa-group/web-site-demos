@@ -1,5 +1,5 @@
 /**
- * MCR-ALS · Ambiguity, without the page: the settings, the cases with their texts, and
+ * MCR-ALS | Ambiguity, without the page: the settings, the cases with their texts, and
  * solve() and mix(): the data of two species, and what the mixing by T makes of them.
  * No drawing and no document in here, so tests/claims.mjs can run every case
  * and check what its text says.

@@ -1,5 +1,5 @@
 /**
- * Generalized Complex Numbers · A Derivative from One Evaluation: the page. State, controls and drawing; the numbers come from
+ * Generalized Complex Numbers | A Derivative from One Evaluation: the page. State, controls and drawing; the numbers come from
  * model.js. See the comment block in index.html.
  */
 import { initShell } from '../../../../assets/shell.js';
@@ -23,7 +23,7 @@ const GENERAL = `<h2>What This Page Shows</h2>
   <p>The derivative of a function at one point, computed four ways. Two of them are differences of function values, with a step <i>h</i> along the real axis. The complex step takes its step along the imaginary unit and reads the derivative off the imaginary part [@martins, Eq. 6]. The dual number takes the step along a unit whose square is zero [@rehner, Eq. 4]. Panel 3 is the error of each against the derivative in closed form, over the step.</p>
   <p>The two differences have a best step: larger, the Taylor series is cut off too early; smaller, the subtraction loses the digits. The complex step has only the first of the two problems and none in practice, because its step can be made 10⁻²⁰ or smaller. Rehner and Bauer see no advantage of the complex step over dual numbers: it is the same idea with a unit that still needs a small step [@rehner].</p>
   <h2>Using the Plots</h2>
-  <p>Drag the green ruler in panel 3 to set the step; an error within rounding, below 5 × 10⁻¹⁶, is drawn on the bottom line. Pick the function on the left. A case only sets values; hover it for what it shows.</p>`;
+  <p>Drag the green ruler in panel 3 to set the step; an error within rounding, below 5 · 10⁻¹⁶, is drawn on the bottom line. Pick the function on the left. A case only sets values; hover it for what it shows.</p>`;
 
 /* ---------------------------------------------------------------------------
    Engine
@@ -171,7 +171,7 @@ function renderRail() {
   const changed = $('caseSelect').classList.contains('changed');
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
-    rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }), `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+    rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }), `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }),
   ].join('');
 }

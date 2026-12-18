@@ -1,5 +1,5 @@
 /**
- * Generalized Complex Numbers · Three Number Systems: the page. State, controls and drawing; the numbers come from model.js.
+ * Generalized Complex Numbers | Three Number Systems: the page. State, controls and drawing; the numbers come from model.js.
  * See the comment block in index.html.
  */
 import { initShell } from '../../../../assets/shell.js';
@@ -254,7 +254,7 @@ function drawTable() {
   r += tipRow(`${z1} + ${z2}`, pair(R.sum), 'Their sum: part by part, the same in every number system.');
   r += tipRow(`${z1} ${z2}`, pair(R.zw), 'Their product in this number system.', PROD, eq);
   r += tipRow(`${z1} / ${z2}`, pair(R.quot.value), `Their quotient: ${z1} times the inverse of ${z2}; none where ${z2} has the norm 0.`, NORM, eq);
-  r += tipRow(`<i>N</i>(${z1}) · <i>N</i>(${z2})`, `${num(R.normZ, 4)} · ${num(R.normW, 4)}`, 'The norms: zero where a number has no inverse.', NORM, eq);
+  r += tipRow(`<i>N</i>(${z1}) | <i>N</i>(${z2})`, `${num(R.normZ, 4)} | ${num(R.normW, 4)}`, 'The norms: zero where a number has no inverse.', NORM, eq);
   r += tipRow(`${z1}⁻¹`, pair(R.inverse), `Inverse of ${z1}: its conjugate over its norm.`, NORM, eq);
   $('readout').innerHTML = r;
   $('sideNote').innerHTML = 'Hover a row for what it is and the equation behind it.';
@@ -301,8 +301,8 @@ function relabel() {
   controls.fill(document.querySelector('.sgroup[data-g="numbers"]'));
 }
 const sums = foldingGroups(() => ({
-  relation: `${uH()}² = ${relH()} · ${KIND_NAME[R.kind]}`, angle: `<i>θ</i> = ${thetaStr(state.s.theta)}`,
-  numbers: `<i>z</i><sub>1</sub> = ${num(state.s.a, 3)}, ${num(state.s.b, 3)} · <i>z</i><sub>2</sub> = ${num(state.s.c, 3)}, ${num(state.s.d, 3)}`,
+  relation: `${uH()}² = ${relH()} | ${KIND_NAME[R.kind]}`, angle: `<i>θ</i> = ${thetaStr(state.s.theta)}`,
+  numbers: `<i>z</i><sub>1</sub> = ${num(state.s.a, 3)}, ${num(state.s.b, 3)} | <i>z</i><sub>2</sub> = ${num(state.s.c, 3)}, ${num(state.s.d, 3)}`,
 }));
 segClick('canon', v => { const rel = RELATIONS[v]; if (rel) { state.s.p = rel.p; state.s.q = rel.q; update(); } });
 segClick('mapSeg', v => { state.s.map = v; compute(); draw(); });
@@ -344,7 +344,7 @@ function renderRail() {
   const changed = $('caseSelect').classList.contains('changed');
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
-    rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }), `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+    rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }), `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }), rail.rule,
     ...Object.entries(RELATIONS).map(([k, rel]) => rail.btn('canon', rel.unit, `${KIND_NAME[k]} numbers`, { text: true, v: k, on: rel.p === state.s.p && rel.q === state.s.q })),
   ].join('');

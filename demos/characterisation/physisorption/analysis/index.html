@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  N₂ Physisorption · From Isotherm to Pores: the measured points of the isotherm of a made-up solid, and what an
+  N₂ Physisorption | From Isotherm to Pores: the measured points of the isotherm of a made-up solid, and what an
   instrument report computes from them. Four panels: the isotherm with the range and the curve of the chosen
   isotherm equation (BET, Langmuir, Freundlich or Temkin); the plot in which that equation is a line, or
   Rouquerol's transform n(1 − x); the t-plot; and the BJH pore size distribution over the pores the solid really
@@ -47,7 +47,7 @@
 <body>
 <main class="page-wb" data-word="case">
   <div class="wb-head">
-    <p class="crumbs"><a href="../index.html">N₂ Physisorption</a> · From Isotherm to Pores</p>
+    <p class="crumbs"><a href="../index.html">N₂ Physisorption</a> | From Isotherm to Pores</p>
     <h1>N₂ Physisorption: From Isotherm to Pores</h1>
     <p class="lead">What a report computes from a nitrogen isotherm: BET area, t-plot, total pore volume and the BJH pore size distribution, on a solid whose pores are known, so every number can be checked.</p>
   </div>
@@ -116,25 +116,25 @@
 
   <div class="wb-center">
     <section class="panel">
-      <div class="title-row"><h3>1 · Isotherm</h3><span class="seg view-seg tight" id="xview"><button type="button" data-v="lin" title="the pressure axis of panels 1 and 2 linear">linear</button><button type="button" data-v="log" title="the pressure axis of panels 1 and 2 on a log scale: spreads out the low pressures">log</button></span></div>
+      <div class="title-row"><h3>1. Isotherm</h3><span class="seg view-seg tight" id="xview"><button type="button" data-v="lin" title="the pressure axis of panels 1 and 2 linear">linear</button><button type="button" data-v="log" title="the pressure axis of panels 1 and 2 on a log scale: spreads out the low pressures">log</button></span></div>
       <p class="sub" id="subIso"></p>
       <div class="legend" id="legIso"></div>
       <canvas id="cIso"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>2 · The Equation as a Line</h3><span class="seg view-seg tight" id="view2"><button type="button" data-v="fit" title="the coordinates in which the chosen equation is a line">line</button><button type="button" data-v="rouquerol" title="n(1 − x), for BET: the range of the fit must end before its maximum">n(1 − x)</button></span></div>
+      <div class="title-row"><h3>2. The Equation as a Line</h3><span class="seg view-seg tight" id="view2"><button type="button" data-v="fit" title="the coordinates in which the chosen equation is a line">line</button><button type="button" data-v="rouquerol" title="n(1 − x), for BET: the range of the fit must end before its maximum">n(1 − x)</button></span></div>
       <p class="sub" id="subBet"></p>
       <div class="legend" id="legBet"></div>
       <canvas id="cBet"></canvas>
     </section>
     <section class="panel">
-      <h3>3 · t-Plot</h3>
+      <h3>3. t-Plot</h3>
       <p class="sub" id="subT"></p>
       <div class="legend" id="legT"></div>
       <canvas id="cT"></canvas>
     </section>
     <section class="panel">
-      <h3>4 · Pore Size Distribution by BJH</h3>
+      <h3>4. Pore Size Distribution by BJH</h3>
       <p class="sub" id="subPsd"></p>
       <div class="legend" id="legPsd"></div>
       <canvas id="cPsd"></canvas>

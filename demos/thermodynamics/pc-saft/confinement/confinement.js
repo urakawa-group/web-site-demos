@@ -1,5 +1,5 @@
 /**
- * PC-SAFT · Confinement: a pure fluid in a slit, a cylinder or a sphere, from the density functional of Sauer and
+ * PC-SAFT | Confinement: a pure fluid in a slit, a cylinder or a sphere, from the density functional of Sauer and
  * Gross 2017 with a wall potential. The functional runs in a worker (worker.js), one state at a time: first the
  * two states at the pressure set on the left, then those of the isotherm in panel 4. A change of a setting stops
  * the worker and starts a new one. See the comment block in index.html.
@@ -138,7 +138,7 @@ const amountOf = (geo, a) => (geo === 'slit' ? [`${sig(a * 100)}`, 'nm⁻²'] : 
 function drawTable() {
   const st = state.s, now = nowStates(), at = now?.stable, eq = t => eqNumber(EQUATIONS, t), row = (l, v, w, b) => tipRow(l, v, w, b, eq), u = S.sub;
   let r = `<tr><th colspan="2">fluid: ${S.par.name}, ${S.par.label}</th></tr>`;
-  r += row('<i>m</i> · <i>σ</i> / Å', `${f(u.m, 3)} · ${f(u.sigma, 3)}`, 'Segments per molecule and their diameter, as published.', 'The Functional');
+  r += row('<i>m</i> | <i>σ</i> / Å', `${f(u.m, 3)} | ${f(u.sigma, 3)}`, 'Segments per molecule and their diameter, as published.', 'The Functional');
   r += row('<i>ε</i>/<i>k</i> / K', f(u.eps, 1), 'Depth of the well between two segments, as published.', 'The Functional');
   r += row(`${SIG} / Å`, f((u.sigma + st.sigmaS) / 2, 2), 'Fluid with solid: the mean of the two diameters. No molecule comes closer to a hard wall.', BOX_WALL);
   r += row(`${EPS}/<i>k</i> / K`, st.wall === 'hard' ? '–' : f(Math.sqrt(u.eps * st.epsS), 1), 'Fluid with solid: the geometric mean of the two energies.', BOX_WALL);
@@ -160,7 +160,7 @@ function drawTable() {
 /** How far the worker is: what it computes now, and how many of the states of this setting are done. */
 function drawBusy() {
   const all = [...S.now, ...S.iso.flat()], done = all.filter(j => results.has(j.key)).length;
-  $('busy').textContent = done < all.length && busy ? `${busy.start === 'empty' ? 'filling' : 'emptying'} at ${pStr(busy.p)} · ${done + 1} of ${all.length}` : 'all done';
+  $('busy').textContent = done < all.length && busy ? `${busy.start === 'empty' ? 'filling' : 'emptying'} at ${pStr(busy.p)} | ${done + 1} of ${all.length}` : 'all done';
   $('bar').value = done / all.length;
 }
 function draw() { if (!S) return; drawPanels(); drawTable(); drawBusy(); sums(); controls.refresh(); }
@@ -215,7 +215,7 @@ function renderRail() {
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
     rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }),
-      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }), rail.rule,
     rail.fly('geo', rail.btn('geoFly', GEO_NAME[state.s.geo][0].toUpperCase(), 'Geometry', { text: true }),
       `<div class="fly-title">Geometry</div>${Object.keys(GEO_NAME).map(g => rail.item('geo', g, GEO_NAME[g], g === state.s.geo)).join('')}`),

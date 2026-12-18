@@ -1,5 +1,5 @@
 /**
- * PC-SAFT · Interfaces: the planar interface between vapour and liquid of a
+ * PC-SAFT | Interfaces: the planar interface between vapour and liquid of a
  * pure substance from the density functional of Sauer and Gross 2017. The
  * functional runs in a worker (worker.js), one temperature at a time: first
  * the temperature set on the left, then those of panels 3 and 4. See the
@@ -116,16 +116,16 @@ function drawTable() {
   const st = state.s, at = atNow(), tu = controls.unit('T'), eq = t => eqNumber(EQUATIONS, t), row = (l, v, w, b) => tipRow(l, v, w, b, eq);
   const GP = 'Grand Potential and Surface Tension', DP = 'The Density Profile', u = S.sub;
   let r = `<tr><th colspan="2">parameters: ${S.par.label}</th></tr>`;
-  r += row('<i>m</i> · <i>σ</i> / Å', `${f(u.m, 4)} · ${f(u.sigma, 4)}`, 'Segments per molecule and their diameter, as published.', 'The Functional');
+  r += row('<i>m</i> | <i>σ</i> / Å', `${f(u.m, 4)} | ${f(u.sigma, 4)}`, 'Segments per molecule and their diameter, as published.', 'The Functional');
   r += row('<i>ε</i>/<i>k</i> / K', f(u.eps, 2), 'Well depth, as published.', 'Dispersion at a Weighted Density');
-  if (u.kappa > 0) r += row('<i>κ</i><sup>AB</sup> · <i>ε</i><sup>AB</sup>/<i>k</i>', `${f(u.kappa, 4)} · ${f(u.epsAB, 0)}`, `Hydrogen bond volume and energy, ${u.scheme ?? '2B'}.`, 'Association at the Interface');
+  if (u.kappa > 0) r += row('<i>κ</i><sup>AB</sup> | <i>ε</i><sup>AB</sup>/<i>k</i>', `${f(u.kappa, 4)} | ${f(u.epsAB, 0)}`, `Hydrogen bond volume and energy, ${u.scheme ?? '2B'}.`, 'Association at the Interface');
   r += `<tr><th colspan="2">interface at ${tStr(st.T)}</th></tr>`;
   r += row(`<i>T</i><sub>c</sub> / ${tu.u}`, sig(S.Tc && tu.to(S.Tc)), 'The model\'s critical temperature: above it there is no interface.', null);
   r += row('<i>p</i><sup>sat</sup> / bar', at ? sig(bar(at.sat.p)) : '–', 'Vapour pressure: the pressure of both bulk phases.', GP);
-  r += row('<i>ρ</i><sup>V</sup> · <i>ρ</i><sup>L</sup> / mol L⁻¹', at ? `${sig(molL(at.sat.rhoV))} · ${sig(molL(at.sat.rhoL))}` : '–', 'The bulk densities the profile runs between.', DP);
+  r += row('<i>ρ</i><sup>V</sup> | <i>ρ</i><sup>L</sup> / mol L⁻¹', at ? `${sig(molL(at.sat.rhoV))} | ${sig(molL(at.sat.rhoL))}` : '–', 'The bulk densities the profile runs between.', DP);
   r += row('<i>γ</i> / mN m⁻¹', at ? f(at.gamma, 2) : '–', 'Surface tension: the area of panel 2.', GP);
   r += row('width / Å', at ? f(at.width, 2) : '–', 'Distance over which the density goes from 10 to 90 % of the way from vapour to liquid.', DP);
-  if (at?.X) r += row('<i>X</i><sup>V</sup> · <i>X</i><sup>L</sup>', `${f(at.X[0], 3)} · ${f(at.X.at(-1), 3)}`, 'Fraction of sites not hydrogen-bonded, at the vapour end and the liquid end of the profile.', 'Association at the Interface');
+  if (at?.X) r += row('<i>X</i><sup>V</sup> | <i>X</i><sup>L</sup>', `${f(at.X[0], 3)} | ${f(at.X.at(-1), 3)}`, 'Fraction of sites not hydrogen-bonded, at the vapour end and the liquid end of the profile.', 'Association at the Interface');
   r += row('grid', at ? `${at.z.length} points, ${f(at.z.length * (at.z[1] - at.z[0]), 0)} Å` : '–', 'The profile is solved on this grid, 0.1 Å apart; the box widens near the critical point.', DP);
   r += row('residual', at ? sig(at.error) : '–', 'How far the last profile is from solving the equation, relative to the liquid density.', DP);
   $('readout').innerHTML = r;
@@ -171,7 +171,7 @@ function renderRail() {
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
     rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }),
-      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changedCase ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changedCase }), rail.rule,
     rail.fly('sub', rail.btn('subFly', S.par.formula, 'Substance', { text: true }),
       `<div class="fly-title">Substance</div>${SUBSTANCES.map(p => rail.item('sub', p.id, p.name, p.id === state.s.sub)).join('')}`),

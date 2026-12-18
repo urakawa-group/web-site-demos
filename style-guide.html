@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Style Guide · Urakawa Group Demos</title>
+<title>Style Guide | Urakawa Group Demos</title>
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
@@ -48,7 +48,7 @@
   for (const g of T.TYPE_GROUPS) {
     sec(`Type: ${g.title}`, g.note, `<table class="sg-type">${g.roles.map(r =>
       `<tr><td><span style="font-size:var(--t-${r.key}-size);font-weight:var(--t-${r.key}-weight);color:var(--t-${r.key}-color);font-family:var(--t-${r.key}-ff);letter-spacing:var(--t-${r.key}-ls);text-transform:var(--t-${r.key}-tt);font-style:var(--t-${r.key}-fs);${r.color === 'on-accent' ? 'background:var(--accent-strong);padding:2px 6px;' : ''}">${esc(r.label)}</span></td>
-        <td><code>--t-${r.key}</code><br><span class="val">${r.size} · ${r.weight} · ${r.color}${r.family === 'mono' ? ' · mono' : ''}</span></td><td class="use">${esc(r.usage)}</td></tr>`).join('')}</table>`);
+        <td><code>--t-${r.key}</code><br><span class="val">${r.size} | ${r.weight} | ${r.color}${r.family === 'mono' ? ' | mono' : ''}</span></td><td class="use">${esc(r.usage)}</td></tr>`).join('')}</table>`);
   }
 
   const scale = (title, map) => `<h3 class="sg-h3">${title}</h3><table class="sg-type">${Object.entries(map).map(([k, t]) =>
@@ -58,7 +58,7 @@
 
 
   sec('Charts', 'A closed frame, ticks outside, labels as quantity / unit, everything inside the plot lowercase. The specimen below is drawn by assets/plot.js with the data-role colours.',
-    `<div class="sg-chart"><div class="panel"><h3>1 · Specimen Plot</h3><p class="sub">Red and blue: the two half-periods. Dashed: the stimulus. Green: the one trace to look at.</p><canvas id="specimen"></canvas></div>
+    `<div class="sg-chart"><div class="panel"><h3>1. Specimen Plot</h3><p class="sub">Red and blue: the two half-periods. Dashed: the stimulus. Green: the one trace to look at.</p><canvas id="specimen"></canvas></div>
      <table class="sg-type">${T.CHART_DOCS.map(c => `<tr><td>${esc(c.name)}</td><td class="val">${esc(c.value)}</td><td class="use">${esc(c.usage)}</td></tr>`).join('')}</table></div>`);
 
   sec('Writing Rules', '', `<table class="sg-type">${T.WRITING_RULES.map(r => `<tr><td><b>${esc(r.rule)}</b></td><td class="use" colspan="2">${r.detail}</td></tr>`).join('')}</table>`);

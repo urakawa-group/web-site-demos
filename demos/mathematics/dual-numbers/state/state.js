@@ -1,5 +1,5 @@
 /**
- * Generalized Complex Numbers · An Equation of State: the page. State, controls and drawing; the numbers come from model.js.
+ * Generalized Complex Numbers | An Equation of State: the page. State, controls and drawing; the numbers come from model.js.
  * See the comment block in index.html.
  */
 import { initShell } from '../../../../assets/shell.js';
@@ -180,7 +180,7 @@ const controls = valueControls({
   bindOf: key => ({ ...BIND[key], get: () => state.s[key], set: v => { state.s[key] = clamp(v, ...LIMITS[key]); }, caseV: () => caseS()[key], redraw: 'update' }),
   update, draw,
 });
-const sums = foldingGroups(() => ({ state: `${num(state.s.T, 4)} K · ${num(R.v * 1e6, 3)} cm³ mol⁻¹ · ${num(R.at.p / 1e5, 3)} bar` }));
+const sums = foldingGroups(() => ({ state: `${num(state.s.T, 4)} K | ${num(R.v * 1e6, 3)} cm³ mol⁻¹ | ${num(R.at.p / 1e5, 3)} bar` }));
 segClick('seed', v => { if (v in SEEDS) { state.s.seed = v; update(); } });
 segClick('prop', v => { if (v in PROPS) { state.s.prop = v; draw(); } });
 const ruler = (id, plotOf) => dragRuler($(id), { plotOf, rulerXs: () => (plotOf() ? [plotOf().X(state.s.lv)] : []), onDrag: px => { state.s.lv = clamp(+plotOf().xAt(px).toFixed(2), ...LIMITS.lv); update(); } });
@@ -191,7 +191,7 @@ function renderRail() {
   const changed = $('caseSelect').classList.contains('changed');
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
-    rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }), `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+    rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }), `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }),
   ].join('');
 }

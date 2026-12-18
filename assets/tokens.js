@@ -202,7 +202,7 @@ export const TYPE_GROUPS = [
       { key: 'control-value', label: 'Control value', usage: 'The current value beside a control label', size: '14px', weight: 600, color: 'ink-900' },
       { key: 'button',        label: 'Button',        usage: 'View switch, play, menu items', size: '14.5px', weight: 600, color: 'ink-700' },
       { key: 'case-current',  label: 'Current case',  usage: 'The case selector closed: the case on screen, beside the title', size: '17px', weight: 600, color: 'accent' },
-      { key: 'panel-title',   label: 'Panel title',   usage: 'Numbered: "1 · Time Domain"', size: '16px', weight: 600, color: 'ink-900' },
+      { key: 'panel-title',   label: 'Panel title',   usage: 'Numbered: "1. Time Domain"', size: '16px', weight: 600, color: 'ink-900' },
       { key: 'panel-sub',     label: 'Panel subtitle', usage: 'One line under a panel title: how to read the plot', size: '13.5px', weight: 400, color: 'ink-500', lh: '1.4' },
       { key: 'formula',       label: 'Formula',       usage: 'The equation in an equation callout. Fractions stack, an integral carries its limits; running prose keeps 2/π on one line. The callout around it: header in panel-title, explanation and symbol list in panel-sub', size: '19px', weight: 400, color: 'ink-900', lh: '1.4' },
       { key: 'table',         label: 'Table',         usage: 'The readout table under the panels', size: '14px', weight: 400, color: 'ink-700' },
@@ -274,7 +274,7 @@ export const PAGE_LAYOUT = {
   'Demo head':      { value: '2 : 1', usage: 'Title and lead on the left two thirds, the case selector on the right third, top-aligned' },
   'Panel grid':     { value: '2 × 2 from mid', usage: 'Four panels, one column on a compact shell' },
   'Header':         { value: '56px band', usage: 'Accent-strong band, wordmark left, links right' },
-  'Workbench':      { value: '360px · rest · 340px', usage: 'A page with cases on a wide screen: settings panel left, plots in the centre sized to the window, values panel right; both panels full height and collapsible, the left one to a rail of quick switches' },
+  'Workbench':      { value: '360px | rest | 340px', usage: 'A page with cases on a wide screen: settings panel left, plots in the centre sized to the window, values panel right; both panels full height and collapsible, the left one to a rail of quick switches' },
 };
 
 /* ---------------------------------------------------------------------------
@@ -333,6 +333,7 @@ export const CHART_DOCS = [
 export const WRITING_RULES = [
   { rule: 'No em dashes', detail: 'A comma, a period or a separate sentence. The en dash is for ranges (967–978) and for a dimensionless unit (fraction / –).' },
   { rule: 'Title Case for headings', detail: 'Page titles, section and panel titles capitalise every major word and keep articles and short prepositions small: "Reading the Phase Domain". Everything inside a plot is lowercase.' },
+  { rule: 'The middle dot multiplies, and only that', detail: 'A product is written with ·, numbers as well as quantities: 2 · 3, 4 · 10⁸, (n/2) · 0.953 nm. × is kept for dimensions (a 2 × 2 matrix, q × m). The dot never separates: a list or a pair of values takes |, a breadcrumb |, and a numbered item a full stop ("3. Panel Title").' },
   { rule: 'Axis labels read quantity / unit', detail: '"time / T", "wavenumber / cm⁻¹", "phase-resolved absorbance / –". Running text says "in cm⁻¹" instead.' },
   { rule: 'Fractions stack in a formula box, not in prose', detail: 'A formula box sets 2/T, (360° − φ<sub>max</sub>)/360° and 1/√(1 + (ωτ)²) as stacked fractions; running text writes them on one line.' },
   { rule: 'Units in powers', detail: 'm² s⁻¹, mol m⁻³ s⁻¹, never m²/s.' },

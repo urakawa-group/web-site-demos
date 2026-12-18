@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Rank · EFA: the rank in time. The SVD of the first k spectra (forward)
+  Rank | EFA: the rank in time. The SVD of the first k spectra (forward)
   and of the last ones (backward), with the noise level of each part; a new
   singular value above it marks a species appearing (forward) or still
   present (backward). Paired first in, first out, they give each species a
@@ -49,7 +49,7 @@
 <body>
 <main class="page-wb" data-word="case">
   <div class="wb-head">
-    <p class="crumbs"><a href="../index.html">Rank</a> · EFA</p>
+    <p class="crumbs"><a href="../index.html">Rank</a> | EFA</p>
     <h1>Evolving Factor Analysis: When Each Species Is There</h1>
     <p class="lead">The SVD repeated on growing parts of the data, forward and backward in time. Drag the green line through the run, watch singular values rise and fall, and read off a window for each species.</p>
   </div>
@@ -96,25 +96,25 @@
 
   <div class="wb-center">
     <section class="panel">
-      <div class="title-row"><h3>1 · Data Matrix</h3><span class="seg view-seg" id="view1"><button type="button" data-v="spectra">spectra</button><button type="button" data-v="map">map</button><button type="button" data-v="truth">species</button></span></div>
+      <div class="title-row"><h3>1. Data Matrix</h3><span class="seg view-seg" id="view1"><button type="button" data-v="spectra">spectra</button><button type="button" data-v="map">map</button><button type="button" data-v="truth">species</button></span></div>
       <p class="sub" id="subData"></p>
       <div class="legend" id="legData"></div>
       <canvas id="cData"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>2 · Evolving Factors</h3><span class="seg view-seg" id="view2"><button type="button" data-v="evolving">evolving</button><button type="button" data-v="window">window</button></span></div>
+      <div class="title-row"><h3>2. Evolving Factors</h3><span class="seg view-seg" id="view2"><button type="button" data-v="evolving">evolving</button><button type="button" data-v="window">window</button></span></div>
       <p class="sub" id="subEfa"></p>
       <div class="legend" id="legEfa"></div>
       <canvas id="cEfa" class="interactive"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>3 · Windows</h3><span class="seg view-seg" id="view4"><button type="button" data-v="windows">windows</button><button type="button" data-v="profiles">profiles</button><button type="button" data-v="help">HELP</button></span></div>
+      <div class="title-row"><h3>3. Windows</h3><span class="seg view-seg" id="view4"><button type="button" data-v="windows">windows</button><button type="button" data-v="profiles">profiles</button><button type="button" data-v="help">HELP</button></span></div>
       <p class="sub" id="subWin"></p>
       <div class="legend" id="legWin"></div>
       <canvas id="cWin" class="interactive"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>4 · Matrix</h3><span class="seg view-seg" id="view3"><button type="button" data-v="blocks">blocks</button><button type="button" data-v="numbers">numbers</button></span></div>
+      <div class="title-row"><h3>4. Matrix</h3><span class="seg view-seg" id="view3"><button type="button" data-v="blocks">blocks</button><button type="button" data-v="numbers">numbers</button></span></div>
       <p class="sub" id="subMat"></p>
       <div class="legend" id="legMat"></div>
       <canvas id="cMat"></canvas>

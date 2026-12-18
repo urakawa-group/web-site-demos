@@ -19,7 +19,7 @@
  *   s            singular values of the scaled, centred spectra
  *   level        what noise alone gives as the largest of them
  *   bend         s[1] / s[0]: how far the path is from a straight line
- *   moves        s[1] stands above thr × level
+ *   moves        s[1] stands above thr · level
  *   scores       [t₁, t₂] of every spectrum used: a line, or an arc
  */
 import { svd } from '../../../assets/linalg.js';

@@ -1,5 +1,5 @@
 /**
- * The plots of PC-SAFT · Mixtures: the three pair potentials, the p-x-y
+ * The plots of PC-SAFT | Mixtures: the three pair potentials, the p-x-y
  * diagram with its tie line, the fugacity coefficients of the feed over
  * pressure, and the y-x diagram. The numbers come from model.js; nothing is
  * computed here that a case text states.

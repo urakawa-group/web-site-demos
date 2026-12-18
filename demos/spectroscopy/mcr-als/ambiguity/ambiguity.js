@@ -1,5 +1,5 @@
 /**
- * MCR-ALS · Ambiguity: two species, their true profiles and spectra, and a
+ * MCR-ALS | Ambiguity: two species, their true profiles and spectra, and a
  * matrix T that mixes them without changing the fit. The plane of (a, b)
  * with the area non-negativity allows, the rotated profiles and spectra with
  * the band each can lie in, and the operation as blocks. See the comment
@@ -39,10 +39,10 @@ const SOURCES = {
 /* ---------------------------------------------------------------------------
    Settings: the data (_matrix/data.js) plus
      a, b   the off-diagonal elements of T = [1 a; b 1]
-     d      the scale of the first species (profile × d, spectrum / d)
+     d      the scale of the first species (profile · d, spectrum / d)
      nnC    concentrations must not be negative
      nnS    spectra must not be negative
-     tol    a curve may go below zero by tol × its maximum
+     tol    a curve may go below zero by tol · its maximum
      view1  'spectra' | 'map' | 'truth';  view2 'plane' | 'blocks' | 'numbers'
    The page has two species slots, A and B: T is 2 × 2, and its two free
    elements are the plane of panel 2. Data carried over from a Rank page keep
@@ -225,7 +225,7 @@ function drawTable() {
   if (!R) { $('readout').innerHTML = ''; $('sideNote').textContent = 'There is nothing to mix with one species: switch both on.'; return; }
   const A = keyA(), B = keyB(), pc = v => (Number.isFinite(v) ? (100 * v).toFixed(1) : 'all'), f3 = v => v.toFixed(3);
   const by = { C: 'C', S: 'S', '': 'edge' };
-  const rng = r => `${f3(r.lo)} … ${f3(r.hi)}`, who = r => `${by[r.loBy]} · ${by[r.hiBy]}`;
+  const rng = r => `${f3(r.lo)} … ${f3(r.hi)}`, who = r => `${by[r.loBy]} | ${by[r.hiBy]}`;
   const mark = ok => (ok ? '' : ` style="color:${C['map-neg-strong']}"`);
   $('readout').innerHTML = `<tr><th>negative, % of max</th><th style="color:${COLOR[A]}">${A}</th><th style="color:${COLOR[B]}">${B}</th></tr>
     <tr><td>profile</td><td>${pc(R.neg.cA)}</td><td>${pc(R.neg.cB)}</td></tr>
@@ -257,9 +257,9 @@ const caseS = () => CASES[state.idx].s;
 const data = dataControls(state, caseS);
 const onOff = v => (v ? 'on' : 'off');
 const sums = foldingGroups(() => ({
-  case: `${state.idx + 1} · ${CASES[state.idx].title}`,
-  rotation: `<i>a</i> ${state.s.a.toFixed(2)} · <i>b</i> ${state.s.b.toFixed(2)} · <i>d</i> ${state.s.d.toFixed(2)}`,
-  constraints: `<b>C</b> ${onOff(state.s.nnC)} · <b>S</b> ${onOff(state.s.nnS)} · ${(100 * state.s.tol).toFixed(1)} %`,
+  case: `${state.idx + 1}. ${CASES[state.idx].title}`,
+  rotation: `<i>a</i> ${state.s.a.toFixed(2)} | <i>b</i> ${state.s.b.toFixed(2)} | <i>d</i> ${state.s.d.toFixed(2)}`,
+  constraints: `<b>C</b> ${onOff(state.s.nnC)} | <b>S</b> ${onOff(state.s.nnS)} | ${(100 * state.s.tol).toFixed(1)} %`,
   ...data.summaries(),
 }));
 const STEP = 0.005, snapT = v => clamp(Math.round(v / STEP) * STEP, -R_MAX, R_MAX);
@@ -336,7 +336,7 @@ function renderRail() {
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
     rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }),
-      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }), rail.rule,
     rail.btn('truth', '0', 'Back to the truth: a = 0, b = 0, d = 1', { text: true }),
     rail.btn('nnC', 'C', `Non-negative concentrations: ${onOff(st.nnC)}. Click to switch`, { text: true, on: st.nnC }),

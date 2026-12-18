@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MCR-ALS · Cases: the method run to its stop on realistic mock data, with
+  MCR-ALS | Cases: the method run to its stop on realistic mock data, with
   every choice of an analysis on a control: the number of components, the
   initial guess (spectra from the data, evolving factor analysis, SVD
   loadings, random numbers), the solver (alternating least squares with
@@ -64,7 +64,7 @@
 <body>
 <main class="page-wb" data-word="case">
   <div class="wb-head">
-    <p class="crumbs"><a href="../index.html">MCR-ALS</a> · Cases</p>
+    <p class="crumbs"><a href="../index.html">MCR-ALS</a> | Cases</p>
     <h1>Cases: Constraints, Components and What Goes Wrong</h1>
     <p class="lead">The method run to its stop, with every choice of an analysis on a control. Seventeen cases, the everyday ones first: noise, similar species, a drifting baseline, a wrong number of components, and constraints that help or mislead.</p>
     <div class="wb-banner" role="status"><button type="button" class="term-i" aria-label="what takes the time" aria-describedby="whyT">i</button><span><b>Not instant: up to half a second per run, seconds with many rounds or 8 guesses.</b></span><span class="wb-busy" id="busy"></span><span class="wb-more" id="whyT" hidden><span class="tip-title">What takes the time</span><p>A run goes on until a round changes the residual error by less than the stop tolerance, or to the most rounds; every round is two fits with their constraints. On a laptop the cases take 0.04 to 0.4&nbsp;s. 500 rounds run to the end take about 2&nbsp;s, and the range over 8 initial guesses runs the same eight times more, up to about 20&nbsp;s. It runs in the background: the plots keep the last result, faded, until the new one is there, and a further change stops the running work and starts over.</p></span></div>
@@ -141,25 +141,25 @@
 
   <div class="wb-center">
     <section class="panel">
-      <div class="title-row"><h3>1 · Data Matrix</h3><span class="seg view-seg" id="view1"><button type="button" data-v="spectra">spectra</button><button type="button" data-v="map">map</button><button type="button" data-v="truth">species</button></span></div>
+      <div class="title-row"><h3>1. Data Matrix</h3><span class="seg view-seg" id="view1"><button type="button" data-v="spectra">spectra</button><button type="button" data-v="map">map</button><button type="button" data-v="truth">species</button></span></div>
       <p class="sub" id="subData"></p>
       <div class="legend" id="legData"></div>
       <canvas id="cData"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>2 · The Run</h3><span class="seg view-seg" id="view2"><button type="button" data-v="fit" title="the residual error after every round">fit</button><button type="button" data-v="residual" title="what the model leaves over, as a map">residual</button><button type="button" data-v="matrices" title="the model as matrices">matrices</button><button type="button" data-v="bands" title="fixed bands or a moving one: the spectra of a region, scaled to the same area">bands</button></span></div>
+      <div class="title-row"><h3>2. The Run</h3><span class="seg view-seg" id="view2"><button type="button" data-v="fit" title="the residual error after every round">fit</button><button type="button" data-v="residual" title="what the model leaves over, as a map">residual</button><button type="button" data-v="matrices" title="the model as matrices">matrices</button><button type="button" data-v="bands" title="fixed bands or a moving one: the spectra of a region, scaled to the same area">bands</button></span></div>
       <p class="sub" id="subRun"></p>
       <div class="legend" id="legRun"></div>
       <canvas id="cRun"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>3 · Concentrations</h3></div>
+      <div class="title-row"><h3>3. Concentrations</h3></div>
       <p class="sub" id="subC"></p>
       <div class="legend" id="legC"></div>
       <canvas id="cC"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>4 · Spectra</h3></div>
+      <div class="title-row"><h3>4. Spectra</h3></div>
       <p class="sub" id="subS"></p>
       <div class="legend" id="legS"></div>
       <canvas id="cS"></canvas>

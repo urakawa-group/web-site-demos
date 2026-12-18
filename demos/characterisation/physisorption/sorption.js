@@ -113,7 +113,7 @@ export function uptake(x, { w, v }, xFill, film = FILMS.hj) {
   }
   return sum;
 }
-/** Liquid volume of the film on an open surface of `area` m² g⁻¹: 1 m² × 1 nm = 10⁻³ cm³. */
+/** Liquid volume of the film on an open surface of `area` m² g⁻¹: 1 m² · 1 nm = 10⁻³ cm³. */
 export const externalFilm = (x, area, film = FILMS.hj) => area * film(x) * 1e-3;
 /** Micropores as a Langmuir term: full long before the first layer on the open surface is complete. */
 export const langmuir = (x, volume, K) => volume * K * x / (1 + K * x);

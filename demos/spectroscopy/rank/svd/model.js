@@ -1,5 +1,5 @@
 /**
- * Rank · SVD, without the page: the settings, the cases with their texts, and
+ * Rank | SVD, without the page: the settings, the cases with their texts, and
  * solve(): the singular values, the F-test, OPA-ALS and the residual error per number of components.
  * No drawing and no document in here, so tests/claims.mjs can run every case
  * and check what its text says.

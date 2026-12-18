@@ -1,5 +1,5 @@
 /**
- * Generalized Complex Numbers · Arithmetic, Step by Step, without the page: the settings, the cases with their texts, and
+ * Generalized Complex Numbers | Arithmetic, Step by Step, without the page: the settings, the cases with their texts, and
  * solve(). No drawing and no document in here, so tests/claims.mjs can run every case and check its text.
  *
  * Settings:
@@ -22,11 +22,11 @@ const cs = (fn, o = {}) => ({ fn, x: FUNCTIONS[fn].x0, kind: 'dual', lh: -20, st
 export const CASES = [
   {
     id: 'product', title: 'A Product: The Product Rule', s: cs('product'),
-    text: `<p><i>x</i> sin <i>x</i> at <i>x</i> = 1.2 in three steps: the input, its sine, their product. The input enters as 1.2 + 1ε. The sine carries cos(1.2) = 0.3624 in its part with ε; the product then holds 1.2 × 0.3624 + 1 × 0.9320 = 1.3669 there: the product rule, done by the multiplication itself.</p><p>Press play, or go through the steps with the arrow keys.</p>`,
+    text: `<p><i>x</i> sin <i>x</i> at <i>x</i> = 1.2 in three steps: the input, its sine, their product. The input enters as 1.2 + 1ε. The sine carries cos(1.2) = 0.3624 in its part with ε; the product then holds 1.2 · 0.3624 + 1 · 0.9320 = 1.3669 there: the product rule, done by the multiplication itself.</p><p>Press play, or go through the steps with the arrow keys.</p>`,
   },
   {
     id: 'cubic', title: 'A Power and a Difference', s: cs('cubic'),
-    text: `<p><i>x</i>³ − 2<i>x</i> at <i>x</i> = 1.5 in four steps. The power carries 3 × 1.5² = 6.75, the multiple 2, and their difference 4.75: sums and differences act on each part by itself.</p>`,
+    text: `<p><i>x</i>³ − 2<i>x</i> at <i>x</i> = 1.5 in four steps. The power carries 3 · 1.5² = 6.75, the multiple 2, and their difference 4.75: sums and differences act on each part by itself.</p>`,
   },
   {
     id: 'nested', title: 'A Function of a Function: The Chain Rule', s: cs('nested'),
@@ -43,12 +43,12 @@ export const CASES = [
 ];
 
 const SUB = ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'], v = i => `<i>v</i>${[...String(i)].map(c => SUB[c]).join('')}`;
-/** How a step is written, as html: v₃ = v₁ × v₂. */
+/** How a step is written, as html: v₃ = v₁ · v₂. */
 export function labelOf(st, i) {
   if (st.op === 'input') return `${v(0)} = <i>x</i>`;
   const [a, b] = st.args.map(v);
   if (st.op === 'fn') return `${v(i)} = ${st.name === 'pow' ? (st.par === 0.5 ? `√${a}` : `${a}<sup>${st.par}</sup>`) : st.name === 'log' ? `ln ${a}` : st.name.startsWith('abs') ? `|${a}|` : `${st.name} ${a}`}`;
-  return `${v(i)} = ${st.op === 'scale' ? `${st.par} × ${a}` : `${a} ${st.name} ${b}`}`;
+  return `${v(i)} = ${st.op === 'scale' ? `${st.par} · ${a}` : `${a} ${st.name} ${b}`}`;
 }
 /** What the rule of a step does to the part with the unit, in words and with the numbers of this step. */
 export function ruleOf(steps, i, scale, kind) {
@@ -56,9 +56,9 @@ export function ruleOf(steps, i, scale, kind) {
   const unit = kind === 'dual' ? 'the part with ε' : 'the imaginary part over <i>h</i>';
   if (st.op === 'input') return kind === 'dual' ? `The input enters as <i>x</i> + 1ε: its derivative with respect to itself is 1.` : `The input enters as <i>x</i> + i<i>h</i>. The imaginary part over <i>h</i> is 1.`;
   if (st.op === 'add' || st.op === 'sub') return `Sum rule: the parts ${st.op === 'add' ? 'add' : 'subtract'} one by one. In ${unit}: ${n(d(p))} ${st.name} ${n(d(q))} = ${own}.`;
-  if (st.op === 'scale') return `A real factor multiplies both parts: ${st.par} × ${n(d(p))} = ${own} in ${unit}.`;
-  if (st.op === 'mul') return `Product rule: <i>ab</i>′ + <i>a</i>′<i>b</i> = ${n(a(p))} × ${n(d(q))} + ${n(d(p))} × ${n(a(q))} = ${own} in ${unit}.`;
-  if (st.op === 'div') return `Quotient rule: (<i>a</i>′<i>b</i> − <i>ab</i>′)/<i>b</i>² = (${n(d(p))} × ${n(a(q))} − ${n(a(p))} × ${n(d(q))}) / ${n(a(q))}² = ${own} in ${unit}.`;
+  if (st.op === 'scale') return `A real factor multiplies both parts: ${st.par} · ${n(d(p))} = ${own} in ${unit}.`;
+  if (st.op === 'mul') return `Product rule: <i>ab</i>′ + <i>a</i>′<i>b</i> = ${n(a(p))} · ${n(d(q))} + ${n(d(p))} · ${n(a(q))} = ${own} in ${unit}.`;
+  if (st.op === 'div') return `Quotient rule: (<i>a</i>′<i>b</i> − <i>ab</i>′)/<i>b</i>² = (${n(d(p))} · ${n(a(q))} − ${n(a(p))} · ${n(d(q))}) / ${n(a(q))}² = ${own} in ${unit}.`;
   return `Chain rule: the function's own derivative at ${n(a(p))} times what arrives, ${n(d(p))}, gives ${own} in ${unit}.`;
 }
 

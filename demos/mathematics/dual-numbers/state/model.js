@@ -1,5 +1,5 @@
 /**
- * Generalized Complex Numbers · An Equation of State, without the page: the settings, the cases with their texts, and solve().
+ * Generalized Complex Numbers | An Equation of State, without the page: the settings, the cases with their texts, and solve().
  * No drawing and no document in here, so tests/claims.mjs can run every case and check its text.
  *
  * Settings:

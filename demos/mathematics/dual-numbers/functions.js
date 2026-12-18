@@ -103,7 +103,7 @@ export function errors2(F, x, y, h) {
   return { central: rel(D.central), complex: rel(D.complex), hyper: rel(D.hyper) };
 }
 
-const NAMES = { add: '+', sub: '−', mul: '×', div: '÷', scale: '×' };
+const NAMES = { add: '+', sub: '−', mul: '·', div: '÷', scale: '·' };
 /**
  * A function evaluated with every operation written down: the list of steps
  *   { op, name, args: [indices of earlier steps], par, out: [a, b] }

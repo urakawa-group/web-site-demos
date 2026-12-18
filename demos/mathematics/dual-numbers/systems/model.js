@@ -1,5 +1,5 @@
 /**
- * Generalized Complex Numbers · Three Number Systems, without the page: the settings, the cases with their texts, and solve().
+ * Generalized Complex Numbers | Three Number Systems, without the page: the settings, the cases with their texts, and solve().
  * No drawing and no document in here, so tests/claims.mjs can run every case and check its text.
  *
  * Settings:
@@ -27,7 +27,7 @@ export const CASES = [
   },
   {
     id: 'dual', title: 'x² = 0: Dual Numbers', s: cs({ p: 0 }),
-    text: `<p>The unit whose square is zero. The same product loses its term with ε²: 3 + 5ε, and 5 = 1 × (−1) + 2 × 3 is the product rule. e<sup>ε<i>θ</i></sup> = 1 + 0.785ε runs on the straight line <i>a</i> = 1: its series stops after two terms. Multiplying by it shears the plane.</p>`,
+    text: `<p>The unit whose square is zero. The same product loses its term with ε²: 3 + 5ε, and 5 = 1 · (−1) + 2 · 3 is the product rule. e<sup>ε<i>θ</i></sup> = 1 + 0.785ε runs on the straight line <i>a</i> = 1: its series stops after two terms. Multiplying by it shears the plane.</p>`,
   },
   {
     id: 'split', title: 'x² = +1: Split-Complex Numbers', s: cs({ p: 1 }),

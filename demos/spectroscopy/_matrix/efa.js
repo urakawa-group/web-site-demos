@@ -7,7 +7,7 @@
  *
  *   efa(X, { n, thr, noise, ne })
  *     n      species looked for
- *     thr    a singular value counts as signal above thr × the noise level of its part
+ *     thr    a singular value counts as signal above thr · the noise level of its part
  *     noise  standard deviation of the noise (0: a floor of 1e-6 of the largest singular value)
  *     ne     singular values kept per part (default 6)
  *   returns { G, r, fwd, bwd, lvF, lvB, n, nf, nb, present, Un, profiles }

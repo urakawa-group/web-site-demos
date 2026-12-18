@@ -1,5 +1,5 @@
 /**
- * Drawing for PC-SAFT · Confinement: the pore to scale, the wall potential over the distance from the wall, the
+ * Drawing for PC-SAFT | Confinement: the pore to scale, the wall potential over the distance from the wall, the
  * density across the pore, and the mean density over the pressure outside. No engine in here: the page hands
  * over what model.js and the worker computed.
  */

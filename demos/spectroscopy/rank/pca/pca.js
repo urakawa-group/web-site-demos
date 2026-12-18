@@ -1,5 +1,5 @@
 /**
- * Rank · PCA: the SVD after centring (and, to compare, autoscaling). Two
+ * Rank | PCA: the SVD after centring (and, to compare, autoscaling). Two
  * points of the spectra drawn against each other show what centring does
  * to a direction; the scree plots of raw, centred and autoscaled data show
  * what it does to the rank. See the comment block in index.html.
@@ -243,9 +243,9 @@ function update() { compute(); limits(); draw(); page.markChanged(); }
 const caseS = () => CASES[state.idx].s;
 const data = dataControls(state, caseS);
 const sums = foldingGroups(() => ({
-  case: `${state.idx + 1} · ${CASES[state.idx].title}`,
+  case: `${state.idx + 1}. ${CASES[state.idx].title}`,
   technique: 'PCA',
-  components: `<i>n</i> = ${state.s.n} · ${PREP_NAME[state.s.prep]}`,
+  components: `<i>n</i> = ${state.s.n} | ${PREP_NAME[state.s.prep]}`,
   ...data.summaries(),
 }));
 const controls = valueControls({
@@ -312,7 +312,7 @@ function renderRail() {
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
     rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }),
-      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }), rail.rule,
     rail.fly('n', rail.btn('nFly', `n${st.n}`, 'Components kept', { text: true }),
       `<div class="fly-title">Keep <i>n</i></div>${Array.from({ length: NMAX }, (_, i) => rail.item('n', i + 1, `n = ${i + 1}`, i + 1 === st.n)).join('')}`),

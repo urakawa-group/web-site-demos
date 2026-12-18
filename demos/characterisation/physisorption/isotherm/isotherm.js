@@ -1,5 +1,5 @@
 /**
- * N₂ Physisorption · From Pores to Isotherm: the page. State, controls and drawing; the solid and its isotherm
+ * N₂ Physisorption | From Pores to Isotherm: the page. State, controls and drawing; the solid and its isotherm
  * come from model.js. See the comment block in index.html.
  */
 import { initShell } from '../../../../assets/shell.js';

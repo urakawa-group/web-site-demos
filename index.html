@@ -65,7 +65,7 @@
   const topics = SITE.flatMap(f => f.topics);
   for (const card of document.querySelectorAll('a.card')) {
     const t = topics.find(x => x.href === card.getAttribute('href'));
-    if (t) card.insertAdjacentHTML('beforeend', `<span class="card-pages">${t.pages.length} pages: ${t.pages.map(q => q.title).join(' · ')}</span>`);
+    if (t) card.insertAdjacentHTML('beforeend', `<span class="card-pages">${t.pages.length} pages: ${t.pages.map(q => q.title).join(' | ')}</span>`);
   }
   for (const row of document.querySelectorAll('.field .cards')) if (row.children.length === 1) row.insertAdjacentHTML('beforeend', '<span class="card-more">more topics to come</span>');
 </script>

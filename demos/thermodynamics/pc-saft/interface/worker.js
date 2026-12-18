@@ -1,5 +1,5 @@
 /**
- * The density functional of PC-SAFT · Interfaces off the main thread: one interface per message.
+ * The density functional of PC-SAFT | Interfaces off the main thread: one interface per message.
  * In: { key, sub, T, Tc }. Out: { key, at } with at as describe() in model.js gives it, or null above Tc.
  */
 import { interfaceAt } from '../dft.js';

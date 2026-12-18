@@ -1,5 +1,5 @@
 /**
- * MCR-ALS · Solving: four solvers for X ≈ C Sᵀ, one sub-step at a time.
+ * MCR-ALS | Solving: four solvers for X ≈ C Sᵀ, one sub-step at a time.
  * From an initial guess of the spectra: update the concentrations,
  * constrain them, update the spectra, constrain them, and again. The
  * whole run is computed at once (../als.js) and the page shows the state
@@ -44,14 +44,14 @@ const SOURCES = {
    Settings: the data (_matrix/data.js) plus
      n      number of components
      init   the initial guess of the spectra: 'data' | 'efa' | 'svd' | 'random'
-            (EFA uses the noise of the data and a threshold of 2 × its level, as the EFA page does)
+            (EFA uses the noise of the data and a threshold of 2 · its level, as the EFA page does)
      solver 'clip' | 'nnls' | 'pg' | 'minvol' (see ../als.js and SOLVERS below)
      lambda the weight of the volume term, for 'minvol'
      tempo  how fast the run plays: 'slow' | 'normal' | 'fast' (display only)
      nnC    concentrations must not be negative
      nnS    spectra must not be negative
      norm   each spectrum scaled to a maximum of 1 after every round
-     step   the sub-step shown, 0 (the initial guess) to 4 × the rounds of the solver (display only)
+     step   the sub-step shown, 0 (the initial guess) to 4 · the rounds of the solver (display only)
      k      the spectrum the green line stands at (display only)
      view1  'spectra' | 'map' | 'truth';  view2 'spectrum' | 'matrix' | 'fit'
    --------------------------------------------------------------------------- */
@@ -155,7 +155,7 @@ function drawStepper() {
   $('stepper').innerHTML = `<button type="button" class="st slim${c.kind === 'init' ? ' on' : ''}" data-s="init" title="Go to the initial guess"><span class="st-n">0</span><span class="st-t">Initial guess of <b>S</b></span></button>`
     + SOLVERS[state.s.solver].steps.map(([t, d], i) => {
       // every solver has the same four steps; a step it does its own way says what plain ALS does there
-      const plain = SOLVERS.clip.steps[i][1], own = d !== plain ? `<span class="st-own">own to this solver · plain ALS: ${plain}</span>` : '';
+      const plain = SOLVERS.clip.steps[i][1], own = d !== plain ? `<span class="st-own">own to this solver | plain ALS: ${plain}</span>` : '';
       return `<button type="button" class="st${c.kind === STEP_KINDS[i] ? ' on' : ''}" data-s="${STEP_KINDS[i]}" title="Go to step ${i + 1} of this round"><span class="st-n">${i + 1}</span><span class="st-t">${t}</span><span class="st-d">${d}</span>${own}</button>`;
     }).join('');
   $('stepText').innerHTML = explain();
@@ -297,18 +297,18 @@ const caseS = () => CASES[state.idx].s;
 const data = dataControls(state, caseS);
 const onOff = v => (v ? 'on' : 'off');
 const sums = foldingGroups(() => ({
-  case: `${state.idx + 1} · ${CASES[state.idx].title}`,
-  run: `round ${roundOf(stepIdx())} of ${ITERS}, step ${subOf(stepIdx())} of 4 · ${state.s.tempo}`,
-  als: `<i>N</i> = ${state.s.n} · guess: ${{ data: 'data', efa: 'EFA', svd: 'SVD', random: 'random' }[state.s.init]}`,
-  solver: `${SOLVERS[state.s.solver].short}${state.s.solver === 'minvol' ? ` · <i>λ</i> ${state.s.lambda.toPrecision(1)}` : ''}`,
-  constraints: `<b>C</b> ${onOff(state.s.nnC)} · <b>S</b> ${onOff(state.s.nnS)} · scale ${onOff(state.s.norm)}`,
+  case: `${state.idx + 1}. ${CASES[state.idx].title}`,
+  run: `round ${roundOf(stepIdx())} of ${ITERS}, step ${subOf(stepIdx())} of 4 | ${state.s.tempo}`,
+  als: `<i>N</i> = ${state.s.n} | guess: ${{ data: 'data', efa: 'EFA', svd: 'SVD', random: 'random' }[state.s.init]}`,
+  solver: `${SOLVERS[state.s.solver].short}${state.s.solver === 'minvol' ? ` | <i>λ</i> ${state.s.lambda.toPrecision(1)}` : ''}`,
+  constraints: `<b>C</b> ${onOff(state.s.nnC)} | <b>S</b> ${onOff(state.s.nnS)} | scale ${onOff(state.s.norm)}`,
   ...data.summaries(),
 }));
 function bindOf(key) {
   const b = data.bind(key);
   if (b) return b;
   // the slider moves by steps, four to a round; the number is the round, and the step within it stands beside it
-  if (key === 'step') return { label: 'round', unit: `of ${ITERS} · step <span id="stepSub">${subOf(stepIdx())}</span> of 4`, ...lin(0, ITERS, 0.25, 0), fmt: v => String(roundOf(4 * v)), get: () => stepIdx() / 4, set: v => { state.s.step = clamp(Math.round(4 * v), 0, NSTEP); }, caseV: () => Math.min(caseS().step, NSTEP) / 4, def: 0, redraw: 'draw' };
+  if (key === 'step') return { label: 'round', unit: `of ${ITERS} | step <span id="stepSub">${subOf(stepIdx())}</span> of 4`, ...lin(0, ITERS, 0.25, 0), fmt: v => String(roundOf(4 * v)), get: () => stepIdx() / 4, set: v => { state.s.step = clamp(Math.round(4 * v), 0, NSTEP); }, caseV: () => Math.min(caseS().step, NSTEP) / 4, def: 0, redraw: 'draw' };
   if (key === 'lambda') return { label: 'volume weight <i>λ</i>', unit: '', min: 0, max: 30, step: 1, toR: v => Math.round(10 * (Math.log10(Math.max(v, 1e-4)) + 4)), fromR: r => 10 ** (r / 10 - 4), fmt: v => (+v).toPrecision(2), get: () => state.s.lambda, set: v => { state.s.lambda = clamp(v, 1e-4, 0.1); }, caseV: () => caseS().lambda, def: 0.001, off: () => state.s.solver !== 'minvol', redraw: 'update' };
   throw new Error(`no control ${key}`);
 }
@@ -390,7 +390,7 @@ function renderRail() {
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
     rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Input', { text: true, on: true }),
-      `<div class="fly-title">Input</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+      `<div class="fly-title">Input</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the input' : 'Nothing changed from the input', { disabled: !changed }), rail.rule,
     rail.btn('first', '⏮', 'Back to the initial guess', { text: true }),
     rail.btn('prev', '◀', 'One step back', { text: true }),

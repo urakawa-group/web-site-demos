@@ -1,5 +1,5 @@
 /**
- * Generalized Complex Numbers · Arithmetic, Step by Step: the page. State, controls and drawing; the steps and their numbers
+ * Generalized Complex Numbers | Arithmetic, Step by Step: the page. State, controls and drawing; the steps and their numbers
  * come from model.js. See the comment block in index.html.
  */
 import { initShell } from '../../../../assets/shell.js';
@@ -81,7 +81,7 @@ function drawMat(cv, sc) {
   const cells = q => { const [a, b] = q.out.map(v => num(v, 4)), nb = num(-q.out[1], 4); return dual ? [[a, b], ['0', a]] : [[a, nb], [b, a]]; };
   const colour = (r, c) => (r === c ? VALUE : (dual && r === 1) ? C['ink-300'] : PART);
   // the parts of the line: matrices and the signs between them
-  const parts = st.op === 'input' ? [st] : st.op === 'fn' ? [st.name === 'pow' ? 'power of' : st.name === 'log' ? 'ln' : st.name.startsWith('abs') ? 'abs' : st.name, R.steps[st.args[0]], '=', st] : st.op === 'scale' ? [`${st.par} ×`, R.steps[st.args[0]], '=', st] : [R.steps[st.args[0]], st.name, R.steps[st.args[1]], '=', st];
+  const parts = st.op === 'input' ? [st] : st.op === 'fn' ? [st.name === 'pow' ? 'power of' : st.name === 'log' ? 'ln' : st.name.startsWith('abs') ? 'abs' : st.name, R.steps[st.args[0]], '=', st] : st.op === 'scale' ? [`${st.par} ·`, R.steps[st.args[0]], '=', st] : [R.steps[st.args[0]], st.name, R.steps[st.args[1]], '=', st];
   const width = q => (typeof q === 'string' ? richText(ctx, q, 0, 0, big, 'left', false) + 16 : matrix(ctx, cells(q), -9999, -9999, font, sc, colour));
   const total = parts.reduce((a, q) => a + width(q), 0), fit = Math.min(1, 0.94 * W / total);
   let x = (W - total * fit) / 2;
@@ -163,7 +163,7 @@ const controls = valueControls({
   bindOf: key => ({ ...BIND[key], get: () => state.s[key], set: v => { state.s[key] = put[key](v); if (key === 'step') R.at = state.s.step; }, caseV: () => caseS()[key] }),
   update, draw,
 });
-const sums = foldingGroups(() => ({ run: `step ${R.at} of ${R.steps.length - 1} · ${state.s.tempo}`, function: `${FUNCTIONS[state.s.fn].html} at ${num(state.s.x, 4)}`, number: state.s.kind === 'dual' ? 'dual, <i>x</i> + ε' : `complex, <i>h</i> = 10<sup>${state.s.lh}</sup>` }));
+const sums = foldingGroups(() => ({ run: `step ${R.at} of ${R.steps.length - 1} | ${state.s.tempo}`, function: `${FUNCTIONS[state.s.fn].html} at ${num(state.s.x, 4)}`, number: state.s.kind === 'dual' ? 'dual, <i>x</i> + ε' : `complex, <i>h</i> = 10<sup>${state.s.lh}</sup>` }));
 $('fn').innerHTML = Object.entries(FUNCTIONS).map(([k, F]) => `<option value="${k}">${F.html.replace(/<[^>]+>/g, '')}</option>`).join('');
 $('fn').addEventListener('change', e => { if (e.target.value in FUNCTIONS) { stop(); state.s.fn = e.target.value; state.s.x = clamp(Math.abs(FUNCTIONS[state.s.fn].x0), ...LIMITS.x); state.s.step = 0; update(); } });
 segClick('kind', v => { state.s.kind = v === 'complex' ? 'complex' : 'dual'; update(); });
@@ -195,7 +195,7 @@ function renderRail() {
   const changed = $('caseSelect').classList.contains('changed');
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
-    rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }), `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+    rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }), `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }), rail.rule,
     rail.btn('prev', '◀', 'One step back'), rail.btn('next', '▶', 'One step on'),
   ].join('');

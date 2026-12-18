@@ -29,8 +29,8 @@ should understand the idea by changing something and watching the response.
     (noise, a drifting baseline, overlapping bands).
   A topic may add pages for a question of its own: one page per technique
   with a switch that carries the data across (Rank: SVD, PCA, EFA), why the
-  answer is not unique (MCR-ALS · Ambiguity), methods side by side
-  (MCR-ALS · Solvers Compared).
+  answer is not unique (MCR-ALS | Ambiguity), methods side by side
+  (MCR-ALS | Solvers Compared).
 - **A page that walks through steps shows where it is.** The steps of a
   round are big blocks in the right panel (`.stepper`), the one in turn
   highlighted, with one explanation under them; the panel a step acts on
@@ -321,6 +321,10 @@ The full list is `WRITING_RULES` in `tokens.js`, shown on the style guide. The
 ones most often broken:
 
 - No em dashes. A comma, a period or a separate sentence.
+- The middle dot · is the multiplication sign and nothing else: `2 · 3`,
+  `4 · 10⁸`, `(n/2) · 0.953 nm`. × only for dimensions (`2 × 2`, `q × m`).
+  Lists and pairs of values are separated by `|`, numbered items take a full
+  stop (`3. Panel Title`).
 - Title Case for page, section, case and panel titles. Everything inside a plot
   is lowercase.
 - Axis labels read `quantity / unit` (`time / T`, `wavenumber / cm⁻¹`); a

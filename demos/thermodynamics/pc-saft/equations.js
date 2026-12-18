@@ -72,4 +72,4 @@ export const PARAM_INFO = {
   mu: info('<i>μ</i>, dipole moment', 'A separation of charge, + and −, along the molecule, as in acetone. In debye.', 'Like the quadrupole, an attraction that weakens with temperature.', 'Used by the dipole term only.'),
 };
 /** The same for a factor on a published value (Pure Substances): 1 is the published set. */
-export const factorInfo = key => PARAM_INFO[key].replace('</div>', ' × a factor</div>') + '<p class="tip-hint">The factor multiplies the published value; at 1 the page uses the set as published, and the dashed lines stay there.</p>';
+export const factorInfo = key => PARAM_INFO[key].replace('</div>', ' · a factor</div>') + '<p class="tip-hint">The factor multiplies the published value; at 1 the page uses the set as published, and the dashed lines stay there.</p>';

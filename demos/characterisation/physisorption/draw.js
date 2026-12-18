@@ -121,10 +121,10 @@ export function drawPores(cv, { s, S, x, branch }, sc) {
     ctx.fillStyle = fillOf(LIQUID); ctx.beginPath(); ctx.arc(cx, cy, R * px, 0, 2 * Math.PI); ctx.fill();
     if (!full) { ctx.fillStyle = C.surface; ctx.beginPath(); ctx.arc(cx, cy, (R - t) * px, 0, 2 * Math.PI); ctx.fill(); ring(cx, (R - t) * px, LIQUID, DASH); }
     ring(cx, R * px, col);
-    under(cx, [`${q.key} · ${lab(q.mode.w, 1)} nm`, full ? 'full' : `core 2*r* = ${lab(2 * (R - t))} nm`, `walls ${lab(S.truth.aOf[q.key] ?? 0, 0)} m² g⁻¹`], col);
+    under(cx, [`${q.key} | ${lab(q.mode.w, 1)} nm`, full ? 'full' : `core 2*r* = ${lab(2 * (R - t))} nm`, `walls ${lab(S.truth.aOf[q.key] ?? 0, 0)} m² g⁻¹`], col);
   });
   ctx.fillStyle = C['ink-500'];
-  richText(ctx, `*p*/*p*° = ${lab(x, 3)}, ${branch === 'ads' ? 'adsorption' : 'desorption'} · surface outside micropores ${lab(S.truth.aOut, 0)} m² g⁻¹`, W / 2, 0.08 * H, font, 'center');
+  richText(ctx, `*p*/*p*° = ${lab(x, 3)}, ${branch === 'ads' ? 'adsorption' : 'desorption'} | surface outside micropores ${lab(S.truth.aOut, 0)} m² g⁻¹`, W / 2, 0.08 * H, font, 'center');
   return p;
 }
 

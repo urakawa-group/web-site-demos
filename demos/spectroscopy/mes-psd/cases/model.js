@@ -1,5 +1,5 @@
 /**
- * MES-PSD · Cases, without the page: the settings, the cases with their
+ * MES-PSD | Cases, without the page: the settings, the cases with their
  * texts, and solve(), which turns settings into the experiment and its
  * demodulation. No drawing and no document in here, so tests/claims.mjs can
  * run every case and check what its text says.

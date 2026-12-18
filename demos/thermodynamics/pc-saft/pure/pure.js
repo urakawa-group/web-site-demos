@@ -1,5 +1,5 @@
 /**
- * PC-SAFT · Pure Substances: the published parameters of argon, nitrogen,
+ * PC-SAFT | Pure Substances: the published parameters of argon, nitrogen,
  * carbon dioxide (with and without its quadrupole), water, methanol, acetone and
  * dimethyl ether, and
  * what the model predicts with them: the molecule, the vapour pressure, the
@@ -113,9 +113,9 @@ function update() { compute(); draw(); page.markChanged(); }
    --------------------------------------------------------------------------- */
 const caseS = () => CASES[state.idx].s;
 const BIND = {
-  fm: { label: T_('chain', '<i>m</i>') + ' ×', unit: '', ...lin(0.8, 1.2, 0.01, 2), info: factorInfo('m'), def: 1 },
-  fs: { label: '<i>σ</i> ×', unit: '', ...lin(0.8, 1.2, 0.01, 2), info: factorInfo('sigma'), def: 1 },
-  fe: { label: T_('disp', '<i>ε</i>/<i>k</i>') + ' ×', unit: '', ...lin(0.8, 1.2, 0.01, 2), info: factorInfo('eps'), def: 1 },
+  fm: { label: 'factor on ' + T_('chain', '<i>m</i>'), unit: '', ...lin(0.8, 1.2, 0.01, 2), info: factorInfo('m'), def: 1 },
+  fs: { label: 'factor on <i>σ</i>', unit: '', ...lin(0.8, 1.2, 0.01, 2), info: factorInfo('sigma'), def: 1 },
+  fe: { label: 'factor on ' + T_('disp', '<i>ε</i>/<i>k</i>'), unit: '', ...lin(0.8, 1.2, 0.01, 2), info: factorInfo('eps'), def: 1 },
   T: { label: '<i>T</i>', unit: 'K', units: T_UNITS, unitStart: 1, ...lin(40, 1500, 1, 0), def: 300 },
   p: { label: '<i>p</i>', unit: 'bar', units: P_UNITS, ...log(0.001, 10000, 3), lo: 0.001, hi: 10000, def: 1 },
 };
@@ -129,7 +129,7 @@ const controls = valueControls({
 });
 const sums = foldingGroups(() => ({
   sets: S.par.label,
-  factors: changed(state.s) ? `<i>m</i> ×${state.s.fm.toFixed(2)} · <i>σ</i> ×${state.s.fs.toFixed(2)} · <i>ε</i> ×${state.s.fe.toFixed(2)}` : 'as published',
+  factors: changed(state.s) ? `<i>m</i> · ${state.s.fm.toFixed(2)} | <i>σ</i> · ${state.s.fs.toFixed(2)} | <i>ε</i> · ${state.s.fe.toFixed(2)}` : 'as published',
   state: `${tStr(state.s.T)}, ${pStr(state.s.p)}`,
 }));
 /* the published parameter sets of the substance of the case, one button each: the source on hover */
@@ -150,7 +150,7 @@ function renderRail() {
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
     rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }),
-      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changedCase ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changedCase }), rail.rule,
     rail.fly('sub', rail.btn('subFly', S.par.formula, 'Substance', { text: true }),
       `<div class="fly-title">Substance</div>${SUBSTANCES.map(p => rail.item('sub', p.id, p.name, p.id === state.s.sub)).join('')}`),

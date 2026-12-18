@@ -1,5 +1,5 @@
 /**
- * Generalized Complex Numbers · Second Derivatives: the page. State, controls and drawing; the numbers come from model.js. See
+ * Generalized Complex Numbers | Second Derivatives: the page. State, controls and drawing; the numbers come from model.js. See
  * the comment block in index.html.
  */
 import { initShell } from '../../../../assets/shell.js';
@@ -23,7 +23,7 @@ const GENERAL = `<h2>What This Page Shows</h2>
   <p>A dual number carries one derivative. A hyper-dual number has two dual units, ε<sub>1</sub> and ε<sub>2</sub>, whose product is kept: sent through a function, it returns the function, a first derivative with each unit, and the second derivative with their product [@fike, Eq. 18]. With both units on one variable that is <i>f</i>″; with one unit on each of two variables it is the mixed derivative [@rehner, Eq. 9].</p>
   <p>Panel 3 compares it with the two ways that have a step. The complex step, exact for a first derivative at any step, has to subtract for the second [@fike, Eq. 7], and loses digits like the central difference does.</p>
   <h2>Using the Plots</h2>
-  <p>Drag the green ruler in panel 3 to set the step; an error within rounding, below 5 × 10⁻¹⁶, is drawn on the bottom line. Pick the function on the left: the last two are functions of two variables. A case only sets values; hover it for what it shows.</p>`;
+  <p>Drag the green ruler in panel 3 to set the step; an error within rounding, below 5 · 10⁻¹⁶, is drawn on the bottom line. Pick the function on the left: the last two are functions of two variables. A case only sets values; hover it for what it shows.</p>`;
 
 /* ---------------------------------------------------------------------------
    Engine
@@ -107,7 +107,7 @@ function drawUnits(cv, sc) {
     if (fill) { ctx.fillStyle = rgba(col, 0.1); ctx.fillRect(x + 1, y + 1, side - 2, side - 2); }
     ctx.fillStyle = col; richText(ctx, text, x + side / 2, y + side / 2 + 5 * sc, font, 'center');
   };
-  put(0, 0, '×', C['ink-500']);
+  put(0, 0, '·', C['ink-500']);
   names.forEach((nm, k) => { put(k + 1, 0, nm, cols[k]); put(0, k + 1, nm, cols[k]); });
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
     const q = prod(i, j);
@@ -180,7 +180,7 @@ function renderRail() {
   const changed = $('caseSelect').classList.contains('changed');
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
-    rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }), `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+    rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }), `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }),
   ].join('');
 }

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Generalized Complex Numbers · An Equation of State: the Peng-Robinson equation for propane as one function, its residual
+  Generalized Complex Numbers | An Equation of State: the Peng-Robinson equation for propane as one function, its residual
   Helmholtz energy, evaluated with hyper-dual numbers. Four panels: the isotherm with the state and the tangent
   the second derivative gives; the four parts of one evaluation, with a switch for where the two units sit; a
   property along the isotherm (compressibility, thermal expansion, the sign of the Joule-Thomson coefficient);
@@ -40,7 +40,7 @@
 <body>
 <main class="page-wb" data-word="case">
   <div class="wb-head">
-    <p class="crumbs"><a href="../index.html">Generalized Complex Numbers</a> · An Equation of State</p>
+    <p class="crumbs"><a href="../index.html">Generalized Complex Numbers</a> | An Equation of State</p>
     <h1>Generalized Complex Numbers: An Equation of State</h1>
     <p class="lead">One function, the Helmholtz energy of propane, and no derivative written by hand. See how pressure, compressibility and the sign of the Joule-Thomson effect come out of hyper-dual numbers.</p>
   </div>
@@ -57,25 +57,25 @@
 
   <div class="wb-center">
     <section class="panel">
-      <h3>1 · Isotherm and State</h3>
+      <h3>1. Isotherm and State</h3>
       <p class="sub" id="subIso"></p>
       <div class="legend" id="legIso"></div>
       <canvas id="cIso"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>2 · What One Evaluation Returns</h3><span class="seg view-seg tight" id="seed"><button type="button" data-v="TV" title="one unit on the temperature, one on the volume: entropy, pressure and the mixed derivative">T, v</button><button type="button" data-v="vv" title="both units on the volume: the pressure twice and the slope of the isotherm">v, v</button><button type="button" data-v="TT" title="both units on the temperature: the entropy twice and the heat capacity">T, T</button></span></div>
+      <div class="title-row"><h3>2. What One Evaluation Returns</h3><span class="seg view-seg tight" id="seed"><button type="button" data-v="TV" title="one unit on the temperature, one on the volume: entropy, pressure and the mixed derivative">T, v</button><button type="button" data-v="vv" title="both units on the volume: the pressure twice and the slope of the isotherm">v, v</button><button type="button" data-v="TT" title="both units on the temperature: the entropy twice and the heat capacity">T, T</button></span></div>
       <p class="sub" id="subOne"></p>
       <div class="legend" id="legOne"></div>
       <canvas id="cOne"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>3 · A Property along the Isotherm</h3><span class="seg view-seg tight" id="prop"><button type="button" data-v="kappaT" title="isothermal compressibility">κ<sub>T</sub></button><button type="button" data-v="alpha" title="thermal expansion coefficient">α</button><button type="button" data-v="jt" title="T α − 1, the sign of the Joule-Thomson coefficient">Tα − 1</button></span></div>
+      <div class="title-row"><h3>3. A Property along the Isotherm</h3><span class="seg view-seg tight" id="prop"><button type="button" data-v="kappaT" title="isothermal compressibility">κ<sub>T</sub></button><button type="button" data-v="alpha" title="thermal expansion coefficient">α</button><button type="button" data-v="jt" title="T α − 1, the sign of the Joule-Thomson coefficient">Tα − 1</button></span></div>
       <p class="sub" id="subProp"></p>
       <div class="legend" id="legProp"></div>
       <canvas id="cProp"></canvas>
     </section>
     <section class="panel">
-      <h3>4 · All Derivatives of the Energy</h3>
+      <h3>4. All Derivatives of the Energy</h3>
       <p class="sub" id="subAll"></p>
       <div class="legend" id="legAll"></div>
       <canvas id="cAll"></canvas>

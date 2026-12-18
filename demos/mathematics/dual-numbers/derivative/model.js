@@ -1,5 +1,5 @@
 /**
- * Generalized Complex Numbers · A Derivative from One Evaluation, without the page: the settings, the cases with their texts,
+ * Generalized Complex Numbers | A Derivative from One Evaluation, without the page: the settings, the cases with their texts,
  * and solve(). No drawing and no document in here, so tests/claims.mjs can run every case and check its text.
  *
  * Settings:
@@ -18,7 +18,7 @@ const cs = (fn, o = {}) => ({ fn, x: FUNCTIONS[fn].x0, lh: -4, far: false, ...o 
 export const CASES = [
   {
     id: 'cubic', title: 'A Polynomial: Four Ways to the Slope', s: cs('cubic'),
-    text: `<p><i>x</i>³ − 2<i>x</i> at <i>x</i> = 1.5, where the slope is 4.75. With a step of 10⁻⁴ the forward difference is off by 9.5 × 10⁻⁵ of the slope; the central difference and the complex step, both of second order, by 2.1 × 10⁻⁹. The dual number returns 4.75 without a step.</p><p>Drag the green ruler in panel 3 to change the step.</p>`,
+    text: `<p><i>x</i>³ − 2<i>x</i> at <i>x</i> = 1.5, where the slope is 4.75. With a step of 10⁻⁴ the forward difference is off by 9.5 · 10⁻⁵ of the slope; the central difference and the complex step, both of second order, by 2.1 · 10⁻⁹. The dual number returns 4.75 without a step.</p><p>Drag the green ruler in panel 3 to change the step.</p>`,
   },
   {
     id: 'large', title: 'Too Large a Step: Truncation', s: cs('nested', { lh: -1 }),

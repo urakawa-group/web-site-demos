@@ -1,5 +1,5 @@
 /**
- * Generalized Complex Numbers · Second Derivatives, without the page: the settings, the cases with their texts, and solve().
+ * Generalized Complex Numbers | Second Derivatives, without the page: the settings, the cases with their texts, and solve().
  * No drawing and no document in here, so tests/claims.mjs can run every case and check its text.
  *
  * Settings:
@@ -21,7 +21,7 @@ const cs = (fn, o = {}) => ({ fn, x: FNS[fn].x0, y: FNS[fn].y0 ?? 1, lh: -4, ...
 export const CASES = [
   {
     id: 'curve', title: 'A Second Derivative: Three Ways to the Curvature', s: cs('product'),
-    text: `<p><i>x</i> sin <i>x</i> at <i>x</i> = 1.2, where the second derivative is −0.3937. With a step of 10⁻⁴ the central difference is off by 9.0 × 10⁻⁸ of it and the complex step by 2.2 × 10⁻⁸; a step ten times smaller makes both worse. The hyper-dual number returns the function, the slope twice, and the second derivative, without a step.</p><p>Drag the green ruler in panel 3 to change the step.</p>`,
+    text: `<p><i>x</i> sin <i>x</i> at <i>x</i> = 1.2, where the second derivative is −0.3937. With a step of 10⁻⁴ the central difference is off by 9.0 · 10⁻⁸ of it and the complex step by 2.2 · 10⁻⁸; a step ten times smaller makes both worse. The hyper-dual number returns the function, the slope twice, and the second derivative, without a step.</p><p>Drag the green ruler in panel 3 to change the step.</p>`,
   },
   {
     id: 'large', title: 'Too Large a Step: Truncation', s: cs('nested', { lh: -1 }),
@@ -33,7 +33,7 @@ export const CASES = [
   },
   {
     id: 'martins', title: 'The Example of Martins et al., Once More', s: cs('martins', { lh: -3 }),
-    text: `<p>e<sup><i>x</i></sup>/√(sin³<i>x</i> + cos³<i>x</i>) at <i>x</i> = 1.5 [@martins, Eq. 12]. The hyper-dual number gives the second derivative 9.4630736816 in every digit a double holds. At a step of 10⁻³ the central difference and the complex step are both off by 8.6 × 10⁻⁷, six digits; no step takes the complex step past eight.</p>`,
+    text: `<p>e<sup><i>x</i></sup>/√(sin³<i>x</i> + cos³<i>x</i>) at <i>x</i> = 1.5 [@martins, Eq. 12]. The hyper-dual number gives the second derivative 9.4630736816 in every digit a double holds. At a step of 10⁻³ the central difference and the complex step are both off by 8.6 · 10⁻⁷, six digits; no step takes the complex step past eight.</p>`,
   },
   {
     id: 'cross', title: 'Two Variables: The Mixed Derivative', s: cs('power'),

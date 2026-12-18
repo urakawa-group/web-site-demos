@@ -64,7 +64,7 @@ export function schemeOf(st) {
     else if (kind === 'as') parts.push(`${s.key} as ${o}`);
     else if (kind === 'ramp') parts.push(`${s.key} ramp`);
   });
-  return `${on.join(' ') || 'none on'}${parts.length ? ` · ${parts.join(', ')}` : ''}`;
+  return `${on.join(' ') || 'none on'}${parts.length ? ` | ${parts.join(', ')}` : ''}`;
 }
 /** The same species on the XAS axis, used by the XAS cases: edges 3 eV apart. */
 export const XAS_SPECIES = { A: { c: 0, w: 8, h: 0.6 }, B: { c: 3, w: 8, h: 0.3 }, C: { c: 6, w: 8, h: 0.9 }, D: { c: 10, w: 8, h: 0.4 } };

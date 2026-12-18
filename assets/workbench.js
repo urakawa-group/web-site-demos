@@ -108,6 +108,8 @@ export function layout() {
     row.className = 'title-row';
     h3.before(row); row.append(h3);
   }
+  // the mark that says a panel has a subtitle, beside its title: a ring of the same size and height as the "=" of its equations
+  for (const h3 of center.querySelectorAll(':scope > .panel h3')) h3.insertAdjacentHTML('afterend', '<span class="sub-i" aria-hidden="true">i</span>');
   main.classList.add('built');
 }
 
@@ -323,7 +325,7 @@ function linkEquations() {
       if (!panel) continue;
       const mark = document.createElement('button');
       mark.type = 'button'; mark.className = 'eq-mark'; mark.textContent = n; mark.setAttribute('aria-label', `panel ${n}`);
-      mark.title = `Drawn in panel ${n}, ${panel.querySelector('h3').textContent.replace(/^\d+\s·\s/, '')}: click to go there`;
+      mark.title = `Drawn in panel ${n}, ${panel.querySelector('h3').textContent.replace(/^\d+\.\s/, '')}: click to go there`;
       mark.addEventListener('mouseenter', () => panel.classList.add('acting'));
       mark.addEventListener('mouseleave', () => panel.classList.remove('acting'));
       mark.addEventListener('click', () => { $('wbMain').scrollTo({ top: 0, behavior: 'smooth' }); flash(panel); });
@@ -349,7 +351,7 @@ function linkEquations() {
     const close = () => { timer = setTimeout(() => { menu.hidden = true; }, 200); };
     for (const el of [down, menu]) { el.addEventListener('mouseenter', open); el.addEventListener('mouseleave', close); }
     down.addEventListener('focus', open); down.addEventListener('blur', close);
-    panel.querySelector('h3').after(down);
+    (panel.querySelector('.sub-i') ?? panel.querySelector('h3')).after(down);
     panel.append(menu);
   }
 }
@@ -570,7 +572,7 @@ export function valueControls({ bindOf, update, draw, after = () => {}, onUnit =
       const info = b.info ? '<button type="button" class="term-i vinfo" aria-label="about this value">i</button>' : '';
       el.innerHTML = `<span class="vlab">${info}${b.label}
           <input class="val" type="text" inputmode="decimal" aria-label="${el.dataset.k} value">${unitEl}
-          <button type="button" class="rst" title="back to the case's value · double-click the slider for the default">↺</button></span>
+          <button type="button" class="rst" title="back to the case's value; double-click the slider for the default">↺</button></span>
         <input type="range" min="${b.min}" max="${b.max}" step="${b.step}" title="double-click: default">`;
       const ib = el.querySelector('.vinfo');
       if (ib) {

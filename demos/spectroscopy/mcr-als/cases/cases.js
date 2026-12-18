@@ -1,5 +1,5 @@
 /**
- * MCR-ALS · Cases: the method run to its stop on realistic data, with every
+ * MCR-ALS | Cases: the method run to its stop on realistic data, with every
  * setting on a control: number of components, initial guess, solver, the
  * constraints and the stop criterion. The result against the truth, the
  * residual error over the run, the residual. See the comment block in
@@ -221,7 +221,7 @@ function drawTable() {
   }
   // fixed bands or a moving one: the first two singular values of every region over what noise gives
   rows += '<tr><th>bands, region</th><th>over the noise</th><th>reads as</th></tr>';
-  for (const r of D.bands) rows += `<tr><td>${rangeOf(r)}</td><td>${r.s.length ? `${(r.s[0] / r.level).toFixed(1)} · ${(r.s[1] / r.level).toFixed(1)}` : '–'}</td><td title="${verdictOf(r)}">${!r.s.length ? '–' : r.moves ? 'bent' : r.s[0] > 2 * r.level ? 'two shapes' : 'one band'}</td></tr>`;
+  for (const r of D.bands) rows += `<tr><td>${rangeOf(r)}</td><td>${r.s.length ? `${(r.s[0] / r.level).toFixed(1)} | ${(r.s[1] / r.level).toFixed(1)}` : '–'}</td><td title="${verdictOf(r)}">${!r.s.length ? '–' : r.moves ? 'bent' : r.s[0] > 2 * r.level ? 'two shapes' : 'one band'}</td></tr>`;
   rows += '<tr><th><i>k</i> / min⁻¹</th><th>fitted</th><th>true</th></tr>';
   for (let i = 0; i < NMAX - 1; i++) {
     const k = st.hard && c.ks ? c.ks[i] : null, t = D.trueK ? D.trueK[i] : null;
@@ -252,9 +252,9 @@ const BOOLS = ['nnC', 'nnS', 'norm', 'closure', 'unimodal', 'windows', 'hard'];
 const sums = foldingGroups(() => {
   const st = state.s, on = [st.nnC && 'C ≥ 0', st.nnS && 'S ≥ 0', st.closure && 'closure', st.unimodal && 'one maximum', windowsOn(st) && 'windows', st.hard && 'kinetics', st.known.length && `known ${st.known.join(', ')}`, st.base !== 'none' && `baseline ${st.base === 'subtract' ? 'subtracted' : 'component'}`].filter(Boolean);
   return {
-    case: `${state.idx + 1} · ${CASES[state.idx].title}`,
-    run: `<i>N</i> = ${st.n} · guess: ${{ data: 'data', efa: 'EFA', svd: 'SVD', random: 'random' }[st.init]} · ${st.tol.toPrecision(1)} %`,
-    constraints: on.join(' · ') || 'none',
+    case: `${state.idx + 1}. ${CASES[state.idx].title}`,
+    run: `<i>N</i> = ${st.n} | guess: ${{ data: 'data', efa: 'EFA', svd: 'SVD', random: 'random' }[st.init]} | ${st.tol.toPrecision(1)} %`,
+    constraints: on.join(' | ') || 'none',
     ...data.summaries(),
   };
 });
@@ -320,7 +320,7 @@ function renderRail() {
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
     rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }),
-      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }), rail.rule,
     rail.fly('n', rail.btn('nFly', `N${st.n}`, 'Components', { text: true }),
       `<div class="fly-title">Components <i>N</i></div>${Array.from({ length: NMAX }, (_, i) => rail.item('n', i + 1, `N = ${i + 1}`, i + 1 === st.n)).join('')}`),

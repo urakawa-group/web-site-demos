@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MCR-ALS · Ambiguity: why a bilinear fit has more than one answer. Two
+  MCR-ALS | Ambiguity: why a bilinear fit has more than one answer. Two
   species, their true profiles C and spectra S, and a matrix T that mixes
   them: X = C Sᵀ = (C T)(T⁻¹ Sᵀ). With T = [1 a; b 1] and a scale d on the
   first species,
@@ -12,7 +12,7 @@
   from one side, non-negativity of S from the other; the page draws the
   area of (a, b) both allow, and the band each profile and spectrum can
   lie in. A curve counts as non-negative when its minimum is not below
-  −tolerance × its maximum. The limits are found on the noise-free truth,
+  −tolerance · its maximum. The limits are found on the noise-free truth,
   which a measurement does not have.
 
   Sources: de Juan et al., Anal. Methods 2014 (the ambiguities of MCR);
@@ -53,7 +53,7 @@
 <body>
 <main class="page-wb" data-word="case">
   <div class="wb-head">
-    <p class="crumbs"><a href="../index.html">MCR-ALS</a> · Ambiguity</p>
+    <p class="crumbs"><a href="../index.html">MCR-ALS</a> | Ambiguity</p>
     <h1>Ambiguity: One Fit, Many Answers</h1>
     <p class="lead">Two species, mixed by a matrix that leaves the fit untouched. Drag the green point, watch profiles and spectra change while the data do not, and see what each constraint rules out.</p>
   </div>
@@ -102,25 +102,25 @@
 
   <div class="wb-center">
     <section class="panel">
-      <div class="title-row"><h3>1 · Data Matrix</h3><span class="seg view-seg" id="view1"><button type="button" data-v="spectra">spectra</button><button type="button" data-v="map">map</button><button type="button" data-v="truth">species</button></span></div>
+      <div class="title-row"><h3>1. Data Matrix</h3><span class="seg view-seg" id="view1"><button type="button" data-v="spectra">spectra</button><button type="button" data-v="map">map</button><button type="button" data-v="truth">species</button></span></div>
       <p class="sub" id="subData"></p>
       <div class="legend" id="legData"></div>
       <canvas id="cData"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>2 · Rotation</h3><span class="seg view-seg" id="view2"><button type="button" data-v="plane">plane</button><button type="button" data-v="blocks">blocks</button><button type="button" data-v="numbers">numbers</button></span></div>
+      <div class="title-row"><h3>2. Rotation</h3><span class="seg view-seg" id="view2"><button type="button" data-v="plane">plane</button><button type="button" data-v="blocks">blocks</button><button type="button" data-v="numbers">numbers</button></span></div>
       <p class="sub" id="subRot"></p>
       <div class="legend" id="legRot"></div>
       <canvas id="cRot" class="interactive"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>3 · Concentrations</h3></div>
+      <div class="title-row"><h3>3. Concentrations</h3></div>
       <p class="sub" id="subC"></p>
       <div class="legend" id="legC"></div>
       <canvas id="cC"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>4 · Spectra</h3></div>
+      <div class="title-row"><h3>4. Spectra</h3></div>
       <p class="sub" id="subS"></p>
       <div class="legend" id="legS"></div>
       <canvas id="cS"></canvas>

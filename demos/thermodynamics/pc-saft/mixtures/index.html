@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  PC-SAFT · Mixtures: five binaries with the published parameters of their
+  PC-SAFT | Mixtures: five binaries with the published parameters of their
   components, CO2 + methanol, methanol + water, CO2 + N2, CO2 + H2 and CO2 + Ar. Four panels: the
   three pair potentials with the combining rules, the p-x-y diagram with the
   tie line at p, the fugacity coefficients of the feed from 0.1 to 1000 bar, and
@@ -44,7 +44,7 @@
 <body>
 <main class="page-wb" data-word="case">
   <div class="wb-head">
-    <p class="crumbs"><a href="../index.html">PC-SAFT</a> · Mixtures</p>
+    <p class="crumbs"><a href="../index.html">PC-SAFT</a> | Mixtures</p>
     <h1>PC-SAFT: Mixtures</h1>
     <p class="lead">Two substances, each with its published parameters, and the rules that combine them. See where a binary splits into liquid and vapour, what each phase holds, and how the fugacity coefficients move up to 1000 bar.</p>
     <div class="wb-banner" role="status"><button type="button" class="term-i" aria-label="what takes the time" aria-describedby="whyM">i</button><span><b>Not instant: up to a second when the pair, its sets, <i>T</i> or <i>k</i><sub>12</sub> change.</b></span><span class="wb-busy" id="busy"></span><span class="wb-more" id="whyM" hidden><span class="tip-title">What takes the time</span><p>The diagram is 20 to 40 bubble points, each a Newton iteration on pressure and composition. Every step needs the fugacity coefficients of both phases, taken as numerical derivatives of the Helmholtz energy, and both densities at that pressure. A change of <i>p</i> or <i>z</i> only moves the tie line and is quick. It runs in the background: the plots keep the last result, faded, until the new one is there, and a further change stops the running work and starts over.</p></span></div>
@@ -80,25 +80,25 @@
 
   <div class="wb-center">
     <section class="panel">
-      <h3>1 · Pair Potentials</h3>
+      <h3>1. Pair Potentials</h3>
       <p class="sub" id="subPair"></p>
       <div class="legend" id="legPair"></div>
       <canvas id="cPair"></canvas>
     </section>
     <section class="panel">
-      <h3>2 · Pressure and Composition</h3>
+      <h3>2. Pressure and Composition</h3>
       <p class="sub" id="subPxy"></p>
       <div class="legend" id="legPxy"></div>
       <canvas id="cPxy"></canvas>
     </section>
     <section class="panel">
-      <h3>3 · Fugacity Coefficients</h3>
+      <h3>3. Fugacity Coefficients</h3>
       <p class="sub" id="subPhi"></p>
       <div class="legend" id="legPhi"></div>
       <canvas id="cPhi"></canvas>
     </section>
     <section class="panel">
-      <h3>4 · Vapour and Liquid</h3>
+      <h3>4. Vapour and Liquid</h3>
       <p class="sub" id="subYx"></p>
       <div class="legend" id="legYx"></div>
       <canvas id="cYx"></canvas>

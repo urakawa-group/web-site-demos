@@ -1,5 +1,5 @@
 /**
- * The plots of PC-SAFT · Interfaces: the density across the interface, the
+ * The plots of PC-SAFT | Interfaces: the density across the interface, the
  * grand potential density whose area is the surface tension, the profiles at
  * other temperatures, and the surface tension over temperature. Numbers come
  * from model.js; nothing a case text states is computed here.

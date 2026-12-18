@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  PC-SAFT · Building the Model: the equation of state put together one term at
+  PC-SAFT | Building the Model: the equation of state put together one term at
   a time on one molecule. Ideal gas, hard spheres, the chain, dispersion, then
   hydrogen bonds (methanol; water with four sites), a quadrupole (carbon dioxide) and a
   dipole (acetone). Four panels: the
@@ -45,7 +45,7 @@
 <body>
 <main class="page-wb" data-word="case">
   <div class="wb-head">
-    <p class="crumbs"><a href="../index.html">PC-SAFT</a> · Building the Model</p>
+    <p class="crumbs"><a href="../index.html">PC-SAFT</a> | Building the Model</p>
     <h1>PC-SAFT: Building the Model</h1>
     <p class="lead">A molecule as a chain of spheres, and one term of the Helmholtz energy for each thing those spheres do. Switch the terms on one at a time and see when a liquid appears.</p>
   </div>
@@ -89,25 +89,25 @@
 
   <div class="wb-center">
     <section class="panel">
-      <h3>1 · The Molecule</h3>
+      <h3>1. The Molecule</h3>
       <p class="sub" id="subMol"></p>
       <div class="legend" id="legMol"></div>
       <canvas id="cMol"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>2 · Pair Potential</h3><span class="seg view-seg" id="view2"><button type="button" data-v="lj" title="step 1: the Lennard-Jones potential with the same σ and ε">1 · LJ</button><button type="button" data-v="eq1" title="step 2: the modified square-well potential u(r) of a segment">2 · u(r)</button><button type="button" data-v="u" title="step 3: the hard-sphere reference of PC-SAFT with the effective diameter d(T), and the attractive well">3 · PC-SAFT</button><button type="button" data-v="d" title="the integral over u(r) that defines the effective hard-sphere diameter d(T)">d(T)</button></span></div>
+      <div class="title-row"><h3>2. Pair Potential</h3><span class="seg view-seg" id="view2"><button type="button" data-v="lj" title="step 1: the Lennard-Jones potential with the same σ and ε">1. LJ</button><button type="button" data-v="eq1" title="step 2: the modified square-well potential u(r) of a segment">2. u(r)</button><button type="button" data-v="u" title="step 3: the hard-sphere reference of PC-SAFT with the effective diameter d(T), and the attractive well">3. PC-SAFT</button><button type="button" data-v="d" title="the integral over u(r) that defines the effective hard-sphere diameter d(T)">d(T)</button></span></div>
       <p class="sub" id="subPot"></p>
       <div class="legend" id="legPot"></div>
       <canvas id="cPot"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>3 · Terms over Density</h3><span class="seg-pair"><span class="seg view-seg tight" id="view3"><button type="button" data-v="a" title="each term of the residual Helmholtz energy ã">ã</button><button type="button" data-v="Z" title="each term's share of the compressibility factor, Z = p/(ρkT): a representation of pressure">Z</button></span><span class="seg view-seg tight" id="add3"><button type="button" data-v="each" title="every term by itself">each</button><button type="button" data-v="sum" title="the terms added up one after the other">Σ</button></span></span></div>
+      <div class="title-row"><h3>3. Terms over Density</h3><span class="seg-pair"><span class="seg view-seg tight" id="view3"><button type="button" data-v="a" title="each term of the residual Helmholtz energy ã">ã</button><button type="button" data-v="Z" title="each term's share of the compressibility factor, Z = p/(ρkT): a representation of pressure">Z</button></span><span class="seg view-seg tight" id="add3"><button type="button" data-v="each" title="every term by itself">each</button><button type="button" data-v="sum" title="the terms added up one after the other">Σ</button></span></span></div>
       <p class="sub" id="subTerms"></p>
       <div class="legend" id="legTerms"></div>
       <canvas id="cTerms"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>4 · What It Predicts</h3><span class="seg view-seg" id="view4"><button type="button" data-v="envelope" title="temperature over density: where vapour and liquid coexist">envelope</button><button type="button" data-v="isotherm" title="pressure over density at T">isotherm</button></span></div>
+      <div class="title-row"><h3>4. What It Predicts</h3><span class="seg view-seg" id="view4"><button type="button" data-v="envelope" title="temperature over density: where vapour and liquid coexist">envelope</button><button type="button" data-v="isotherm" title="pressure over density at T">isotherm</button></span></div>
       <p class="sub" id="subPhase"></p>
       <div class="legend" id="legPhase"></div>
       <canvas id="cPhase"></canvas>

@@ -1,5 +1,5 @@
 /**
- * MES-PSD · Transformation, without the page: the settings, the inputs with
+ * MES-PSD | Transformation, without the page: the settings, the inputs with
  * their texts, and solve(), which turns settings into one averaged period and
  * its demodulation at every harmonic. No drawing and no document in here, so
  * tests/claims.mjs can run every input and check what its text says.

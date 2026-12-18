@@ -355,7 +355,7 @@ function drawHarm() {
   });
   // the value at k, top right where nothing else is drawn
   const pk = S.harm[st.k - 1], sk = S.harmStim[st.k - 1];
-  p.text(`|*A*_${st.k}_| = ${pk.amp.toFixed(3)}${sk.amp > 1e-3 ? `, ×${(pk.amp / sk.amp).toFixed(2)} of the stimulus` : ''}`, NH + 0.5, Y_HARM[1] * 0.9, C['data-highlight'], 'right');
+  p.text(`|*A*_${st.k}_| = ${pk.amp.toFixed(3)}${sk.amp > 1e-3 ? `, ${(pk.amp / sk.amp).toFixed(2)} times the stimulus` : ''}`, NH + 0.5, Y_HARM[1] * 0.9, C['data-highlight'], 'right');
   p.axes();
   $('subHarm').innerHTML = 'Every harmonic of the period. Click one to demodulate at it.';
   legend($('legHarm'), [
@@ -513,11 +513,11 @@ function bindOf(key) {
 const groupSums = () => {
   const st = state.s, dis = [st.offset && `offset ${st.offset.toFixed(2)}`, st.drift && 'drift', st.noise && `<i>σ</i> ${noiseSigma(st.noise).toFixed(3)}`].filter(Boolean);
   return {
-    case: `${state.idx + 1} · ${INPUTS[state.idx].title}`,
+    case: `${state.idx + 1}. ${INPUTS[state.idx].title}`,
     stimulus: `${SHAPE_NAME[st.shape]}${(st.shape === 'square' || st.shape === 'triangle') && st.duty !== 0.5 ? ` ${st.duty.toFixed(2)}` : ''}`,
-    response: `<i>τ</i> ${st.tau.toFixed(3)}${st.tauOff != null ? ` / ${st.tauOff.toFixed(3)}` : ''}${st.tau2 != null ? ` + ${st.tau2.toFixed(3)}` : ''}${st.invert ? ' · antiphase' : ''}`,
-    disturbances: dis.length ? dis.join(' · ') : 'none',
-    demodulation: `<i>k</i> ${st.kUpTo ? '≤' : '='} ${st.k} · <i>φ</i> = ${st.phi}°`,
+    response: `<i>τ</i> ${st.tau.toFixed(3)}${st.tauOff != null ? ` / ${st.tauOff.toFixed(3)}` : ''}${st.tau2 != null ? ` + ${st.tau2.toFixed(3)}` : ''}${st.invert ? ' | antiphase' : ''}`,
+    disturbances: dis.length ? dis.join(' | ') : 'none',
+    demodulation: `<i>k</i> ${st.kUpTo ? '≤' : '='} ${st.k} | <i>φ</i> = ${st.phi}°`,
   };
 };
 const sums = foldingGroups(groupSums);
@@ -663,7 +663,7 @@ function renderRail() {
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
     rail.fly('input', rail.btn('inFly', String(state.idx + 1), 'Input', { text: true, on: true }),
-      `<div class="fly-title">Input</div>${INPUTS.map((c, i) => rail.item('input', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+      `<div class="fly-title">Input</div>${INPUTS.map((c, i) => rail.item('input', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the input' : 'Nothing changed from the input', { disabled: !changed }), rail.rule,
     rail.fly('shape', rail.btn('shFly', { square: '⊓', triangle: '⋀', saw: '◿', sine: '∿' }[st.shape], 'Stimulus shape', { text: true }),
       `<div class="fly-title">Stimulus</div>${Object.entries(SHAPE_NAME).map(([v, n]) => rail.item('shape', v, n, v === st.shape)).join('')}`),

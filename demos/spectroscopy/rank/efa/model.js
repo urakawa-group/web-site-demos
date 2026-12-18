@@ -1,5 +1,5 @@
 /**
- * Rank · EFA, without the page: the settings, the cases with their texts, and
+ * Rank | EFA, without the page: the settings, the cases with their texts, and
  * solve(): evolving factor analysis forward, backward and in a moving window, its windows and profiles.
  * No drawing and no document in here, so tests/claims.mjs can run every case
  * and check what its text says.

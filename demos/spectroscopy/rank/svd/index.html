@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Rank · SVD: a series of mixture spectra X and its singular value
+  Rank | SVD: a series of mixture spectra X and its singular value
   decomposition X = U Σ Vᵀ, read the ways it is read before MCR-ALS: the
   scree plot of the singular values on a log scale with the noise level,
   the loadings, the scores in time and as 2D score plots, the matrix
@@ -49,7 +49,7 @@
 <body>
 <main class="page-wb" data-word="case">
   <div class="wb-head">
-    <p class="crumbs"><a href="../index.html">Rank</a> · SVD</p>
+    <p class="crumbs"><a href="../index.html">Rank</a> | SVD</p>
     <h1>Singular Value Decomposition: How Many Components</h1>
     <p class="lead">A series of mixture spectra, taken apart into components ordered by how much of the data they carry. Choose how many are signal: drag the cut in the scree plot and watch what is left.</p>
   </div>
@@ -95,25 +95,25 @@
 
   <div class="wb-center">
     <section class="panel">
-      <div class="title-row"><h3>1 · Data Matrix</h3><span class="seg view-seg" id="view1"><button type="button" data-v="spectra">spectra</button><button type="button" data-v="map">map</button><button type="button" data-v="truth">species</button></span></div>
+      <div class="title-row"><h3>1. Data Matrix</h3><span class="seg view-seg" id="view1"><button type="button" data-v="spectra">spectra</button><button type="button" data-v="map">map</button><button type="button" data-v="truth">species</button></span></div>
       <p class="sub" id="subData"></p>
       <div class="legend" id="legData"></div>
       <canvas id="cData"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>2 · Singular Values</h3><span class="seg view-seg" id="view2"><button type="button" data-v="scree">scree</button><button type="button" data-v="ftest">F-test</button><button type="button" data-v="opals">OPALS</button></span></div>
+      <div class="title-row"><h3>2. Singular Values</h3><span class="seg view-seg" id="view2"><button type="button" data-v="scree">scree</button><button type="button" data-v="ftest">F-test</button><button type="button" data-v="opals">OPALS</button></span></div>
       <p class="sub" id="subScree"></p>
       <div class="legend" id="legScree"></div>
       <canvas id="cScree" class="interactive"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>3 · Components</h3><span class="seg view-seg" id="view3"><button type="button" data-v="loadings">loadings</button><button type="button" data-v="scores">in time</button><button type="button" data-v="plane">score plots</button></span></div>
+      <div class="title-row"><h3>3. Components</h3><span class="seg view-seg" id="view3"><button type="button" data-v="loadings">loadings</button><button type="button" data-v="scores">in time</button><button type="button" data-v="plane">score plots</button></span></div>
       <p class="sub" id="subComp"></p>
       <div class="legend" id="legComp"></div>
       <canvas id="cComp"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>4 · Matrix</h3><span class="seg view-seg" id="view4"><button type="button" data-v="blocks">blocks</button><button type="button" data-v="numbers">numbers</button><button type="button" data-v="residual">residual</button><button type="button" data-v="relErr">error</button></span></div>
+      <div class="title-row"><h3>4. Matrix</h3><span class="seg view-seg" id="view4"><button type="button" data-v="blocks">blocks</button><button type="button" data-v="numbers">numbers</button><button type="button" data-v="residual">residual</button><button type="button" data-v="relErr">error</button></span></div>
       <p class="sub" id="subFit"></p>
       <div class="legend" id="legFit"></div>
       <canvas id="cFit" class="interactive"></canvas>

@@ -1,5 +1,5 @@
 /**
- * Rank · SVD: a series of mixture spectra X, its singular value
+ * Rank | SVD: a series of mixture spectra X, its singular value
  * decomposition, and the plots that decide how many components it holds.
  * See the comment block in index.html for the model and the sources; the
  * case texts carry the citations.
@@ -186,7 +186,7 @@ function drawScree() {
   legend($('legScree'), screeLegend());
 }
 
-const compLegends = { plane: [['both kept', KEPT, 'dot'], ['one dropped', DROPPED, 'dot'], ['scores ×√<i>q</i>', C['ink-300'], '']], other: [['kept', KEPT, ''], ['dropped', DROPPED, '']] };
+const compLegends = { plane: [['both kept', KEPT, 'dot'], ['one dropped', DROPPED, 'dot'], ['scores · √<i>q</i>', C['ink-300'], '']], other: [['kept', KEPT, ''], ['dropped', DROPPED, '']] };
 function drawComp() {
   const st = state.s, cv = $('cComp'), sc = SC(), { s, u, v } = S.r, ts = S.B.ts, ax = axOf(st);
   if (st.view3 === 'plane') {
@@ -195,7 +195,7 @@ function drawComp() {
     const tk = [[-Math.floor(R), String(-Math.floor(R))], [0, '0'], [Math.floor(R), String(Math.floor(R))]];
     pairs.forEach(([a, b], k) => {
       const kept = a < st.n && b < st.n;
-      const p = plot(cv, { keep: k === 1, x: [-R, R], y: [-R, R], margin: k ? { l: W / 2 + 52 * sc } : { r: W / 2 + 8 }, ylabelX: k ? W / 2 + 13 * sc : undefined, xlabel: `score ${a + 1} × √*q* / –`, ylabel: `score ${b + 1} × √*q* / –`, xticks: tk, yticks: tk, scale: sc });
+      const p = plot(cv, { keep: k === 1, x: [-R, R], y: [-R, R], margin: k ? { l: W / 2 + 52 * sc } : { r: W / 2 + 8 }, ylabelX: k ? W / 2 + 13 * sc : undefined, xlabel: `score ${a + 1} · √*q* / –`, ylabel: `score ${b + 1} · √*q* / –`, xticks: tk, yticks: tk, scale: sc });
       p.hline(0);
       const f = Math.sqrt(st.q), xs = Array.from(u[a], x => x * f), ys = Array.from(u[b], x => x * f);
       p.line(xs, ys, kept ? C['ink-300'] : C['data-faint'], CHART.lineThin);
@@ -292,7 +292,7 @@ function drawTable() {
     rows += `<tr style="color:${i < st.n ? C['ink-900'] : C['ink-300']}"><td>${i + 1}</td><td>${fmtS(s[i])}</td><td>${(100 * sq[i] / all).toFixed(3)}</td><td>${(100 * S.cum[i] / all).toFixed(3)}</td><td>${fmtPct(S.relErr[i])}</td></tr>`;
   }
   rows += `<tr><td colspan="2">noise level</td><td colspan="3">${st.noise > 0 ? fmtS(S.level) : '–'}</td></tr>`;
-  rows += `<tr><td colspan="2">F-test, <i>n</i></td><td colspan="3">${st.noise > 0 ? `${S.n5} at 5 % · ${S.n10} at 10 %` : '–'}</td></tr>`;
+  rows += `<tr><td colspan="2">F-test, <i>n</i></td><td colspan="3">${st.noise > 0 ? `${S.n5} at 5 % | ${S.n10} at 10 %` : '–'}</td></tr>`;
   rows += `<tr><td colspan="2">OPALS, <i>n</i></td><td colspan="3">${S.nOp} above 0.9</td></tr>`;
   rows += `<tr><td colspan="2">noise error</td><td colspan="3">${st.noise > 0 ? `${S.noiseRelErr.toPrecision(3)} %` : '–'}</td></tr>`;
   $('readout').innerHTML = rows;
@@ -312,7 +312,7 @@ function update() { compute(); draw(); page.markChanged(); }
 const caseS = () => CASES[state.idx].s;
 const data = dataControls(state, caseS);
 const sums = foldingGroups(() => ({
-  case: `${state.idx + 1} · ${CASES[state.idx].title}`,
+  case: `${state.idx + 1}. ${CASES[state.idx].title}`,
   technique: 'SVD',
   components: `<i>n</i> = ${state.s.n}`,
   ...data.summaries(),
@@ -383,7 +383,7 @@ function renderRail() {
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
     rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }),
-      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }), rail.rule,
     rail.fly('n', rail.btn('nFly', `n${st.n}`, 'Components kept', { text: true }),
       `<div class="fly-title">Keep <i>n</i></div>${Array.from({ length: NMAX }, (_, i) => rail.item('n', i + 1, `n = ${i + 1}`, i + 1 === st.n)).join('')}`),

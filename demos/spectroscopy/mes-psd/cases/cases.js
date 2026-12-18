@@ -368,7 +368,7 @@ function renderRail() {
     rail.btn('open', '▶', 'Open the settings', { text: true }),
     '<hr class="rail-rule">',
     rail.fly('case', rail.btn('caseFly', String(ci + 1), 'Case', { text: true, on: true }),
-      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === ci)).join('')}`),
+      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === ci)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }),
     '<hr class="rail-rule">',
     rail.fly('shape', rail.btn('shFly', { square: '⊓', triangle: '⋀', saw: '◿', sine: '∿' }[st.shape], 'Stimulus shape', { text: true }),
@@ -756,9 +756,9 @@ function bindOf(key) {
 const sums = foldingGroups(() => {
   const st = state.s;
   return {
-    case: `${state.idx + 1} · ${CASES[state.idx].title}`,
-    measurement: `${SHAPE_NAME[st.shape]}${(st.shape === 'square' || st.shape === 'triangle') && st.duty !== 0.5 ? ` ${st.duty.toFixed(2)}` : ''} · <i>σ</i> ${sigmaFromSlider(st.noise).toFixed(3)} · ${st.cycles} cycles`,
-    demodulation: `<i>k</i> ${st.kUpTo ? '≤' : '='} ${st.k} · <i>φ</i> = ${st.phi}°${st.allPhi ? ' · resolved' : ''}`,
+    case: `${state.idx + 1}. ${CASES[state.idx].title}`,
+    measurement: `${SHAPE_NAME[st.shape]}${(st.shape === 'square' || st.shape === 'triangle') && st.duty !== 0.5 ? ` ${st.duty.toFixed(2)}` : ''} | <i>σ</i> ${sigmaFromSlider(st.noise).toFixed(3)} | ${st.cycles} cycles`,
+    demodulation: `<i>k</i> ${st.kUpTo ? '≤' : '='} ${st.k} | <i>φ</i> = ${st.phi}°${st.allPhi ? ' | resolved' : ''}`,
     species: live().map(sp => shortName(sp.label)).join(' ') || 'none on',
   };
 });

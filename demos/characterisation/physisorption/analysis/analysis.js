@@ -1,5 +1,5 @@
 /**
- * N₂ Physisorption · From Isotherm to Pores: the page. State, controls and drawing; the measurement and what a
+ * N₂ Physisorption | From Isotherm to Pores: the page. State, controls and drawing; the measurement and what a
  * report computes from it come from model.js. See the comment block in index.html.
  */
 import { initShell } from '../../../../assets/shell.js';
@@ -84,10 +84,10 @@ function drawTable() {
   r += row('intercept / g cm⁻³', f(B.i, 6), 'Intercept of the BET line.', BET, 'bet["y_intercept"]');
   r += row('correlation / –', f(B.r, 5), 'Correlation coefficient of the BET line. Close to 1 in every range that looks linear: it does not pick the range.', BET, 'bet["correlation_coefficient"]');
   r += row('points', B.idx.length, 'Points of the adsorption branch inside the range.', BET);
-  r += row('1 · <i>C</i> &gt; 0', yes(k.positive), 'First criterion: a positive intercept.', RQ);
-  r += row('2 · <i>n</i>(1 − <i>x</i>) rises', yes(k.rising), `Second criterion: <i>n</i>(1 − <i>x</i>) rises from point to point over the whole range. Its maximum is at <i>x</i> = ${f(B.xPeak, 3)}.`, RQ);
-  r += row('a · <i>n</i><sub>m</sub> in the range', yes(k.inside), `First check: the isotherm reaches <i>n</i><sub>m</sub> at <i>x</i> = ${f(B.xnm, 3)}, which has to lie inside the range.`, RQ);
-  r += row('b · <i>x</i><sub>m</sub> agrees', yes(k.agrees), `Second check: <i>x</i><sub>m</sub> from <i>C</i> is ${f(B.xm, 3)}, to be within 10 % of ${f(B.xnm, 3)}.`, RQ);
+  r += row('1. <i>C</i> &gt; 0', yes(k.positive), 'First criterion: a positive intercept.', RQ);
+  r += row('2. <i>n</i>(1 − <i>x</i>) rises', yes(k.rising), `Second criterion: <i>n</i>(1 − <i>x</i>) rises from point to point over the whole range. Its maximum is at <i>x</i> = ${f(B.xPeak, 3)}.`, RQ);
+  r += row('a. <i>n</i><sub>m</sub> in the range', yes(k.inside), `First check: the isotherm reaches <i>n</i><sub>m</sub> at <i>x</i> = ${f(B.xnm, 3)}, which has to lie inside the range.`, RQ);
+  r += row('b. <i>x</i><sub>m</sub> agrees', yes(k.agrees), `Second check: <i>x</i><sub>m</sub> from <i>C</i> is ${f(B.xm, 3)}, to be within 10 % of ${f(B.xnm, 3)}.`, RQ);
   r += head(`Langmuir, ${range('langmuir')}`);
   r += row('<i>a</i><sub>L</sub> / m² g⁻¹', f(La.area, 1), 'Langmuir surface area: the capacity of the one layer times the area of one N₂.', 'Langmuir Equation', of('langmuir', 'Langmuir Surface Area'));
   r += row('<i>n</i><sub>m</sub> / cm³ g⁻¹', f(La.nm, 2), 'Capacity of the layer, the inverse slope of the line.', 'Langmuir Equation', of('langmuir', 'Qm'));
@@ -150,7 +150,7 @@ const controls = valueControls({
 });
 solid.attach(controls);
 const sums = foldingGroups(() => ({
-  page: 'isotherm to pores', fit: `${FITS[state.s.fit].name} · <i>x</i> ${f(ENDS.lo.get(state.s), 3)} to ${f(ENDS.hi.get(state.s), 3)}`, tplot: `${FILM_NAME[state.s.film]} · <i>t</i> ${f(state.s.tLo, 2)} to ${f(state.s.tHi, 2)} nm`,
+  page: 'isotherm to pores', fit: `${FITS[state.s.fit].name} | <i>x</i> ${f(ENDS.lo.get(state.s), 3)} to ${f(ENDS.hi.get(state.s), 3)}`, tplot: `${FILM_NAME[state.s.film]} | <i>t</i> ${f(state.s.tLo, 2)} to ${f(state.s.tHi, 2)} nm`,
   bjh: `${BRANCH[state.s.bjhBranch]}${state.s.bjhBranch === 'ads' ? `, ${state.s.meniscus === 'cyl' ? 'cylindrical' : 'hemispherical'}` : ''}`, ...solid.summaries(),
 }));
 for (const key of ['film', 'bjhBranch', 'meniscus']) segClick(key, v => { state.s[key] = v; update(); });

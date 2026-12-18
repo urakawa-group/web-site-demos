@@ -1,5 +1,5 @@
 /**
- * Rank · PCA, without the page: the settings, the cases with their texts, and
+ * Rank | PCA, without the page: the settings, the cases with their texts, and
  * solve(): the decomposition of the raw, the centred and the autoscaled data.
  * No drawing and no document in here, so tests/claims.mjs can run every case
  * and check what its text says.

@@ -64,16 +64,16 @@ export function materialControls(state, caseS, update) {
     render: () => cards.render(),
     refresh: () => { cards.refresh(); setSeg($('surface'), st().surface); },
     summaries: () => ({
-      solid: `<i>a</i><sub>ext</sub> ${st().ext.toFixed(0)} m² g⁻¹ · ${SURFACES[st().surface]}${st().vmic + st().vmic2 > 0 ? ` · micropores ${(st().vmic + st().vmic2).toFixed(3)} cm³ g⁻¹` : ''}`,
-      pores: st().modes.filter(q => q.on).map(q => `${q.key} ${+q.w.toPrecision(3)} nm`).join(' · ') || 'none',
-      measurement: `${st().npts} points · noise ${st().noise.toFixed(3)}`,
+      solid: `<i>a</i><sub>ext</sub> ${st().ext.toFixed(0)} m² g⁻¹ | ${SURFACES[st().surface]}${st().vmic + st().vmic2 > 0 ? ` | micropores ${(st().vmic + st().vmic2).toFixed(3)} cm³ g⁻¹` : ''}`,
+      pores: st().modes.filter(q => q.on).map(q => `${q.key} ${+q.w.toPrecision(3)} nm`).join(' | ') || 'none',
+      measurement: `${st().npts} points | noise ${st().noise.toFixed(3)}`,
     }),
     /** The quick switches: open, the case, its reset, one switch per population. */
     railHtml(page, cases) {
       const changedCase = $('caseSelect').classList.contains('changed');
       return [
         rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
-        rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }), `<div class="fly-title">Case</div>${cases.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+        rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }), `<div class="fly-title">Case</div>${cases.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
         rail.btn('reset', '↺', changedCase ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changedCase }), rail.rule,
         ...st().modes.map((q, i) => rail.btn('pop', q.key, `${modeName(q)}: ${q.on ? 'in the solid' : 'not in the solid'}`, { text: true, on: q.on, v: i, style: `--c:${COLOR[q.key]}` })),
       ].join('');

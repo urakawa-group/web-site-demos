@@ -101,7 +101,7 @@ export function dataControls(state, caseS) {
   function refresh() { $('axis').value = st().axis; $('driftShape').value = st().driftShape ?? 'tilt'; $('driftTime').value = st().driftTime ?? 'grows'; cards.refresh(); }
   const summaries = () => ({
     species: schemeOf(st()),
-    measurement: `${st().axis === 'generic' ? 'generic' : st().axis.toUpperCase()} · <i>q</i> ${st().q} · <i>ε</i> ${st().noise.toFixed(4)} · baseline ${st().drift.toFixed(2)}`,
+    measurement: `${st().axis === 'generic' ? 'generic' : st().axis.toUpperCase()} | <i>q</i> ${st().q} | <i>ε</i> ${st().noise.toFixed(4)} | baseline ${st().drift.toFixed(2)}`,
   });
   return { bind, caseSp, slotChanged, renderSpecies, attach, refresh, summaries };
 }

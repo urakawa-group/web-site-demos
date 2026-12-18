@@ -35,7 +35,7 @@ export function negativity(v) {
 
 /**
  * The values t in [−R_MAX, R_MAX] for which x + t·y is non-negative within
- * the tolerance (its minimum not below −tol × its maximum): the interval
+ * the tolerance (its minimum not below −tol · its maximum): the interval
  * around t = 0, found by stepping outwards and then halving the last step.
  */
 export function interval(x, y, tol) {

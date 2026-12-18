@@ -12,12 +12,12 @@ export const T_UNITS = [{ u: 'K', to: v => v, from: v => v }, { u: '°C', to: v 
 export const P_UNITS = [{ u: 'bar', to: v => v, from: v => v }, { u: 'MPa', to: v => v / 10, from: v => v * 10 }];
 
 export const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
-/** A value for a label: at most 2 decimals, and below 0.1 as a × 10ⁿ. */
+/** A value for a label: at most 2 decimals, and below 0.1 as a · 10ⁿ. */
 export function num(v) {
   if (!Number.isFinite(v)) return '–';
   const a = Math.abs(v);
   if (a === 0) return '0';
-  if (a < 0.1) { const n = Math.floor(Math.log10(a)); return `${(v / 10 ** n).toFixed(1)} × 10${String(n).split('').map(c => SUP[c]).join('')}`; }
+  if (a < 0.1) { const n = Math.floor(Math.log10(a)); return `${(v / 10 ** n).toFixed(1)} · 10${String(n).split('').map(c => SUP[c]).join('')}`; }
   return a < 10 ? v.toFixed(2) : a < 100 ? v.toFixed(1) : v.toFixed(0);
 }
 

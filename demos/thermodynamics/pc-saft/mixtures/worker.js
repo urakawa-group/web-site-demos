@@ -1,5 +1,5 @@
 /**
- * PC-SAFT · Mixtures off the main thread: solve() of model.js per message.
+ * PC-SAFT | Mixtures off the main thread: solve() of model.js per message.
  * In: the settings of the page. Out: { S } as solve() gives it, or { error } if it throws.
  */
 import { solve } from './model.js';

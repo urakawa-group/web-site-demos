@@ -1,5 +1,5 @@
 /**
- * Rank · EFA: evolving factor analysis. The singular values of the first k
+ * Rank | EFA: evolving factor analysis. The singular values of the first k
  * spectra (forward) and of the last ones (backward), the windows they give
  * each species (first in, first out), and Maeder's non-iterative profiles
  * C = U R from those windows, against the true concentrations. See the
@@ -34,7 +34,7 @@ const SOURCES = {
 /* ---------------------------------------------------------------------------
    Settings: the data (_matrix/data.js) plus
      n     how many species to look for (the rank, from the SVD page)
-     thr   a singular value counts as signal above thr × the noise level of its part
+     thr   a singular value counts as signal above thr · the noise level of its part
      win   spectra in the fixed-size moving window
      k     the spectrum the green line stands at (display only)
      view1 'spectra' | 'map' | 'truth';  view2 'evolving' | 'window';  view3 'blocks' | 'numbers';
@@ -257,7 +257,7 @@ function drawTable() {
     const t = S.truth[j];
     rows += `<tr><td>${j + 1}</td><td style="color:${colourOf(j)}">${t ? t.sp.key : '–'}</td><td>${span(S.present[j], true)}</td><td>${t ? span(t.c.map(x => x > 0.02), true) : '–'}</td><td>${S.rms[j] != null ? (100 * S.rms[j]).toFixed(1) : '–'}</td></tr>`;
   }
-  rows += `<tr><td colspan="2"><i>k</i> = ${k + 1}</td><td colspan="3">${S.nf[k]} forward · ${S.nb[k]} backward</td></tr>`;
+  rows += `<tr><td colspan="2"><i>k</i> = ${k + 1}</td><td colspan="3">${S.nf[k]} forward | ${S.nb[k]} backward</td></tr>`;
   $('readout').innerHTML = rows;
   $('sideNote').innerHTML = '"true" is where a species is above 2 % of its own maximum. RMS: the EFA profile against the true one, both scaled to a maximum of 1. A real measurement has no "true" column: it is what this page can show and a lab cannot.';
 }
@@ -275,16 +275,16 @@ function update() { compute(); draw(); page.markChanged(); }
 const caseS = () => CASES[state.idx].s;
 const data = dataControls(state, caseS);
 const sums = foldingGroups(() => ({
-  case: `${state.idx + 1} · ${CASES[state.idx].title}`,
+  case: `${state.idx + 1}. ${CASES[state.idx].title}`,
   technique: 'EFA',
-  components: `<i>n</i> = ${state.s.n} · ×${state.s.thr.toFixed(1)} · <i>w</i> = ${state.s.win}`,
+  components: `<i>n</i> = ${state.s.n} | threshold ${state.s.thr.toFixed(1)} · noise | <i>w</i> = ${state.s.win}`,
   ...data.summaries(),
 }));
 function bindOf(key) {
   const b = data.bind(key);
   if (b) return b;
   if (key === 'win') return { label: 'moving window <i>w</i>', unit: 'spectra', ...lin(3, 15, 1, 0), get: () => state.s.win, set: v => { state.s.win = clamp(Math.round(v), 2, 30); }, caseV: () => caseS().win, def: 7, redraw: 'update' };
-  if (key === 'thr') return { label: 'threshold, × noise level', unit: '', ...lin(1, 5, 0.1, 1), get: () => state.s.thr, set: v => { state.s.thr = clamp(v, 1, 10); }, caseV: () => caseS().thr, def: 2, redraw: 'update' };
+  if (key === 'thr') return { label: 'threshold / noise level', unit: '', ...lin(1, 5, 0.1, 1), get: () => state.s.thr, set: v => { state.s.thr = clamp(v, 1, 10); }, caseV: () => caseS().thr, def: 2, redraw: 'update' };
   throw new Error(`no control ${key}`);
 }
 const controls = valueControls({
@@ -324,7 +324,7 @@ function renderRail() {
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
     rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }),
-      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }), rail.rule,
     rail.fly('n', rail.btn('nFly', `n${st.n}`, 'Species looked for', { text: true }),
       `<div class="fly-title">Species <i>n</i></div>${Array.from({ length: NMAX }, (_, i) => rail.item('n', i + 1, `n = ${i + 1}`, i + 1 === st.n)).join('')}`),

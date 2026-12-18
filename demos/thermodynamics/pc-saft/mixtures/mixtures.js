@@ -1,5 +1,5 @@
 /**
- * PC-SAFT · Mixtures: three binaries, each component with its published
+ * PC-SAFT | Mixtures: three binaries, each component with its published
  * parameters, and the rules that combine them: the pair potentials, the
  * p-x-y diagram with the tie line at p, the fugacity coefficients of the
  * feed up to 1000 bar, and the y-x diagram. See the comment block in index.html.
@@ -100,10 +100,10 @@ const sig = v => (v == null || !Number.isFinite(v) ? '–' : num(v));
 function drawTable() {
   const st = state.s, [a, b] = S.comps, nm = names(), pu = controls.unit('p'), pv = p => pu.to(p / 1e5), E = ends(S.branches);
   const sw = (s, i) => `<span style="color: ${COMP[i]}">${s}</span>`, eq = t => eqNumber(EQUATIONS, t);
-  const row = (l, v, w, box) => tipRow(l, v, w, box, eq), both = (u, v) => `${u} · ${v}`;
+  const row = (l, v, w, box) => tipRow(l, v, w, box, eq), both = (u, v) => `${u} | ${v}`;
   const CR = 'Combining Rules', XA = 'Cross-Association', PE = 'Phase Equilibrium', FU = 'Fugacity';
-  const pub = 'The published value of each component (Pure Substances), component 1 · component 2.';
-  let r = `<tr><th colspan="2">parameters: ${sw(nm[0], 0)} · ${sw(nm[1], 1)}</th></tr>`;
+  const pub = 'The published value of each component (Pure Substances), component 1 | component 2.';
+  let r = `<tr><th colspan="2">parameters: ${sw(nm[0], 0)} | ${sw(nm[1], 1)}</th></tr>`;
   r += row('<i>m</i>', both(f(a.m, 4), f(b.m, 4)), `Segments per molecule. ${pub}`, null);
   r += row('<i>σ</i> / Å', both(f(a.sigma, 4), f(b.sigma, 4)), `Segment diameter. ${pub}`, null);
   r += row('<i>ε</i>/<i>k</i> / K', both(f(a.eps, 2), f(b.eps, 2)), `Depth of the dispersion well. ${pub}`, null);
@@ -115,23 +115,23 @@ function drawTable() {
   r += row('<i>ε</i><sub>12</sub>/<i>k</i> / K', f(S.cross.eps, 2), 'Well depth of a mixed pair: the geometric mean, times 1 − <i>k</i><sub>12</sub>.', CR);
   if (S.cross.epsAB != null) r += row('<i>ε</i><sup>A<sub>1</sub>B<sub>2</sub></sup>/<i>k</i> / K', f(S.cross.epsAB, 1), 'Energy of the cross hydrogen bond: the mean of the two pure bonds.', XA) + row('<i>κ</i><sup>A<sub>1</sub>B<sub>2</sub></sup>', f(S.cross.kappa, 6), 'Volume of the cross hydrogen bond: the geometric mean, corrected for the two diameters.', XA);
   r += `<tr><th colspan="2">at ${tStr(st.T)}: diagram</th></tr>`;
-  r += row(`<i>p</i><sup>sat</sup> / ${pu.u}`, E.pure.map(v => (v ? sig(pv(v)) : '>&#8239;<i>T</i><sub>c</sub>')).join(' · '), 'Vapour pressure of each pure component at <i>T</i>, the ends of the diagram; none above the critical temperature.', PE);
+  r += row(`<i>p</i><sup>sat</sup> / ${pu.u}`, E.pure.map(v => (v ? sig(pv(v)) : '>&#8239;<i>T</i><sub>c</sub>')).join(' | '), 'Vapour pressure of each pure component at <i>T</i>, the ends of the diagram; none above the critical temperature.', PE);
   r += row(`<i>p</i><sub>max</sub> / ${pu.u}`, E.top ? sig(pv(E.top.p)) : '–', 'The highest pressure of the diagram: at the mixture critical point, or at a pure end.', PE);
   r += `<tr><th colspan="2">tie line at ${pStr(st.p)}</th></tr>`;
   const t = S.tie;
   r += row('<i>x</i><sub>1</sub>, liquid', t ? f(t.x, 4) : '–', 'Mole fraction of component 1 in the liquid at <i>T</i> and <i>p</i>.', PE);
   r += row('<i>y</i><sub>1</sub>, vapour', t ? f(t.y, 4) : '–', 'Mole fraction of component 1 in the vapour at <i>T</i> and <i>p</i>.', PE);
-  r += row('<i>K</i><sub>1</sub> · <i>K</i><sub>2</sub>', t ? both(sig(t.y / t.x), sig((1 - t.y) / (1 - t.x))) : '–', 'K-values <i>y</i>/<i>x</i>: above 1 a component prefers the vapour.', PE);
+  r += row('<i>K</i><sub>1</sub> | <i>K</i><sub>2</sub>', t ? both(sig(t.y / t.x), sig((1 - t.y) / (1 - t.x))) : '–', 'K-values <i>y</i>/<i>x</i>: above 1 a component prefers the vapour.', PE);
   r += `<tr><th colspan="2">feed: <i>z</i><sub>1</sub> = ${f(st.z, 2)} ${nm[0]}</th></tr>`;
   r += row('<i>β</i>, vapour', S.beta == null ? '–' : f(clamp(S.beta, 0, 1), 3), 'Vapour fraction of the feed, from the mass balance on the tie line; 0 all liquid, 1 all vapour.', PE);
   for (const ph of S.phases) {
     r += `<tr><td colspan="2"><i>${ph.name}</i>, <i>x</i><sub>1</sub> = ${f(ph.x[0], 4)}</td></tr>`;
     r += row('<i>ρ</i> / mol L⁻¹', sig(molL(ph.rho)), `Density of the ${ph.name}.`, FU) + row('<i>Z</i>', f(ph.Z, 3), `Compressibility factor <i>p</i>/(<i>ρkT</i>) of the ${ph.name}: 1 for an ideal gas.`, FU);
-    r += row('<i>φ</i><sub>1</sub> · <i>φ</i><sub>2</sub>', both(f(ph.phi[0], 3), f(ph.phi[1], 3)), `Fugacity coefficient of each component in the ${ph.name}.`, FU);
-    r += row(`<i>f</i><sub>1</sub> · <i>f</i><sub>2</sub> / ${pu.u}`, both(sig(pu.to(ph.x[0] * ph.phi[0] * st.p)), sig(pu.to(ph.x[1] * ph.phi[1] * st.p))), `Fugacity <i>xφp</i> of each component in the ${ph.name}; in two phases equal in liquid and vapour.`, FU);
+    r += row('<i>φ</i><sub>1</sub> | <i>φ</i><sub>2</sub>', both(f(ph.phi[0], 3), f(ph.phi[1], 3)), `Fugacity coefficient of each component in the ${ph.name}.`, FU);
+    r += row(`<i>f</i><sub>1</sub> | <i>f</i><sub>2</sub> / ${pu.u}`, both(sig(pu.to(ph.x[0] * ph.phi[0] * st.p)), sig(pu.to(ph.x[1] * ph.phi[1] * st.p))), `Fugacity <i>xφp</i> of each component in the ${ph.name}; in two phases equal in liquid and vapour.`, FU);
   }
   $('readout').innerHTML = r;
-  $('sideNote').innerHTML = 'All values are the model\'s; hover a row for what it is and the equation behind it. Two values in a row are component 1 · component 2. Click the unit of <i>T</i> or <i>p</i> for another.';
+  $('sideNote').innerHTML = 'All values are the model\'s; hover a row for what it is and the equation behind it. Two values in a row are component 1 | component 2. Click the unit of <i>T</i> or <i>p</i> for another.';
 }
 
 function draw() {
@@ -159,7 +159,7 @@ const controls = valueControls({
   after: () => { if (state.s) renderSets(); },
 });
 const sums = foldingGroups(() => ({
-  sets: S ? S.C.map(c => c.par.label).join(' · ') : '',
+  sets: S ? S.C.map(c => c.par.label).join(' | ') : '',
   pair: `<i>k</i><sub>12</sub> = ${state.s.kij.toFixed(4)}`,
   state: `${tStr(state.s.T)}, ${pStr(state.s.p)}, feed <i>z</i><sub>1</sub> = ${state.s.z.toFixed(2)}`,
 }));
@@ -184,7 +184,7 @@ function renderRail() {
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
     rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }),
-      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changedCase ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changedCase }),
   ].join('');
 }

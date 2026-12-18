@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Rank · PCA: principal component analysis as the SVD of the centred
+  Rank | PCA: principal component analysis as the SVD of the centred
   matrix. Two points of the spectra drawn against each other show the
   difference: the uncentred first direction points from the origin to the
   data, PCA's first direction lies along them. Then what centring and
@@ -49,7 +49,7 @@
 <body>
 <main class="page-wb" data-word="case">
   <div class="wb-head">
-    <p class="crumbs"><a href="../index.html">Rank</a> · PCA</p>
+    <p class="crumbs"><a href="../index.html">Rank</a> | PCA</p>
     <h1>Principal Component Analysis: Centring and Scaling</h1>
     <p class="lead">The same decomposition after the mean spectrum is taken off. Drag the two points in panel 1 to see what centring does to a direction, and compare raw, centred and autoscaled in panel 3.</p>
   </div>
@@ -96,25 +96,25 @@
 
   <div class="wb-center">
     <section class="panel">
-      <div class="title-row"><h3>1 · Data Matrix</h3><span class="seg view-seg" id="view1"><button type="button" data-v="spectra">spectra</button><button type="button" data-v="centred">centred</button><button type="button" data-v="map">map</button><button type="button" data-v="truth">species</button></span></div>
+      <div class="title-row"><h3>1. Data Matrix</h3><span class="seg view-seg" id="view1"><button type="button" data-v="spectra">spectra</button><button type="button" data-v="centred">centred</button><button type="button" data-v="map">map</button><button type="button" data-v="truth">species</button></span></div>
       <p class="sub" id="subData"></p>
       <div class="legend" id="legData"></div>
       <canvas id="cData" class="interactive"></canvas>
     </section>
     <section class="panel">
-      <h3>2 · Two Points, One Cloud</h3>
+      <h3>2. Two Points, One Cloud</h3>
       <p class="sub" id="subCloud"></p>
       <div class="legend" id="legCloud"></div>
       <canvas id="cCloud"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>3 · Components</h3><span class="seg view-seg" id="view3"><button type="button" data-v="scree">scree</button><button type="button" data-v="loadings">loadings</button><button type="button" data-v="scores">in time</button></span></div>
+      <div class="title-row"><h3>3. Components</h3><span class="seg view-seg" id="view3"><button type="button" data-v="scree">scree</button><button type="button" data-v="loadings">loadings</button><button type="button" data-v="scores">in time</button></span></div>
       <p class="sub" id="subComp"></p>
       <div class="legend" id="legComp"></div>
       <canvas id="cComp" class="interactive"></canvas>
     </section>
     <section class="panel">
-      <div class="title-row"><h3>4 · Matrix</h3><span class="seg view-seg" id="view4"><button type="button" data-v="blocks">blocks</button><button type="button" data-v="numbers">numbers</button></span></div>
+      <div class="title-row"><h3>4. Matrix</h3><span class="seg view-seg" id="view4"><button type="button" data-v="blocks">blocks</button><button type="button" data-v="numbers">numbers</button></span></div>
       <p class="sub" id="subMat"></p>
       <div class="legend" id="legMat"></div>
       <canvas id="cMat"></canvas>

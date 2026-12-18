@@ -1,5 +1,5 @@
 /**
- * MCR-ALS · Solvers Compared: the four solvers of ../als.js on the same
+ * MCR-ALS | Solvers Compared: the four solvers of ../als.js on the same
  * data, from the same initial guess, with the same budget of rounds. Four
  * panels, four aspects, all four solvers in each: the residual error over the
  * run, the likeness to the truth over the run, what each makes of one
@@ -172,9 +172,9 @@ const data = dataControls(state, caseS);
 const sums = foldingGroups(() => {
   const st = state.s;
   return {
-    case: `${state.idx + 1} · ${CASES[state.idx].title}`,
-    show: `${st.sp} · ${st.view}`,
-    run: `<i>N</i> = ${st.n} · guess: ${{ data: 'data', efa: 'EFA', svd: 'SVD', random: 'random' }[st.init]} · ${st.rounds} rounds${st.stop === 'tol' ? ` or ${st.tol.toPrecision(1)} %` : ''}`,
+    case: `${state.idx + 1}. ${CASES[state.idx].title}`,
+    show: `${st.sp} | ${st.view}`,
+    run: `<i>N</i> = ${st.n} | guess: ${{ data: 'data', efa: 'EFA', svd: 'SVD', random: 'random' }[st.init]} | ${st.rounds} rounds${st.stop === 'tol' ? ` or ${st.tol.toPrecision(1)} %` : ''}`,
     ...data.summaries(),
   };
 });
@@ -213,7 +213,7 @@ function renderRail() {
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
     rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }),
-      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }), rail.rule,
     rail.fly('view', rail.btn('viewFly', st.view[0].toUpperCase(), 'What panel 3 shows', { text: true }),
       `<div class="fly-title">Panel 3</div>${[['spectrum', 'spectrum'], ['profile', 'profile']].map(([v, t]) => rail.item('view', v, t, v === st.view)).join('')}`),

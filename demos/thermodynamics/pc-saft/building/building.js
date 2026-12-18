@@ -1,5 +1,5 @@
 /**
- * PC-SAFT · Building the Model: the equation of state put together one term at
+ * PC-SAFT | Building the Model: the equation of state put together one term at
  * a time, from the ideal gas to hard spheres, chains, dispersion, hydrogen
  * bonds and a quadrupole, with what each term does to the molecule, to the
  * pair potential, to the Helmholtz energy and to the phase envelope. See the
@@ -263,7 +263,7 @@ const controls = valueControls({
 const siteCounts = () => ({ d: state.s.nD, a: state.s.nA, s: state.s.nS });
 const sums = foldingGroups(() => ({
   model: modelName(S.terms),
-  molecule: `<i>m</i> ${state.s.m.toFixed(2)} · <i>σ</i> ${state.s.sigma.toFixed(2)} Å · <i>ε</i>/<i>k</i> ${state.s.eps.toFixed(0)} K${state.s.assoc ? ` · ${schemeName(siteCounts())}` : ''}`,
+  molecule: `<i>m</i> ${state.s.m.toFixed(2)} | <i>σ</i> ${state.s.sigma.toFixed(2)} Å | <i>ε</i>/<i>k</i> ${state.s.eps.toFixed(0)} K${state.s.assoc ? ` | ${schemeName(siteCounts())}` : ''}`,
   state: `${tStr(state.s.T)}, ${pStr(state.s.p)}`,
 }));
 
@@ -297,10 +297,10 @@ function renderRail() {
   $('rail').innerHTML = [
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
     rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }),
-      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1} · ${c.title}`, i === state.idx)).join('')}`),
+      `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }), rail.rule,
     rail.fly('term', rail.btn('termFly', String(TERMS.filter(t => state.s[t]).length), 'Terms on', { text: true }),
-      `<div class="fly-title">Terms</div>${TERMS.map(t => rail.item('term', t, `${state.s[t] ? '✓' : '·'} ${TERM_NAME[t]}`, state.s[t])).join('')}`),
+      `<div class="fly-title">Terms</div>${TERMS.map(t => rail.item('term', t, `${state.s[t] ? '✓' : '\u2002'} ${TERM_NAME[t]}`, state.s[t])).join('')}`),
   ].join('');
 }
 function onRail(r, b) { if (r === 'term') { const t = b.dataset.v; switchTerm(state.s, t, !state.s[t]); update(); } }

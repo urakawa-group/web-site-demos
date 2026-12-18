@@ -1,5 +1,5 @@
 /**
- * MCR-ALS · Cases, without the page: the settings, the seventeen cases with
+ * MCR-ALS | Cases, without the page: the settings, the seventeen cases with
  * their texts, and solve(), which turns settings into the data, the run and
  * its comparison with the truth. No drawing and no document in here, so
  * tests/claims.mjs can run every case and check what its text says.
