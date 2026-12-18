@@ -200,6 +200,8 @@ body.wb-locked { overflow: hidden; }
   border: 1px solid var(--line); border-right: 0; border-radius: var(--radius-sm) 0 0 var(--radius-sm); padding: 4px 8px; cursor: pointer;
 }
 .right-tab:hover { background: var(--accent-tint); }
+/* with the values folded away, a banner keeps clear of their tab, which would cover its end */
+.right-closed .wb-head > .wb-banner { margin-right: calc(var(--space-6) + var(--space-5)); }
 .side-note { font-size: var(--t-footer-size); color: var(--t-footer-color); line-height: var(--t-panel-sub-lh); margin: 0; }
 
 .wb-main { min-height: 0; min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -279,6 +281,11 @@ body.wb-locked { overflow: hidden; }
 [data-w="wide"] .wb-center .panel h3 { cursor: help; }
 [data-w="wide"] .wb-center .panel h3::after { content: 'i'; display: inline-block; margin-left: 0.5em; width: 1.25em; height: 1.25em; line-height: 1.25em; text-align: center; font-size: 0.6em; font-weight: 600; vertical-align: 0.2em; border: 1px solid var(--line); border-radius: 50%; color: var(--ink-300); }
 [data-w="wide"] .wb-center .panel .sub { position: absolute; z-index: 5; left: var(--space-3); right: var(--space-3); top: calc(var(--space-3) + var(--title-h, 2em)); height: auto; min-height: 0; margin: 0; padding: var(--space-2) var(--space-3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-menu); visibility: hidden; }
+/* a window too low for the plots: the lead of the page comes up under its title on hover (fitWorkbench in workbench.js) */
+[data-w="wide"] .wb-head.lead-tip { position: relative; }
+[data-w="wide"] .wb-head.lead-tip h1 { cursor: help; }
+[data-w="wide"] .wb-head.lead-tip .lead { position: absolute; z-index: 6; left: 0; top: 100%; max-width: 760px; padding: var(--space-2) var(--space-3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-menu); visibility: hidden; }
+[data-w="wide"] .wb-head.lead-tip:has(h1:hover) .lead, [data-w="wide"] .wb-head.lead-tip .lead:hover { visibility: visible; }
 [data-w="wide"] .wb-center .panel:has(h3:hover) .sub:not(:empty),
 [data-w="wide"] .wb-center .panel:has(h3:focus) .sub:not(:empty),
 [data-w="wide"] .wb-center .panel .sub:hover { visibility: visible; }

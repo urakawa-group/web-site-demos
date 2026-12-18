@@ -34,8 +34,15 @@ import { clamp, clone, shortName, plainName } from './util.js';
 export const $ = id => document.getElementById(id);
 const zoomOf = () => parseFloat(document.body.style.zoom) || 1;
 export { clamp };
-/** Text scale of the plots in the centre: CHART.workbenchScale on a wide screen, where they fill the window. */
-export const SC = () => (document.documentElement.dataset.w === 'wide' ? CHART.workbenchScale : 1);
+/**
+ * Text scale of the plots in the centre: CHART.workbenchScale on a wide screen, where they fill the window,
+ * down to CHART.workbenchScaleLow on a low one (a 16:9 screen), so the larger text does not take the plots' room.
+ */
+export const SC = () => {
+  if (document.documentElement.dataset.w !== 'wide') return 1;
+  const { workbenchScale: hi, workbenchScaleLow: lo, workbenchTall: tall, workbenchLow: low } = CHART;
+  return lo + (hi - lo) * clamp((window.innerHeight / zoomOf() - low) / (tall - low), 0, 1);
+};
 
 export function setSeg(el, v) {
   el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
@@ -117,15 +124,20 @@ export function fitWorkbench() {
   // an equation part wider than its box is set smaller, so nothing scrolls sideways
   document.querySelectorAll('.eq-part').forEach(el => { el.style.fontSize = ''; const room = el.parentElement.clientWidth; if (el.offsetWidth > room) el.style.fontSize = `${Math.floor(100 * room / el.offsetWidth)}%`; });
   document.body.classList.toggle('wb-locked', wide);
+  document.documentElement.style.setProperty('--wb-text-scale', SC());   // titles and legends follow the plots (site.css)
+  const head = document.querySelector('.wb-head');
+  head.classList.remove('lead-tip');
   if (!wide) { wb.style.height = ''; stage.style.height = ''; headsOf().forEach(h => { h.first.style.minHeight = ''; }); return; }
   wb.style.height = `${Math.max(560, window.innerHeight / zoomOf() - wb.offsetTop)}px`;
-  stage.style.height = `${$('wbMain').clientHeight}px`;
-  fitHeads();
-  // a low window: the plots keep a height one can read, and the centre scrolls to the second row instead
-  const low = Math.min(...headsOf().map(h => h.canvas.clientHeight));
-  if (low < MIN_PLOT) stage.style.height = `${$('wbMain').clientHeight + 2 * (MIN_PLOT - low)}px`;
+  const fit = () => { stage.style.height = `${$('wbMain').clientHeight}px`; fitHeads(); return Math.min(...headsOf().map(h => h.canvas.clientHeight)); };
+  let low = fit();
+  // a low window first gives up the lead: it comes up under the title on hover, as a panel's subtitle does
+  const floor = MIN_PLOT * SC() / CHART.workbenchScale;   // smaller text needs less height to read
+  if (low < floor) { head.classList.add('lead-tip'); low = fit(); }
+  // still too low: the plots keep a height one can read, and the centre scrolls to the second row instead
+  if (low < floor) stage.style.height = `${$('wbMain').clientHeight + 2 * (floor - low)}px`;
 }
-const MIN_PLOT = 250;   // px, the least height of a plot in the workbench: lower, a plot with its 1.5× text is squeezed
+const MIN_PLOT = 250;   // px, the least height of a plot in the workbench at 1.5× text: lower, the plot is squeezed; in proportion for smaller text
 function fitHeads() {
   // the plots of one row keep one height: what stands above a plot (title, a control that wrapped to a second
   // line) is made as tall in both panels of the row as in the taller one. Rows may differ.
@@ -146,7 +158,7 @@ function fitHeads() {
  * to the rail the page draws in renderRail()), and every resize refits and
  * redraws. Returns the panel state, { left, right, set() }.
  */
-const ROOMY = 1500;   // px of window width from which both side panels open with the page
+const ROOMY = 1600;   // px of window width from which both side panels open with the page: the centre keeps about 1000 px
 export function initWorkbench({ redraw, renderRail }) {
   $('below').append(document.querySelector('.site-footer'));
   // on a window too narrow for both panels beside four plots, the values start folded away behind their tab

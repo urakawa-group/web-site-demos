@@ -336,6 +336,9 @@ export const CHART = {
   dash: [5, 4],           // the stimulus and anything that is not a measured signal
   marker: 5,              // px radius, a maximum or a chosen point
   workbenchScale: 1.5,    // text in the centre of a workbench page, plots and panel titles
+  workbenchScaleLow: 1.25, // the same on a low window (a 16:9 screen), so the plots keep their room
+  workbenchTall: 1000,    // px of window height from which the centre text is workbenchScale
+  workbenchLow: 800,      // px of window height up to which it is workbenchScaleLow; between, in proportion
 };
 
 export const CHART_DOCS = [
@@ -347,6 +350,7 @@ export const CHART_DOCS = [
   { name: 'Dash', value: CHART.dash.join(' / ') + ' px', usage: 'The stimulus, and only things that are not measured signals' },
   { name: 'Frame', value: `${CHART.lineFrame}px ink-700`, usage: 'A closed box round every plot, ticks outside' },
   { name: 'Workbench text', value: `${CHART.workbenchScale}×`, usage: 'Every text in the centre of a workbench page (panel titles, subtitles, legends, ticks, axis labels) at this multiple of its role, on a wide screen. The plots fill the window there, so normal sizes read small' },
+  { name: 'Workbench text, low window', value: `${CHART.workbenchScaleLow}× at ${CHART.workbenchLow} px of window height or less, ${CHART.workbenchScale}× from ${CHART.workbenchTall} px`, usage: 'On a low window, such as a 16:9 screen, the larger text would take the room of the plots and push them below the fold; between the two heights the scale goes in proportion' },
 ];
 
 /* ---------------------------------------------------------------------------

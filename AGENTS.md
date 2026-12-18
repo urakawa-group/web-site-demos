@@ -67,7 +67,8 @@ should understand the idea by changing something and watching the response.
   centre holds first the head (breadcrumb, title, a lead of at most 50
   words) and the plots, sized so every one is in view without scrolling,
   then the explanation, the equations and the reference list. Text in the
-  centre is at `CHART.workbenchScale` (1.5×). Narrower, head and plots come
+  centre is at `CHART.workbenchScale` (1.5×), going down to
+  `workbenchScaleLow` (1.25×) on a low window such as a 16:9 screen. Narrower, head and plots come
   first, then the settings, then the values, and the page scrolls as usual.
 - **Both panels collapse.** The right one goes away entirely, a tab at the
   edge brings it back. The left one shrinks to a rail of quick switches, as
@@ -117,7 +118,9 @@ should understand the idea by changing something and watching the response.
   the pointer is on it (the small "i" says there is one). A title is never
   cut; a view switch that does not fit beside it takes the next line, and
   all four plots keep one height. A window too low for four readable plots
-  lets the centre scroll instead of squeezing them (`MIN_PLOT`), and one
+  first moves the lead into a popup on the page title, then lets the centre
+  scroll instead of squeezing them (`MIN_PLOT`, in proportion to the text
+  scale), and one
   too narrow for both side panels opens with the values folded away
   (`ROOMY`, both in `workbench.js`).
 - **One equation, one box.** An equation that appears on more than one page
