@@ -5,12 +5,12 @@
 import { initShell } from '../../../../assets/shell.js';
 import { C, CHART } from '../../../../assets/tokens.js';
 import { eqNumber, onPanel } from '../../../../assets/formulas.js';
-import { plot, ticks, legend, richText, rgba } from '../../../../assets/plot.js';
+import { plot, ticks, richText, rgba } from '../../../../assets/plot.js';
 import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, clamp, localIn, rail, tipRow, tableHead as head } from '../../../../assets/workbench.js';
 import { RELATIONS } from '../numbers.js';
 import { SOURCES, EQ_RELATION, EQ_PRODUCT, EQ_NORM, EQ_EXP, num } from '../equations.js';
 import { KIND } from '../parts.js';
-import { CASES, LIMITS, KIND_NAME, MOVE, unitOf, solve } from './model.js';
+import { CASES, LIMITS, KIND_NAME, MOVE, GRID_EDGE, unitOf, solve } from './model.js';
 
 initShell({ page: 'demo' });
 layout();
@@ -26,7 +26,7 @@ const GENERAL = `<h2>What This Page Shows</h2>
   <p>Complex numbers add one unit to the reals, with the square −1. Other squares are possible, and a relation <i>x</i>² = <i>q x</i> + <i>p</i> covers them all. Panel 1 is the plane of all such relations: below the parabola they give complex numbers, above it split-complex numbers, and on it dual numbers. The three are equals, each what the same construction gives for another relation; none is a special case of another. For the three canonical relations the unit takes its usual letter, i, ε or j; for every other relation it is <i>x</i>.</p>
   <p>Panels 2 and 3 show what sets them apart: the path of e<sup><i>xθ</i></sup>, and what a map does to the plane, multiplying by e<sup><i>xθ</i></sup> first. Panel 4 adds, multiplies or divides the two numbers <i>z</i><sub>1</sub> and <i>z</i><sub>2</sub>: the sum is the same in every system, the product differs in one term. The dual numbers are the ones that differentiate, because their term in <i>x</i>² vanishes [@rehner, Eq. 2]; the other pages of this topic use that.</p>
   <h2>Using the Plots</h2>
-  <p>Drag the green point in panel 1 to change the relation; it snaps to the parabola and to i, ε and j. Drag the green point of e<sup><i>xθ</i></sup> in panel 2 or 3 along its path to set <i>θ</i>, and the orange point <i>z</i><sub>1</sub> anywhere. Choose the map of panel 3 and the operation of panel 4 beside their titles. On the left, the settings of <i>z</i><sub>1</sub>, <i>z</i><sub>2</sub> and <i>θ</i> carry the colour of their point. Click the unit of <i>θ</i> for degrees or plain radians. A case only sets values; hover it for what it shows.</p>`;
+  <p>Drag the green point in panel 1 to change the relation; it snaps to the parabola and to i, ε and j. Drag the green point of e<sup><i>xθ</i></sup> in panel 2 or 3 along its path to set <i>θ</i>; it holds at every 45°. The orange point <i>z</i><sub>1</sub> can be dragged anywhere. Choose the map of panel 3 and the operation of panel 4 beside their titles. On the left, the settings of <i>z</i><sub>1</sub>, <i>z</i><sub>2</sub> and <i>θ</i> carry the colour of their point. Click the unit of <i>θ</i> for degrees or plain radians. A case only sets values; hover it for what it shows.</p>`;
 
 /* ---------------------------------------------------------------------------
    Engine
@@ -57,6 +57,15 @@ const MAP_TITLE = { mul: () => `<i>z</i> ↦ <i>z</i> e<sup>${uH()}<i>θ</i></su
 const MAP_OF = { mul: z => `${z} e^${uC()}*θ*^`, square: z => `${z}^2^`, exp: z => (z === '*z*' ? 'e^*z*^' : `exp(${z})`), inv: z => `1/${z}` };
 const OP_TITLE = { add: '<i>z</i><sub>1</sub> + <i>z</i><sub>2</sub>', mul: '<i>z</i><sub>1</sub> <i>z</i><sub>2</sub>', div: '<i>z</i><sub>1</sub> / <i>z</i><sub>2</sub>' };
 
+/** q x + p on a canvas, without a term that is zero: "2 x − 1", "−1", "0". */
+const relOf = u => {
+  const { p, q } = state.s, sign = v => (v < 0 ? '−' : '+');
+  const qx = q === 1 ? u : q === -1 ? `−${u}` : `${num(q, 4)} ${u}`;   // no coefficient 1 before the unit
+  return q !== 0 && p !== 0 ? `${qx} ${sign(p)} ${num(Math.abs(p), 4)}` : q !== 0 ? qx : p > 0 ? `+${num(p, 4)}` : num(p, 4);
+};
+const relC = () => relOf(uC()), relH = () => relOf(uH());   // on a canvas, in HTML
+/** θ is caught at every multiple of π/4 (45°) it comes within 0.06 rad of while dragged. */
+const STEP = Math.PI / 4, snapTheta = th => (Math.abs(th - STEP * Math.round(th / STEP)) < 0.06 ? STEP * Math.round(th / STEP) : th);
 /** θ in the unit chosen on the left: a multiple of π, degrees or plain radians. */
 const thetaStr = v => { const u = controls.unit('theta'), t = +u.to(v).toFixed(3); return u.u === '°' ? `${t}°` : u.u === 'π' ? `${t} π` : `${t}`; };
 
@@ -93,6 +102,9 @@ function drawRelation(cv, sc) {
   p.text('split-complex, *D* > 0', 0, 1.9, KIND.split, 'center', ...no); p.text('complex, *D* < 0', 0, -2.1, KIND.complex, 'center', ...no); p.text('dual, *D* = 0', 1.45, -0.35, KIND.dual, 'left', ...no);
   for (const [k, rel] of Object.entries(RELATIONS)) { p.dot(rel.q, rel.p, KIND[k], 4); p.text(`${rel.unit}`, rel.q - 0.15, rel.p + 0.08, KIND[k], 'right', ...no); }
   p.dot(s.q, s.p, NOW, 6);
+  // the relation of the green point, written beside it, on the side with room
+  const right = s.q < 1.2;
+  p.text(`${uC()}² = ${relC()}`, s.q + (right ? 0.14 : -0.14), s.p + (s.p < 1.8 ? 0.2 : -0.32), NOW, right ? 'left' : 'right', ...no);
   p.axes();
   return p;
 }
@@ -103,9 +115,19 @@ function drawPath(cv, sc) {
   for (const slope of R.zero) p.line([-4 * slope, 4 * slope], [-4, 4], C['ink-500'], 1, [2, 3]);
   for (const branch of R.unit) p.line(branch.map(q => q[0]), branch.map(q => q[1]), C['ink-300'], CHART.lineThin, CHART.dash);
   p.line(R.path.map(q => q[0]), R.path.map(q => q[1]), col, CHART.lineData);
+  // the places θ snaps to, every π/4, as small marks on the path
+  R.thetas.forEach((th, i) => { if (Math.abs(th / STEP - Math.round(th / STEP)) < 1e-9) p.dot(R.path[i][0], R.path[i][1], C['ink-300'], 2.5); });
   p.dot(1, 0, C['ink-500'], 3);
+  // the labels sit in the plot: the path at θ = −π/4; the curve of norm 1 where it leaves the path; the lines of norm 0 at their top
+  const at = R.path[R.thetas.findIndex(th => Math.abs(th + STEP) < 1e-9)];
+  p.text(`e^${uC()}*θ*^`, at[0] + 0.18, at[1] - 0.3, col, 'left', ...no);
+  // where the curve of norm 1 is the path (q = 0) its label goes under the path's; else on its other branch, low on the left
+  const other = (R.unit[1] ?? []).filter(q => Math.abs(q[1]) < 2.7 && Math.abs(q[0]) < 4).sort((m, n) => Math.abs(m[1] + 2) - Math.abs(n[1] + 2))[0];
+  if (state.s.q !== 0 && other) p.text('norm 1', other[0] - 0.15, other[1], C['ink-500'], 'right', ...no);
+  else if (R.unit.length) p.text('norm 1', at[0] + 0.18, at[1] - 0.75, C['ink-500'], 'left', ...no);
+  for (const slope of R.zero) p.text('norm 0', 2.6 * slope + 0.12, 2.6, C['ink-500'], 'left', ...no);
   p.dot(R.z[0], R.z[1], Z1); p.text('*z*_1_', R.z[0] + 0.15, R.z[1] + 0.2, Z1, 'left', ...no);
-  p.dot(R.u[0], R.u[1], NOW);
+  p.dot(R.u[0], R.u[1], NOW); p.text(`*θ* = ${thetaStr(state.s.theta)}`, R.u[0] + 0.18, R.u[1] + 0.22, NOW, 'left', ...no);
   p.axes();
   return p;
 }
@@ -113,12 +135,17 @@ function drawPath(cv, sc) {
 /** Panel 3: the unit square and z₁, and what the chosen map makes of them; for the product, the way z₁ goes there. */
 function drawMap(cv, sc) {
   const s = state.s, p = plane(cv, 3, sc), col = KIND[R.kind], mul = s.map === 'mul';
-  for (const e of R.base) p.line(e.map(q => q[0]), e.map(q => q[1]), C['ink-300'], CHART.lineThin, CHART.dash);
-  for (const e of R.square) brokenLine(p, e, col, CHART.lineData);
-  if (mul) p.line(R.way.map(q => q[0]), R.way.map(q => q[1]), Z1, CHART.lineThin, CHART.dash);
-  // the labels sit in the plot, each on the side away from the square: the square right of it, its image beside the
+  // the grid and its image: the edge of the square drawn heavier than the lines inside it
+  const w = i => (GRID_EDGE.includes(i) ? CHART.lineData : CHART.lineThin);
+  R.base.forEach((e, i) => { if (GRID_EDGE.includes(i)) p.line(e.map(q => q[0]), e.map(q => q[1]), C['ink-300'], CHART.lineThin, CHART.dash); });
+  R.square.forEach((e, i) => brokenLine(p, e, col, w(i)));
+  // z₁ to its image, along the map; where the steps have no value (no logarithm), a dotted straight line instead
+  const whole = R.way.every(Boolean);
+  if (whole) p.line(R.way.map(q => q[0]), R.way.map(q => q[1]), Z1, CHART.lineThin, CHART.dash);
+  else if (R.image) p.line([R.z[0], R.image[0]], [R.z[1], R.image[1]], Z1, 1, [2, 3]);
+  // the labels sit in the plot, each on the side away from the square: the grid right of it, its image beside the
   // image of the corner (1.5, 0), z₁'s image beside its point
-  p.text('square', 1.62, 0.78, C['ink-500'], 'left', ...no);
+  p.text('grid', 1.62, 0.78, C['ink-500'], 'left', ...no);
   const away = q => { const right = q[0] >= 1; return [q[0] + (right ? 0.15 : -0.15), q[1] + (q[1] >= 0.5 ? 0.22 : -0.38), right ? 'left' : 'right']; };
   const corner = R.square[0][40];
   if (corner && Math.abs(corner[0]) < 2.6 && Math.abs(corner[1]) < 2.6) { const [x, y, al] = away(corner); p.text(MAP_OF[s.map]('*z*'), x, y, col, al, ...no); }
@@ -137,8 +164,7 @@ function drawOperation(cv, sc) {
   const p = plot(cv, { x: [0, 1], y: [0, 1], margin: { l: 0, r: 0, t: 0, b: 0 }, scale: sc }), { ctx, W, H } = p, small = p.font('annotation'), s = state.s, u = uC();
   const n = v => (v < 0 ? `(${num(v, 4)})` : num(v, 4)), sign = v => (v < 0 ? '−' : '+'), abs = v => num(Math.abs(v), 4);
   const pair = (a, b) => `${num(a, 4)} ${sign(b)} ${abs(b)} ${u}`;
-  // q x + p as text, without a term that is zero: "2 x − 1", "−1", "0"
-  const rel = s.q !== 0 && s.p !== 0 ? `${num(s.q, 4)} ${u} ${sign(s.p)} ${abs(s.p)}` : s.q !== 0 ? `${num(s.q, 4)} ${u}` : num(s.p, 4);
+  const rel = relC();
   const z1 = [`(${pair(s.a, s.b)})`, Z1], z2 = [`(${pair(s.c, s.d)})`, Z2];
   // the product of two numbers whose terms are t, as the two lines before and after the relation is applied
   const expand = (t, tail = '') => {
@@ -194,15 +220,13 @@ function drawOperation(cv, sc) {
 function drawPanels() {
   const s = state.s, sc = SC(), col = KIND[R.kind], u = uH();
   P1 = drawRelation($('cRel'), sc);
-  $('subRel').innerHTML = 'Every point is a relation <i>x</i>² = <i>q x</i> + <i>p</i>. The parabola <i>q</i>² + 4<i>p</i> = 0 holds the dual numbers. Drag the green point.';
-  legend($('legRel'), [['complex', KIND.complex, 'bar'], ['dual', KIND.dual, ''], ['split-complex', KIND.split, 'bar'], ['this relation', NOW, 'dot']]);
+  $('subRel').innerHTML = 'Every point is a relation <i>x</i>² = <i>q x</i> + <i>p</i>: complex numbers below the parabola <i>q</i>² + 4<i>p</i> = 0, split-complex above it, dual on it. Drag the green point.';
   $('tPath').innerHTML = expForm();
   P2 = drawPath($('cPath'), sc);
-  $('subPath').innerHTML = `e<sup>${u}<i>θ</i></sup> for <i>θ</i> from −π to π in the plane of the two parts, with the numbers of norm 1 and of norm 0. Drag the green point along its path, or <i>z</i><sub>1</sub>.`;
-  legend($('legPath'), [[`e<sup>${u}<i>θ</i></sup>`, col, ''], ['norm 1', C['ink-300'], 'dashed'], R.zero.length && ['norm 0: no inverse', C['ink-500'], 'dashed'], ['at <i>θ</i>', NOW, 'dot'], ['<i>z</i><sub>1</sub>', Z1, 'dot']]);
+  $('subPath').innerHTML = `e<sup>${u}<i>θ</i></sup> for <i>θ</i> from −π to π in the plane of the two parts, with the numbers of norm 1 (dashed) and of norm 0, which have no inverse (dotted). Drag the green point along its path: it holds at every 45°, the small marks. <i>z</i><sub>1</sub> can be dragged too.`;
   $('tMap').innerHTML = MAP_TITLE[s.map]();
   P3 = drawMap($('cMul'), sc);
-  $('subMul').innerHTML = s.map === 'mul' ? `A unit square and <i>z</i><sub>1</sub>, each point multiplied by e<sup>${u}<i>θ</i></sup>; dashed, the way <i>z</i><sub>1</sub> goes as <i>θ</i> grows from 0.` : 'A unit square and <i>z</i><sub>1</sub>, and what the map makes of each point.';
+  $('subMul').innerHTML = `A unit square as a grid, and <i>z</i><sub>1</sub>, with every point ${s.map === 'mul' ? `multiplied by e<sup>${u}<i>θ</i></sup>` : 'mapped'}; dashed, the way <i>z</i><sub>1</sub> goes to its image along the map${R.way.every(Boolean) ? '' : ' (here dotted and straight: on the way <i>z</i><sub>1</sub> would need a logarithm, which a split-complex number beyond its norm-0 lines does not have)'}. Where grid lines cross at right angles before, complex maps keep the right angle; the other two systems do not.`;
   $('tOp').innerHTML = OP_TITLE[s.op];
   drawOperation($('cProd'), sc);
   $('subProd').innerHTML = { add: 'The sum of <i>z</i><sub>1</sub> and <i>z</i><sub>2</sub>, part by part.', mul: `The product of <i>z</i><sub>1</sub> and <i>z</i><sub>2</sub>, step by step. After the bar: the relation, applied to the term in ${u}².`, div: `The quotient of <i>z</i><sub>1</sub> and <i>z</i><sub>2</sub>: above and below times the conjugate of <i>z</i><sub>2</sub>, then the product as for <i>z</i><sub>1</sub> <i>z</i><sub>2</sub>.` }[s.op];
@@ -218,7 +242,7 @@ function drawTable() {
   const z1 = '<i>z</i><sub>1</sub>', z2 = '<i>z</i><sub>2</sub>';
   const REL = 'One Unit, One Relation', NORM = 'Norm and Inverse', PROD = 'The Product', EXP = 'The Exponential of the Unit';
   let r = head('the relation');
-  r += tipRow(`${u}²`, `${num(s.q, 3)} ${u} ${s.p < 0 ? '−' : '+'} ${num(Math.abs(s.p), 3)}`, 'What the square of the unit is.', REL, eq);
+  r += tipRow(`${u}²`, relH(), 'What the square of the unit is.', REL, eq);
   r += tipRow('<i>D</i> = <i>q</i>² + 4<i>p</i>', num(R.D, 4), 'Discriminant: its sign decides the kind of number.', REL, eq);
   r += tipRow('kind', KIND_NAME[R.kind], 'Complex for <i>D</i> &lt; 0, dual for <i>D</i> = 0, split-complex for <i>D</i> &gt; 0.', REL, eq);
   r += head(`at <i>θ</i> = ${thetaStr(s.theta)}`);
@@ -277,7 +301,7 @@ function relabel() {
   controls.fill(document.querySelector('.sgroup[data-g="numbers"]'));
 }
 const sums = foldingGroups(() => ({
-  relation: `${uH()}² = ${num(state.s.q, 3)} ${uH()} ${state.s.p < 0 ? '−' : '+'} ${num(Math.abs(state.s.p), 3)} · ${KIND_NAME[R.kind]}`, angle: `<i>θ</i> = ${thetaStr(state.s.theta)}`,
+  relation: `${uH()}² = ${relH()} · ${KIND_NAME[R.kind]}`, angle: `<i>θ</i> = ${thetaStr(state.s.theta)}`,
   numbers: `<i>z</i><sub>1</sub> = ${num(state.s.a, 3)}, ${num(state.s.b, 3)} · <i>z</i><sub>2</sub> = ${num(state.s.c, 3)}, ${num(state.s.d, 3)}`,
 }));
 segClick('canon', v => { const rel = RELATIONS[v]; if (rel) { state.s.p = rel.p; state.s.q = rel.q; update(); } });
@@ -299,7 +323,7 @@ function draggable(cv, plotOf, pointsOf, onPress = () => false) {
 /** θ of the point of the path nearest to a place on the plot, measured on screen. */
 const thetaNear = a => { let best = 0, dist = Infinity; R.path.forEach((q, i) => { const d = Math.hypot(a.x - a.P.X(q[0]), a.y - a.P.Y(q[1])); if (d < dist) { dist = d; best = R.thetas[i]; } }); return best; };
 const pointZ1 = () => ({ x: state.s.a, y: state.s.b, drag: (x, y) => { set('a', x); set('b', y); } });
-const pointU = () => ({ x: R.u[0], y: R.u[1], drag: (x, y, a) => set('theta', thetaNear(a)) });
+const pointU = () => ({ x: R.u[0], y: R.u[1], drag: (x, y, a) => set('theta', snapTheta(thetaNear(a))) });
 draggable($('cPath'), () => P2, () => [pointU(), pointZ1()]);
 draggable($('cMul'), () => P3, () => (state.s.map === 'mul' ? [pointU(), pointZ1()] : [pointZ1()]));
 

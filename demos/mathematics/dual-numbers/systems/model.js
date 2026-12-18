@@ -54,10 +54,13 @@ const MAP = {
   exp: (A, z) => A.fn('exp', z),
   inv: (A, z) => (Math.abs(A.norm(z)) > 1e-9 ? A.inv(z) : null),
 };
-// a unit square with one diagonal, each edge in 40 steps, so a map that bends it can be seen; it starts at a = 0.5,
-// so its corner is not 0, which 1/z cannot map
+// a unit square as a grid of 4 × 4 cells, each line in 40 steps, so a map that bends it, and the angles where its
+// lines cross, can be seen. It starts at a = 0.5, so no point of it is 0, which 1/z cannot map. The lines b = 0, 0.25,
+// …, 1 come first (index 0 to 4), then a = 0.5, 0.75, …, 1.5 (5 to 9); 0, 4, 5 and 9 are the edge of the square
 const edge = (a0, b0, a1, b1) => Array.from({ length: 41 }, (_, i) => [a0 + (a1 - a0) * i / 40, b0 + (b1 - b0) * i / 40]);
-const SQUARE = [edge(0.5, 0, 1.5, 0), edge(1.5, 0, 1.5, 1), edge(1.5, 1, 0.5, 1), edge(0.5, 1, 0.5, 0), edge(0.5, 0, 1.5, 1)];
+const STEPS = [0, 0.25, 0.5, 0.75, 1];
+export const GRID_EDGE = [0, 4, 5, 9];
+const SQUARE = [...STEPS.map(b => edge(0.5, b, 1.5, b)), ...STEPS.map(f => edge(0.5 + f, 0, 0.5 + f, 1))];
 
 /**
  * Everything the page shows for a relation: its kind, the point u = e^(xθ) with its norm, the path of e^(xθ)
@@ -69,7 +72,16 @@ export function solve(s) {
   const thetas = Array.from({ length: 241 }, (_, i) => -Math.PI + 2 * Math.PI * i / 240), path = thetas.map(t => unitPoint(A, t)), u = unitPoint(A, s.theta);
   const f = q => MAP[s.map ?? 'mul'](A, q, u);
   const square = SQUARE.map(e => e.map(f)), image = f(z);
-  const way = Array.from({ length: 61 }, (_, i) => A.mul(z, unitPoint(A, s.theta * i / 60)));
+  // the way z₁ goes to its image, step by step along the map: times e^(xθ′) for θ′ from 0 to θ; z₁^s for s from 1 to 2
+  // (z²) or to −1 (1/z); exp((1 − t) log z₁ + t z₁) for e^z. Null where the step has no value (no logarithm there)
+  const ok = q => (q && q.every(Number.isFinite) ? q : null);
+  const step = {
+    mul: k => A.mul(z, unitPoint(A, s.theta * k)),
+    square: k => A.fn('pow', z, 1 + k),
+    inv: k => A.fn('pow', z, 1 - 2 * k),
+    exp: k => A.fn('exp', A.add(A.scale(A.fn('log', z), 1 - k), A.scale(z, k))),
+  }[s.map ?? 'mul'];
+  const way = Array.from({ length: 61 }, (_, i) => { try { return ok(step(i / 60)); } catch { return null; } });
   // a² + q a b − p b² = 1 solved for a at each b: a = [−q b ± √(D b² + 4)] / 2
   const bs = Array.from({ length: 241 }, (_, i) => -4 + 8 * i / 240).filter(b => D * b * b + 4 >= 0);
   const unit = [1, -1].map(sg => bs.map(b => [(-s.q * b + sg * Math.sqrt(D * b * b + 4)) / 2, b]));
