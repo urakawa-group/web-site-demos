@@ -21,7 +21,8 @@ import {
 import { lin, dataControls, carriedData } from '../../_matrix/data-controls.js';
 import { EQ_BILINEAR, EQ_RESIDUAL } from '../../_matrix/formulas.js';
 import { run, congruence, volume } from '../als.js';
-import { NMAX, LAST, SOLVERS, CASES, solve } from './model.js';
+import { NMAX, LAST, SOLVERS, CASES } from './model.js';
+import { background } from '../../../../assets/background.js';
 
 initShell({ page: 'demo', views: true });
 layout();
@@ -101,9 +102,13 @@ const GENERAL = `<h2>What This Page Shows</h2>
    --------------------------------------------------------------------------- */
 const state = { idx: 0, s: null, seed: 1, gseed: 1 };
 let D = null, LIM = null;
-function compute() {
+let relimitDue = false;
+const solveBg = background(new URL('../worker.js', import.meta.url), r => { D = r.D; if (relimitDue) { limits(); relimitDue = false; } draw(); });
+/** The length of the run now, the run itself in the background (../background.js); relimit: the plot limits follow the new result. */
+function compute(relimit = false) {
   ITERS = SOLVERS[state.s.solver].rounds; NSTEP = 4 * ITERS;
-  D = solve(state.s, state.seed, state.gseed);
+  relimitDue ||= relimit;
+  solveBg({ page: 'solving', s: state.s, seed: state.seed, gseed: state.gseed }, ['computing the whole run …']);
 }
 const CUT = C['data-highlight'], ACT = C.accent, NEG = rgba(C['map-neg'], 0.55), BEFORE = C['data-faint'], SUM = C['ink-900'];
 
@@ -113,7 +118,7 @@ function limits() {
   const lo = clamp(Math.floor(Math.log10(Math.max(D.floor, 1e-12))), -4, 0);
   LIM = { ...L, c: [-0.3 * cm, 1.5 * cm], s: [-0.3, 1.3], relErr: [lo, 2.5] };
 }
-const stepIdx = () => clamp(state.s.step, 0, D.tr.length - 1);
+const stepIdx = () => clamp(state.s.step, 0, D ? D.tr.length - 1 : NSTEP);
 const cur = () => D.tr[stepIdx()];
 const prev = () => (stepIdx() > 0 ? D.tr[stepIdx() - 1] : null);
 const kIdx = () => clamp(state.s.k, 0, state.s.q - 1);
@@ -225,7 +230,7 @@ function drawStep() {
 }
 
 const curveLegend = withK => [
-  ...Array.from({ length: D.n }, (_, i) => (D.of[i] ? [shortName(D.of[i].sp.label), colourOf(i), '', nameOf(state.s, state.s.species.indexOf(D.of[i].sp))] : [`component ${i + 1}`, colourOf(i), ''])),
+  ...Array.from({ length: D.n }, (_, i) => (D.of[i] ? [shortName(D.of[i].sp.label), colourOf(i), '', nameOf(state.s, state.s.species.findIndex(sp => sp.key === D.of[i].sp.key))] : [`component ${i + 1}`, colourOf(i), ''])),
   ['true', C['ink-500'], 'dashed'], ['before this step', BEFORE, ''], ['negative', NEG, 'bar'],
   ...(withK ? [['spectrum <i>k</i>', CUT, 'dashed']] : []),
 ];
@@ -276,14 +281,13 @@ function drawTable() {
 }
 
 function draw() {
-  const st = state.s;
-  drawDataPanel(); drawStep(); drawC(); drawS(); drawTable(); drawStepper();
+  if (D) { drawDataPanel(); drawStep(); drawC(); drawS(); drawTable(); drawStepper(); }   // no result yet on the first load
   sums(); controls.refresh();
 }
 function update() {
   stop(); compute();
   if (shownSteps !== NSTEP) { shownSteps = NSTEP; controls.fill(document.querySelector('.sgroup[data-g="run"]')); }
-  draw(); page.markChanged();
+  page.markChanged();
 }
 
 /* ---------------------------------------------------------------------------
@@ -323,7 +327,7 @@ const controls = valueControls({
     data.refresh();
   },
 });
-data.attach(controls, { update, changed: () => page.markChanged(), labels: () => { drawDataPanel(); drawC(); drawS(); }, relimit: () => { stop(); compute(); limits(); draw(); page.markChanged(); } });
+data.attach(controls, { update, changed: () => page.markChanged(), labels: () => { drawDataPanel(); drawC(); drawS(); }, relimit: () => { stop(); compute(true); page.markChanged(); } });
 
 segClick('nSeg', v => { state.s.n = clamp(+v, 1, NMAX); update(); });
 segClick('initSeg', v => { state.s.init = v; update(); });
@@ -413,7 +417,7 @@ function apply() {
   stop();
   state.s.k = clamp(state.s.k, 0, state.s.q - 1);
   data.renderSpecies();
-  compute(); limits();
+  compute(true);
   if (shownSteps !== NSTEP) { shownSteps = NSTEP; controls.fill(document.querySelector('.sgroup[data-g="run"]')); }
 }
 const page = casePage({
@@ -421,7 +425,6 @@ const page = casePage({
   general: GENERAL, equations: EQUATIONS, sources: SOURCES,
 });
 
-compute(); limits();
 controls.fill(document);
 /* data carried from a Rank page open on the three-species input (a guess from the data, no stored step), with the number of components chosen there */
 const carried = carriedData(), nCarried = parseInt(new URLSearchParams(location.search).get('n'), 10);

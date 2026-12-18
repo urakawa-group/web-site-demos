@@ -52,7 +52,8 @@ export function solve(st, seed = 1, gseed = 1) {
     const like = of.map((t, i) => (t ? congruence(fin.S[i], t.s) : null)).filter(v => v != null);
     // how like the truth the worst spectrum is after every round, with the pairing of the end
     const ends = tr.filter(t => t.kind === 'conS'), worstOf = S => { const v = of.map((t, i) => (t ? congruence(S[i], t.s) : null)).filter(x => x != null); return v.length ? Math.min(...v) : null; };
-    return { solver, tr, fin, of, ms, rounds: tr.rounds, relErrs: ends.map(t => t.relErr), likes: ends.map(t => worstOf(t.S)), worst: like.length ? Math.min(...like) : null, vol: volume(fin.S) };
+    // no trace: the page draws only these, and a trace of 300 rounds costs the copy from the worker 0.3 s
+    return { solver, fin, of, ms, rounds: tr.rounds, relErrs: ends.map(t => t.relErr), likes: ends.map(t => worstOf(t.S)), worst: like.length ? Math.min(...like) : null, vol: volume(fin.S) };
   });
   return { B, n, truth, runs, spread: null, floor: tot > 0 ? 100 * Math.sqrt(s.slice(n).reduce((a, x) => a + x * x, 0) / tot) : 0 };
 }

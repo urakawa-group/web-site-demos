@@ -59,6 +59,7 @@
 <link rel="modulepreload" href="../als.js">
 <link rel="modulepreload" href="../../_matrix/efa.js">
 <link rel="modulepreload" href="model.js">
+<link rel="modulepreload" href="../../../../assets/background.js">
 </head>
 <body>
 <main class="page-wb" data-word="input">
@@ -66,6 +67,7 @@
     <p class="crumbs"><a href="../index.html">MCR-ALS</a> · Solving</p>
     <h1>Solving Step by Step: Guess, Update, Constrain, Repeat</h1>
     <p class="lead">Four ways to solve for profiles and spectra, one step at a time: update the concentrations, constrain them, update the spectra, constrain them. Choose a solver, press ▶ and watch a guess turn into an answer.</p>
+    <div class="wb-banner" role="status"><button type="button" class="term-i" aria-label="what takes the time" aria-describedby="whyT">i</button><span><b>Not instant: up to a second when a setting changes. Stepping and playing are instant.</b></span><span class="wb-busy" id="busy"></span><span class="wb-more" id="whyT" hidden><span class="tip-title">What takes the time</span><p>A change of a setting computes the whole run at once, every step of every round, so that stepping and playing need no more computing. The run is 30 rounds of four steps, 300 for projected gradient. On a laptop the inputs take 0.05 to 0.3&nbsp;s, six components up to 1&nbsp;s. It runs in the background: the plots keep the last result, faded, until the new one is there, and a further change stops the running work and starts over.</p></span></div>
   </div>
 
   <div class="side-open">

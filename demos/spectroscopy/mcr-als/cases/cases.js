@@ -21,7 +21,8 @@ import {
 import { dataControls, carriedData, lin, log } from '../../_matrix/data-controls.js';
 import { EQ_BILINEAR, EQ_RESIDUAL } from '../../_matrix/formulas.js';
 import { run, congruence } from '../als.js';
-import { NMAX, CASES, windowsOn, solve } from './model.js';
+import { NMAX, CASES, windowsOn } from './model.js';
+import { background } from '../../../../assets/background.js';
 
 initShell({ page: 'demo', views: true });
 layout();
@@ -89,7 +90,13 @@ const GENERAL = `<h2>What This Page Shows</h2>
 const state = { idx: 0, s: null, seed: 1, gseed: 1 };
 let D = null, LIM = null;
 const NEG = rgba(C['map-neg'], 0.55), STOP = C['data-highlight'];
-function compute() { D = solve(state.s, state.seed, state.gseed); }
+let relimitDue = false;
+const solveBg = background(new URL('../worker.js', import.meta.url), r => { D = r.D; if (relimitDue) { limits(); relimitDue = false; } draw(); });
+/** Solve in the background (../background.js) and draw when it is done; relimit: the plot limits follow the new result. */
+function compute(relimit = false) {
+  relimitDue ||= relimit;
+  solveBg({ page: 'cases', s: state.s, seed: state.seed, gseed: state.gseed }, [state.s.spread ? 'solving, then again from 8 initial guesses …' : 'solving …']);
+}
 function limits() {
   const st = state.s, L = dataLimits(D.B.X, D.B.pure);
   const cm = st.closure ? 1 : Math.max(0.1, ...D.truth.map(t => Math.max(...t.c)));
@@ -173,7 +180,7 @@ function drawRun() {
 }
 
 const curveLegend = () => [
-  ...Array.from({ length: D.n }, (_, i) => D.of[i] && (D.of[i].base ? ['baseline', colourOf(i), ''] : [shortName(D.of[i].sp.label), colourOf(i), '', nameOf(state.s, state.s.species.indexOf(D.of[i].sp))])),
+  ...Array.from({ length: D.n }, (_, i) => D.of[i] && (D.of[i].base ? ['baseline', colourOf(i), ''] : [shortName(D.of[i].sp.label), colourOf(i), '', nameOf(state.s, state.s.species.findIndex(sp => sp.key === D.of[i].sp.key))])),
   // the components no species answers to share one entry: they are drawn in one grey
   (lone => lone.length > 0 && [`component${lone.length > 1 ? 's' : ''} ${lone.join(', ')}, no partner`, colourOf(lone[0] - 1), ''])(Array.from({ length: D.n }, (_, i) => i + 1).filter(i => !D.of[i - 1])),
   ['true', C['ink-500'], 'dashed'], ['negative', NEG, 'bar'], ...(state.s.spread ? [['range over 8 initial guesses', rgba(C['ink-700'], 0.16), 'bar']] : []),
@@ -230,11 +237,10 @@ function drawTable() {
 }
 
 function draw() {
-  const st = state.s;
-  drawDataPanel(); drawRun(); drawC(); drawS(); drawTable();
+  if (D) { drawDataPanel(); drawRun(); drawC(); drawS(); drawTable(); }   // no result yet on the first load
   sums(); controls.refresh();
 }
-function update() { compute(); draw(); page.markChanged(); }
+function update() { compute(); page.markChanged(); }
 
 /* ---------------------------------------------------------------------------
    Controls
@@ -289,16 +295,16 @@ const controls = valueControls({
     data.refresh();
   },
 });
-data.attach(controls, { update, changed: () => page.markChanged(), labels: () => { drawDataPanel(); drawC(); drawS(); }, relimit: () => { compute(); limits(); draw(); page.markChanged(); } });
+data.attach(controls, { update, changed: () => page.markChanged(), labels: () => { drawDataPanel(); drawC(); drawS(); }, relimit: () => { compute(true); page.markChanged(); } });
 
 segClick('nSeg', v => { state.s.n = clamp(+v, 1, NMAX); update(); });
 segClick('initSeg', v => { state.s.init = v; update(); });
-for (const k of BOOLS) segClick(k, v => { state.s[k] = v === '1'; if (k === 'closure') { compute(); limits(); draw(); page.markChanged(); } else update(); });
-segClick('baseSeg', v => { state.s.base = v; compute(); limits(); draw(); page.markChanged(); });
+for (const k of BOOLS) segClick(k, v => { state.s[k] = v === '1'; if (k === 'closure') { compute(true); page.markChanged(); } else update(); });
+segClick('baseSeg', v => { state.s.base = v; compute(true); page.markChanged(); });
 segClick('baseHeld', v => { state.s.baseHeld = v === '1'; update(); });
 segClick('baseClosure', v => { state.s.baseClosure = v === '1'; update(); });
 segClick('baseNeg', v => { const k = v === 'c' ? 'baseNNc' : 'baseNNs'; state.s[k] = !state.s[k]; update(); });
-segClick('spread', v => { state.s.spread = v === '1'; compute(); draw(); });
+segClick('spread', v => { state.s.spread = v === '1'; compute(); });
 segClick('knownSeg', v => { const i = state.s.known.indexOf(v); if (i < 0) state.s.known.push(v); else state.s.known.splice(i, 1); state.s.known.sort(); update(); });
 for (const k of ['view1', 'view2']) segClick(k, x => { state.s[k] = x; draw(); });
 $('solver').innerHTML = Object.entries(SOLVER_NAME).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
@@ -326,7 +332,7 @@ function renderRail() {
 }
 function onRail(r, b) {
   if (r === 'n') { state.s.n = +b.dataset.v; update(); return; }
-  if (r === 'closure') { state.s.closure = !state.s.closure; compute(); limits(); draw(); page.markChanged(); return; }
+  if (r === 'closure') { state.s.closure = !state.s.closure; compute(true); page.markChanged(); return; }
   if (r === 'hard') { state.s.hard = !state.s.hard; update(); return; }
   if (r === 'reseed') { state.seed += 1; update(); return; }
   if (r.startsWith('sp')) { const sp = state.s.species[+r.slice(2)]; sp.on = !sp.on; data.renderSpecies(); update(); }
@@ -335,7 +341,7 @@ function onRail(r, b) {
 /** state.s is new: a case picked or reset, or data carried from another page. */
 function apply() {
   data.renderSpecies();
-  compute(); limits();
+  compute(true);
 }
 const page = casePage({
   state, cases: CASES, displayOnly: DISPLAY_ONLY, dropParams: ['data', 'n'], apply, draw, changed: () => data.refresh(), renderRail, onRail,

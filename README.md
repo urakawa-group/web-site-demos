@@ -33,6 +33,7 @@ assets/plot.js                      canvas plots with the chart conventions buil
 assets/formulas.js                  formula boxes: fraction, matrix, sum, integral, callout
 assets/cite.js                      [@alias, locator] markers → numbered citations from references.bib
 assets/workbench.js                 the workbench of a page with cases: its frame, the case logic, panels, rail, value controls, rows of the values table
+assets/background.js                slow work of a page in a Web Worker, with the busy line of its banner
 assets/linalg.js                    small maths for the demos: dense linear algebra (eigenvalues, SVD), noise, a band
 assets/util.js                      clamp and clone, for engines and pages alike
 assets/fonts/                       Source Sans 3 (OFL), served from here

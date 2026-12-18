@@ -237,6 +237,14 @@ should understand the idea by changing something and watching the response.
   MCR-ALS pages. What only one topic uses stays in that topic (`rank/rank.js`,
   `rank/technique.js`, `mcr-als/als.js`, `mes-psd/stimulus.js`). Noise (`rng`) and a Gaussian
   band (`gauss`) are in `assets/linalg.js`. A general drawing helper goes to `assets/plot.js`.
+- **Slow work runs in a worker.** What can take longer than about 0.1 s
+  does not run on the page's thread: a `worker.js` beside the page calls its
+  `model.js`, and `background()` in `assets/background.js` posts the job,
+  stops a running one when a setting changes, fades the plots and writes the
+  current task into the busy line of the page's banner (`.wb-banner` with
+  `#busy`, its "i" saying what takes the time). The page draws when the
+  result comes and keeps the last one until then. A result comes back as a
+  copy: a page finds a species by its key, never by the object.
 - **An engine knows no page.** The maths of a topic is a module without
   `document` in it (`als.js`, `rotate.js`, `rank/rank.js`, `_matrix/efa.js`,
   `_matrix/mixture.js`, `mes-psd/stimulus.js`). Every workbench page has a

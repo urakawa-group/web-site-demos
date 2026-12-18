@@ -21,7 +21,8 @@ import { T_TICKS, XLAB_T, LOG_TICKS, axOf, xRangeOf, dataLimits } from '../../_m
 import { lin, dataControls, carriedData, log } from '../../_matrix/data-controls.js';
 import { EQ_BILINEAR } from '../../_matrix/formulas.js';
 import { run, volume } from '../als.js';
-import { NMAX, SOLVERS, GUESSES, CASES, solve, spreadOf } from './model.js';
+import { NMAX, SOLVERS, GUESSES, CASES } from './model.js';
+import { background } from '../../../../assets/background.js';
 
 initShell({ page: 'demo', views: true });
 layout();
@@ -83,18 +84,20 @@ const GENERAL = `<h2>What This Page Shows</h2>
    --------------------------------------------------------------------------- */
 const state = { idx: 0, s: null, seed: 1, gseed: 1 };
 let D = null, LIM = null;
-function compute() {
-  D = solve(state.s, state.seed, state.gseed);
+let relimitDue = false;
+/** The four runs come first and are drawn; the twenty runs of panel 4 follow from the same worker. */
+const solveBg = background(new URL('../worker.js', import.meta.url), r => {
+  if (r.spread) { D.spread = r.spread; drawGuess(); return; }
+  D = r.D;
   const st = state.s, truth = D.truth;   // the species of panel 3: one that is there
   if (!truth.some(t => t.sp.key === st.sp)) st.sp = truth[truth.length > 1 ? 1 : 0]?.sp.key ?? 'A';
-}
-function computeSpread() { D.spread = spreadOf(D, state.s); }
-
-let spreadTimer = null;
-/** The twenty runs of panel 4 are started a moment after the last change, so a slider stays smooth. */
-function spreadSoon() {
-  clearTimeout(spreadTimer);
-  spreadTimer = setTimeout(() => { computeSpread(); drawGuess(); }, 250);
+  if (relimitDue) { limits(); relimitDue = false; }
+  draw();
+});
+/** Solve in the background (../background.js); relimit: the plot limits follow the new result. */
+function compute(relimit = false) {
+  relimitDue ||= relimit;
+  solveBg({ page: 'compare', s: state.s, seed: state.seed, gseed: state.gseed, spread: true }, ['running the four solvers …', 'panel 4: twenty runs from five initial guesses …']);
 }
 function limits() {
   const L = dataLimits(D.B.X, D.B.pure), cm = Math.max(0.1, ...D.truth.map(t => Math.max(...t.c)));
@@ -156,10 +159,10 @@ function drawTable() {
   $('sideNote').innerHTML = `The rows are the four solvers (ALS with negatives set to zero, ALS with NNLS, projected gradient, minimum volume), for the run from the initial guess chosen on the left. "ms" is the time the run took in this browser, and changes from run to run. "error" is the residual error at the end; the last row is the least ${D.n === 1 ? 'one component' : `${D.n} components`} can leave. "worst <b>s</b>" is how like its true spectrum the worst resolved spectrum is (1: the same shape). "volume" is √det(<b>S</b> <b>S</b><sup>T</sup>): small when the spectra are alike.`;
 }
 function draw() {
-  drawFit(); drawLike(); drawSpecies(); drawGuess();
-  drawTable(); sums(); controls.refresh();
+  if (D) { drawFit(); drawLike(); drawSpecies(); drawGuess(); drawTable(); }   // no result yet on the first load
+  sums(); controls.refresh();
 }
-function update() { compute(); draw(); page.markChanged(); spreadSoon(); }
+function update() { compute(); page.markChanged(); }
 
 /* ---------------------------------------------------------------------------
    Controls
@@ -195,7 +198,7 @@ const controls = valueControls({
     data.refresh();
   },
 });
-data.attach(controls, { update, changed: () => page.markChanged(), labels: draw, relimit: () => { compute(); limits(); draw(); page.markChanged(); spreadSoon(); } });
+data.attach(controls, { update, changed: () => page.markChanged(), labels: draw, relimit: () => { compute(true); page.markChanged(); } });
 
 segClick('nSeg', v => { state.s.n = clamp(+v, 1, NMAX); update(); });
 segClick('initSeg', v => { state.s.init = v; update(); });
@@ -225,7 +228,7 @@ function onRail(r, b) {
 /** state.s is new: a case picked or reset, or data carried from another page. */
 function apply() {
   data.renderSpecies();
-  compute(); limits(); spreadSoon();
+  compute(true);
 }
 const page = casePage({
   state, cases: CASES, displayOnly: DISPLAY_ONLY, dropParams: ['data'], apply, draw, changed: () => data.refresh(), renderRail, onRail,

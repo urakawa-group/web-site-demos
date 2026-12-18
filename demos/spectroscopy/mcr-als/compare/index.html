@@ -51,6 +51,7 @@
 <link rel="modulepreload" href="../als.js">
 <link rel="modulepreload" href="../../_matrix/efa.js">
 <link rel="modulepreload" href="model.js">
+<link rel="modulepreload" href="../../../../assets/background.js">
 </head>
 <body>
 <main class="page-wb" data-word="case">
@@ -58,6 +59,7 @@
     <p class="crumbs"><a href="../index.html">MCR-ALS</a> · Solvers Compared</p>
     <h1>Solvers Compared: Four Aspects, Four Solvers in Each</h1>
     <p class="lead">The four solvers in the same plots: how fast each fits, how close each gets to the truth, what each makes of one species, and how much each depends on where it starts.</p>
+    <div class="wb-banner" role="status"><button type="button" class="term-i" aria-label="what takes the time" aria-describedby="whyT">i</button><span><b>Not instant: up to a second for the four runs, one or two more for panel 4.</b></span><span class="wb-busy" id="busy"></span><span class="wb-more" id="whyT" hidden><span class="tip-title">What takes the time</span><p>All four solvers run the budget of rounds, and panel 4 then runs each of them from five initial guesses to its stop: twenty runs. On a laptop the cases take 0.2 to 1&nbsp;s for the four and 0.5 to 1.5&nbsp;s for panel 4; 300 rounds take several seconds. Panels 1 to 3 come first, panel 4 after them. It runs in the background: the plots keep the last result, faded, until the new one is there, and a further change stops the running work and starts over.</p></span></div>
   </div>
 
   <div class="side-open">

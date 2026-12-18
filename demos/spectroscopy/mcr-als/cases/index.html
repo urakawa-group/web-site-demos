@@ -59,6 +59,7 @@
 <link rel="modulepreload" href="../als.js">
 <link rel="modulepreload" href="../../_matrix/efa.js">
 <link rel="modulepreload" href="model.js">
+<link rel="modulepreload" href="../../../../assets/background.js">
 <link rel="modulepreload" href="../bands.js">
 </head>
 <body>
@@ -67,6 +68,7 @@
     <p class="crumbs"><a href="../index.html">MCR-ALS</a> · Cases</p>
     <h1>Cases: Constraints, Components and What Goes Wrong</h1>
     <p class="lead">The method run to its stop, with every choice of an analysis on a control. Seventeen cases, the everyday ones first: noise, similar species, a drifting baseline, a wrong number of components, and constraints that help or mislead.</p>
+    <div class="wb-banner" role="status"><button type="button" class="term-i" aria-label="what takes the time" aria-describedby="whyT">i</button><span><b>Not instant: up to half a second per run, seconds with many rounds or 8 guesses.</b></span><span class="wb-busy" id="busy"></span><span class="wb-more" id="whyT" hidden><span class="tip-title">What takes the time</span><p>A run goes on until a round changes the residual error by less than the stop tolerance, or to the most rounds; every round is two fits with their constraints. On a laptop the cases take 0.04 to 0.4&nbsp;s. 500 rounds run to the end take about 2&nbsp;s, and the range over 8 initial guesses runs the same eight times more, up to about 20&nbsp;s. It runs in the background: the plots keep the last result, faded, until the new one is there, and a further change stops the running work and starts over.</p></span></div>
   </div>
 
   <div class="side-open">
