@@ -21,7 +21,7 @@
  *
  * layout() makes the ids the rest expects: workbench, left, leftToggle, rail,
  * wbMain, stage, below, general, equations, refs, right, rightToggle,
- * rightOpen, caseSelect, caseBtn, caseMenu, resetCase, caseTexts, tip.
+ * caseSelect, caseBtn, caseMenu, resetCase, caseTexts, tip.
  * Groups are `.sgroup[data-g]` with `.sg-toggle` and `.sg-sum`; value
  * controls are `.vctl[data-k]`.
  */
@@ -77,7 +77,6 @@ export function layout() {
         <section class="refs-section"><h2>References</h2><ol class="refs" id="refs"></ol></section>
       </div>
     </div>
-    <button type="button" class="right-tab" id="rightOpen" title="Show the values" hidden>◀ values</button>
   </div>
   <div id="caseTexts" hidden></div>
   <div class="tip" id="tip" role="tooltip" hidden></div>`);
@@ -102,7 +101,7 @@ export function layout() {
   right.id = 'right';
   right.insertAdjacentHTML('afterbegin', '<div class="side-head"><button type="button" class="side-toggle" id="rightToggle" title="Hide the values">▶</button></div>');
   right.firstElementChild.prepend(title);
-  $('rightOpen').before(right);
+  $('workbench').append(right);
   // every title sits in a row of its own, with or without a view switch beside it
   for (const h3 of center.querySelectorAll(':scope > .panel > h3')) {
     const row = document.createElement('div');
@@ -159,20 +158,24 @@ function fitHeads() {
 const ROOMY = 1600;   // px of window width from which both side panels open with the page: the centre keeps about 1000 px
 export function initWorkbench({ redraw, renderRail }) {
   $('below').append(document.querySelector('.site-footer'));
-  // on a window too narrow for both panels beside four plots, the values start folded away behind their tab
+  // on a window too narrow for both panels beside four plots, the values start folded
   const panels = { left: true, right: window.innerWidth >= ROOMY };
-  if (!panels.right) { $('workbench').classList.add('right-closed'); $('rightOpen').hidden = false; }
+  // the values fold the way the settings do: to a narrow strip at the edge whose button opens them again
+  const foldRight = () => {
+    $('workbench').classList.toggle('right-closed', !panels.right);
+    const t = $('rightToggle');
+    t.textContent = panels.right ? '▶' : '◀'; t.title = panels.right ? 'Hide the values' : 'Show the values';
+    t.classList.toggle('rail-btn', !panels.right);
+  };
+  foldRight();
   panels.set = () => {
-    const wb = $('workbench');
-    wb.classList.toggle('left-closed', !panels.left);
-    wb.classList.toggle('right-closed', !panels.right);
-    $('rightOpen').hidden = panels.right;
+    $('workbench').classList.toggle('left-closed', !panels.left);
+    foldRight();
     renderRail();
     fitWorkbench(); redraw();
   };
   $('leftToggle').addEventListener('click', () => { panels.left = false; panels.set(); });
-  $('rightToggle').addEventListener('click', () => { panels.right = false; panels.set(); });
-  $('rightOpen').addEventListener('click', () => { panels.right = true; panels.set(); });
+  $('rightToggle').addEventListener('click', () => { panels.right = !panels.right; panels.set(); });
   window.addEventListener('shell:resize', () => { fitWorkbench(); redraw(); });
   // a legend is as tall as its lines. Where one gains or loses a line (another view, a species more), the plots
   // of its row get their new height and are drawn again

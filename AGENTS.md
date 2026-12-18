@@ -70,9 +70,9 @@ should understand the idea by changing something and watching the response.
   centre is at `CHART.workbenchScale` (1.5×), going down to
   `workbenchScaleLow` (1.25×) on a low window such as a 16:9 screen. Narrower, head and plots come
   first, then the settings, then the values, and the page scrolls as usual.
-- **Both panels collapse.** The right one goes away entirely, a tab at the
-  edge brings it back. The left one shrinks to a rail of quick switches, as
-  IR-bands does: the case, its reset, the stimulus, k, all φ, the sweep, the
+- **Both panels collapse, the same way.** Each shrinks to a narrow strip at
+  its edge whose button opens it again. On the left that strip is a rail of
+  quick switches, as IR-bands does: the case, its reset, the stimulus, k, all φ, the sweep, the
   noise, and one switch per species slot; a button names itself on hover,
   and a few open a small menu.
 - **Nothing moves when a setting changes.** No button, control or panel
@@ -214,9 +214,9 @@ should understand the idea by changing something and watching the response.
   A library that is really needed is a pinned copy in the repository, never a
   CDN link.
 - Every page uses the shared layer in `assets/`: `shell.js` (tokens, header,
-  footer, width steps, the two views), `site.css`, `plot.js` for canvases and
+  footer, width steps), `site.css`, `plot.js` for canvases and
   `cite.js` for references, `formulas.js` for formula boxes. Legends and
-  heat maps are in `plot.js`. A demo calls `initShell({ page: 'demo', views: true })`.
+  heat maps are in `plot.js`. A demo calls `initShell({ page: 'demo' })`.
 - **A workbench page holds only what is its own.** Its `index.html` has, as
   children of `<main class="page-wb" data-word="case">`: the head
   (`.wb-head`), its groups of settings (`.side-open`), its panels

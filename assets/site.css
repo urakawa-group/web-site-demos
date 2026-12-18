@@ -167,8 +167,8 @@ body.wb-locked { overflow: hidden; }
 /* the left panel is as wide as the longest case title on one line needs, the right one as its widest table */
 .workbench { --wb-left: 344px; --wb-right: 304px; position: relative; display: grid; grid-template-columns: var(--wb-left) minmax(0, 1fr) var(--wb-right); align-items: stretch; }
 .workbench.left-closed { grid-template-columns: 44px minmax(0, 1fr) var(--wb-right); }
-.workbench.right-closed { grid-template-columns: var(--wb-left) minmax(0, 1fr) 0; }
-.workbench.left-closed.right-closed { grid-template-columns: 44px minmax(0, 1fr) 0; }
+.workbench.right-closed { grid-template-columns: var(--wb-left) minmax(0, 1fr) 44px; }
+.workbench.left-closed.right-closed { grid-template-columns: 44px minmax(0, 1fr) 44px; }
 .wb-side {
   background: var(--surface); padding: var(--space-3) var(--space-4); overflow-y: auto; min-height: 0;
   display: flex; flex-direction: column; gap: var(--space-3); scrollbar-gutter: stable;
@@ -176,7 +176,10 @@ body.wb-locked { overflow: hidden; }
 .side-open { display: flex; flex-direction: column; gap: var(--space-3); }
 .wb-left { border-right: 1px solid var(--line-soft); }
 .wb-right { border-left: 1px solid var(--line-soft); padding-left: var(--space-3); padding-right: var(--space-3); scrollbar-gutter: auto; }
-.right-closed .wb-right { display: none; }
+/* folded, the values keep a strip as narrow as the rail of the settings, with only the button that opens them */
+[data-w="wide"] .right-closed .wb-right { padding: var(--space-2) 6px; overflow: visible; align-items: center; scrollbar-gutter: auto; }
+[data-w="wide"] .right-closed .wb-right > :not(.side-head), [data-w="wide"] .right-closed .wb-right .side-title { display: none; }
+[data-w="wide"] .right-closed .wb-right .side-head { justify-content: center; }
 .left-closed .wb-left { padding: var(--space-2) 6px; overflow: visible; align-items: center; scrollbar-gutter: auto; }
 .left-closed .side-open { display: none; }
 .side-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
@@ -186,14 +189,6 @@ body.wb-locked { overflow: hidden; }
 }
 .side-toggle:hover { background: var(--surface-hover); color: var(--ink-700); }
 .left-closed .side-toggle { align-self: center; padding: 2px 0; width: 30px; }
-.right-tab {
-  position: absolute; right: 0; top: var(--space-3); z-index: 5;
-  font: inherit; font-size: var(--t-control-size); color: var(--accent); background: var(--surface);
-  border: 1px solid var(--line); border-right: 0; border-radius: var(--radius-sm) 0 0 var(--radius-sm); padding: 4px 8px; cursor: pointer;
-}
-.right-tab:hover { background: var(--accent-tint); }
-/* with the values folded away, a banner keeps clear of their tab, which would cover its end */
-.right-closed .wb-head > .wb-banner { margin-right: calc(var(--space-6) + var(--space-5)); }
 .side-note { font-size: var(--t-footer-size); color: var(--t-footer-color); line-height: var(--t-panel-sub-lh); margin: 0; }
 
 .wb-main { min-height: 0; min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -263,7 +258,7 @@ body.wb-locked { overflow: hidden; }
 [data-w="mid"] .wb-left, [data-w="compact"] .wb-left { order: 1; border-right: 0; border-top: 1px solid var(--line-soft); }
 [data-w="mid"] .wb-right, [data-w="compact"] .wb-right { order: 2; border-left: 0; border-top: 1px solid var(--line-soft); display: flex; }
 [data-w="mid"] .wb-below, [data-w="compact"] .wb-below { order: 3; }
-[data-w="mid"] .side-toggle, [data-w="compact"] .side-toggle, [data-w="mid"] .right-tab, [data-w="compact"] .right-tab { display: none; }
+[data-w="mid"] .side-toggle, [data-w="compact"] .side-toggle { display: none; }
 [data-w="mid"] .left-closed .side-open, [data-w="compact"] .left-closed .side-open { display: flex; }
 [data-w="mid"] .rail, [data-w="compact"] .rail { display: none; }
 /* On a wide screen the plots get the room: the subtitle of a panel is not on the page but comes up under the
@@ -383,6 +378,8 @@ table.readout.side td:first-child { font-weight: var(--t-control-value-weight); 
 
 /* species slots: one card each, on/off first */
 #species { display: flex; flex-direction: column; gap: var(--space-2); }
+/* a setting that belongs to a point or a curve in the plots carries its colour as a line at the left (set by the page) */
+.ctl[data-mark] { border-left: 3px solid var(--c, transparent); padding-left: var(--space-2); }
 .sp-card { border: 1px solid var(--line-soft); border-left: 3px solid var(--c); border-radius: var(--radius-sm); padding: var(--space-2); }
 .sp-card.off { opacity: 0.55; border-left-color: var(--line); }
 .sp-card.off:hover, .sp-card.off:focus-within { opacity: 0.85; }
