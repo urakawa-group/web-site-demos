@@ -4,28 +4,34 @@
  *
  * Settings:
  *   p, q      the relation x² = q x + p
- *   theta     the parameter θ of e^(xθ)
- *   a, b      the number z = a + b x;   c, d   the number w = c + d x
+ *   theta     the parameter θ of e^(xθ), in rad
+ *   a, b      the number z₁ = a + b x;   c, d   the number z₂ = c + d x
+ *   map       what panel 3 does to the plane: 'mul' (times e^(xθ)), 'square' (z²), 'exp' (e^z), 'inv' (1/z)   (display only)
+ *   op        what panel 4 does with z₁ and z₂: 'add', 'mul' or 'div'   (display only)
  */
-import { algebra, discriminant, kindOf, unitPoint } from '../numbers.js';
+import { algebra, discriminant, kindOf, unitPoint, RELATIONS } from '../numbers.js';
 
-export const LIMITS = { p: [-2.5, 2.5], q: [-2.5, 2.5], theta: [-3, 3], a: [-3, 3], b: [-3, 3], c: [-3, 3], d: [-3, 3] };
+export const LIMITS = { p: [-2.5, 2.5], q: [-2.5, 2.5], theta: [-Math.PI, Math.PI], a: [-3, 3], b: [-3, 3], c: [-3, 3], d: [-3, 3] };
+export const MAPS = ['mul', 'square', 'exp', 'inv'];
+export const OPS = ['add', 'mul', 'div'];
+/** The letter of the unit: i, ε or j for the three canonical relations, x for every other one. */
+export const unitOf = ({ p, q }) => Object.values(RELATIONS).find(r => r.p === p && r.q === q)?.unit ?? 'x';
 export const KIND_NAME = { complex: 'complex', dual: 'dual', split: 'split-complex' };
 export const MOVE = { complex: 'a rotation', dual: 'a shear', split: 'a hyperbolic rotation' };
-const cs = (o = {}) => ({ p: -1, q: 0, theta: 0.785, a: 1, b: 2, c: 3, d: -1, ...o });
+const cs = (o = {}) => ({ p: -1, q: 0, theta: Math.PI / 4, a: 1, b: 2, c: 3, d: -1, map: 'mul', op: 'mul', ...o });
 
 export const CASES = [
   {
     id: 'complex', title: 'x² = −1: Complex Numbers', s: cs(),
-    text: `<p>The imaginary unit. In the product (1 + 2<i>x</i>)(3 − <i>x</i>) the term −2<i>x</i>² becomes +2 and joins the real part: 5 + 5<i>x</i>. e<sup><i>xθ</i></sup> runs on the unit circle, at <i>θ</i> = 0.785 at 0.707 + 0.707<i>x</i>, and multiplying by it turns the plane by that angle.</p><p>Drag the point in panel 1 across the parabola.</p>`,
+    text: `<p>The imaginary unit. In the product (1 + 2i)(3 − i) the term −2i² becomes +2 and joins the real part: 5 + 5i. e<sup>i<i>θ</i></sup> runs on the unit circle, at <i>θ</i> = π/4 at 0.707 + 0.707i, and multiplying by it turns the plane by that angle.</p><p>Drag the point in panel 1 across the parabola.</p>`,
   },
   {
     id: 'dual', title: 'x² = 0: Dual Numbers', s: cs({ p: 0 }),
-    text: `<p>The unit whose square is zero. The same product loses its term with <i>x</i>²: 3 + 5<i>x</i>, and 5 = 1 × (−1) + 2 × 3 is the product rule. e<sup><i>xθ</i></sup> = 1 + 0.785<i>x</i> runs on the straight line <i>a</i> = 1: its series stops after two terms. Multiplying by it shears the plane.</p>`,
+    text: `<p>The unit whose square is zero. The same product loses its term with ε²: 3 + 5ε, and 5 = 1 × (−1) + 2 × 3 is the product rule. e<sup>ε<i>θ</i></sup> = 1 + 0.785ε runs on the straight line <i>a</i> = 1: its series stops after two terms. Multiplying by it shears the plane.</p>`,
   },
   {
     id: 'split', title: 'x² = +1: Split-Complex Numbers', s: cs({ p: 1 }),
-    text: `<p>A unit that squares to +1 without being 1 or −1. Now −2<i>x</i>² becomes −2 in the real part: 1 + 5<i>x</i>. e<sup><i>xθ</i></sup> = cosh <i>θ</i> + <i>x</i> sinh <i>θ</i> runs on a hyperbola, at <i>θ</i> = 0.785 at 1.324 + 0.868<i>x</i>. The dotted lines <i>a</i> = ± <i>b</i> are numbers without an inverse.</p>`,
+    text: `<p>A unit that squares to +1 without being 1 or −1. Now −2j² becomes −2 in the real part: 1 + 5j. e<sup>j<i>θ</i></sup> = cosh <i>θ</i> + j sinh <i>θ</i> runs on a hyperbola, at <i>θ</i> = π/4 at 1.325 + 0.869j. The dotted lines <i>a</i> = ± <i>b</i> are numbers without an inverse.</p>`,
   },
   {
     id: 'disguise', title: 'x² = 2x − 1: A Dual Number in Disguise', s: cs({ p: -1, q: 2 }),
@@ -37,22 +43,44 @@ export const CASES = [
   },
   {
     id: 'zero', title: 'Two Numbers Whose Product Is Zero', s: cs({ p: 1, a: 1, b: 1, c: 1, d: -1 }),
-    text: `<p>Split-complex numbers: (1 + <i>x</i>)(1 − <i>x</i>) = 1 − <i>x</i>² = 0, although neither factor is zero. Both have the norm 0 and no inverse; they lie on the dotted lines of panel 2. Complex numbers have no such pair, which makes them a field.</p><p>Switch to the dual numbers and set both numbers to <i>x</i>: the product is zero as well.</p>`,
+    text: `<p>Split-complex numbers: (1 + j)(1 − j) = 1 − j² = 0, although neither factor is zero. Both have the norm 0 and no inverse; they lie on the dotted lines of panel 2. Complex numbers have no such pair, which makes them a field.</p><p>Switch to the dual numbers and set both numbers to ε: the product is zero as well.</p>`,
   },
 ];
 
+/** A number, or null where the map has no value there (1/z of a number without an inverse). */
+const MAP = {
+  mul: (A, z, u) => A.mul(z, u),
+  square: (A, z) => A.mul(z, z),
+  exp: (A, z) => A.fn('exp', z),
+  inv: (A, z) => (Math.abs(A.norm(z)) > 1e-9 ? A.inv(z) : null),
+};
+// a unit square with one diagonal, each edge in 40 steps, so a map that bends it can be seen; it starts at a = 0.5,
+// so its corner is not 0, which 1/z cannot map
+const edge = (a0, b0, a1, b1) => Array.from({ length: 41 }, (_, i) => [a0 + (a1 - a0) * i / 40, b0 + (b1 - b0) * i / 40]);
+const SQUARE = [edge(0.5, 0, 1.5, 0), edge(1.5, 0, 1.5, 1), edge(1.5, 1, 0.5, 1), edge(0.5, 1, 0.5, 0), edge(0.5, 0, 1.5, 1)];
+
 /**
  * Everything the page shows for a relation: its kind, the point u = e^(xθ) with its norm, the path of e^(xθ)
- * over θ, the curve of norm 1 and the lines of norm 0, the product z w term by term, and norm and inverse of z.
+ * over θ, the curve of norm 1 and the lines of norm 0; for panel 3 the square and z₁ under the map, with the way
+ * z₁ goes there when multiplied by e^(xθ′) for θ′ from 0 to θ; and z₁ + z₂, z₁ z₂ and z₁ / z₂ term by term.
  */
 export function solve(s) {
   const rel = { p: s.p, q: s.q }, A = algebra(rel), D = discriminant(rel), kind = kindOf(rel, 1e-9), z = [s.a, s.b], w = [s.c, s.d];
-  const thetas = Array.from({ length: 121 }, (_, i) => -3 + 6 * i / 120), path = thetas.map(t => unitPoint(A, t)), u = unitPoint(A, s.theta);
+  const thetas = Array.from({ length: 241 }, (_, i) => -Math.PI + 2 * Math.PI * i / 240), path = thetas.map(t => unitPoint(A, t)), u = unitPoint(A, s.theta);
+  const f = q => MAP[s.map ?? 'mul'](A, q, u);
+  const square = SQUARE.map(e => e.map(f)), image = f(z);
+  const way = Array.from({ length: 61 }, (_, i) => A.mul(z, unitPoint(A, s.theta * i / 60)));
   // a² + q a b − p b² = 1 solved for a at each b: a = [−q b ± √(D b² + 4)] / 2
   const bs = Array.from({ length: 241 }, (_, i) => -4 + 8 * i / 240).filter(b => D * b * b + 4 >= 0);
   const unit = [1, -1].map(sg => bs.map(b => [(-s.q * b + sg * Math.sqrt(D * b * b + 4)) / 2, b]));
   // norm 0: a = b (−q ± √D)/2, real lines only for D ≥ 0
   const zero = kind === 'complex' ? [] : (kind === 'dual' ? [1] : [1, -1]).map(sg => (-s.q + sg * Math.sqrt(Math.max(D, 0))) / 2);
-  const ac = s.a * s.c, cross = s.a * s.d + s.b * s.c, bd = s.b * s.d, nz = A.norm(z);
-  return { A, D, kind, u, normU: A.norm(u), path, unit, zero, z, w, zw: A.mul(z, w), terms: { ac, cross, bd }, normZ: nz, normW: A.norm(w), inverse: Math.abs(nz) > 1e-12 ? A.inv(z) : null };
+  const ac = s.a * s.c, cross = s.a * s.d + s.b * s.c, bd = s.b * s.d, nz = A.norm(z), nw = A.norm(w);
+  // z₁ / z₂: above and below times the conjugate of z₂, (c + q d) − d x, which makes the denominator the real N(z₂)
+  const conj = [s.c + s.q * s.d, -s.d], top = A.mul(z, conj), cb = s.b * conj[1];
+  const quot = Math.abs(nw) > 1e-12 ? { conj, top, terms: { ac: s.a * conj[0], cross: s.a * conj[1] + s.b * conj[0], bd: cb }, value: [top[0] / nw, top[1] / nw] } : { conj, top: null, value: null };
+  return {
+    A, D, kind, u, normU: A.norm(u), thetas, path, unit, zero, z, w, base: SQUARE, square, image, way,
+    sum: A.add(z, w), zw: A.mul(z, w), terms: { ac, cross, bd }, quot, normZ: nz, normW: nw, inverse: Math.abs(nz) > 1e-12 ? A.inv(z) : null,
+  };
 }

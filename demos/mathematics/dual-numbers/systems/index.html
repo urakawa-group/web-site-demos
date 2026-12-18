@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <!--
   Generalized Complex Numbers · Three Number Systems: the numbers a + b x with one unit x beside the reals, fixed by a
-  relation x² = q x + p. Four panels: the plane of the relation with the parabola q² + 4p = 0 that separates
-  complex from split-complex numbers and holds the dual numbers; the path of e^(xθ) with the curve of norm 1 and
-  the numbers without an inverse; a square and what multiplying by e^(xθ) does to it; and a product written
-  out term by term, with the place the relation gives the term in x².
+  relation x² = q x + p; for the three canonical relations the unit is written i, ε or j. Four panels: the plane of
+  the relation with the parabola q² + 4p = 0 that separates complex from split-complex numbers and holds the dual
+  numbers; the path of e^(xθ) with the curve of norm 1, the numbers without an inverse and the number z₁; a square
+  and z₁ under a map (times e^(xθ), z², e^z or 1/z); and z₁ + z₂, z₁ z₂ or z₁ / z₂ written out step by step, with
+  the place the relation gives the term in x².
 
-  Equations: (a + b x)(c + d x) = (ac + p bd) + (ad + bc + q bd) x; N(z) = a² + q ab − p b²; D = q² + 4p.
+  Equations: (a + b x)(c + d x) = (ac + p bd) + (ad + bc + q bd) x; N(z) = a² + q ab − p b²; z₁ / z₂ = z₁ z̄₂ / N(z₂)
+  with z̄₂ = (c + q d) − d x; D = q² + 4p.
   Engine: ../numbers.js.
 
   Sources: Rehner and Bauer, Front. Chem. Eng. 2021 (dual numbers). The classification by the discriminant is
@@ -59,7 +61,7 @@
     </section>
 
     <section class="sgroup" data-g="numbers">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The two numbers z = a + b x and w = c + d x that panel 4 multiplies. Click to fold"><span class="sg-name">two numbers</span><span class="sg-sum"></span></button></div>
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The two numbers z₁ = a + b x and z₂ = c + d x: z₁ is the orange point in panels 2 and 3, and panel 4 combines both. Click to fold"><span class="sg-name">two numbers</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
         <div class="ctl vctl" data-k="a"></div>
         <div class="ctl vctl" data-k="b"></div>
@@ -77,21 +79,19 @@
       <canvas id="cRel"></canvas>
     </section>
     <section class="panel">
-      <h3>2 · The Path of e<sup><i>xθ</i></sup></h3>
+      <h3>2 · <span id="tPath">e<sup><i>xθ</i></sup></span></h3>
       <p class="sub" id="subPath"></p>
       <div class="legend" id="legPath"></div>
       <canvas id="cPath"></canvas>
     </section>
     <section class="panel">
-      <h3>3 · Multiplying by e<sup><i>xθ</i></sup></h3>
+      <div class="title-row"><h3>3 · <span id="tMap">a map</span></h3><span class="seg view-seg" id="mapSeg"><button type="button" data-v="mul" title="each point multiplied by e^(xθ)"><i>z</i> e<sup><i>xθ</i></sup></button><button type="button" data-v="square" title="each point squared"><i>z</i>²</button><button type="button" data-v="exp" title="the exponential of each point">e<sup><i>z</i></sup></button><button type="button" data-v="inv" title="the inverse of each point; none for a number of norm 0">1/<i>z</i></button></span></div>
       <p class="sub" id="subMul"></p>
-      <div class="legend" id="legMul"></div>
       <canvas id="cMul"></canvas>
     </section>
     <section class="panel">
-      <h3>4 · A Product, Term by Term</h3>
+      <div class="title-row"><h3>4 · <span id="tOp">an operation</span></h3><span class="seg view-seg" id="opSeg"><button type="button" data-v="add" title="the sum">+</button><button type="button" data-v="mul" title="the product">×</button><button type="button" data-v="div" title="the quotient">÷</button></span></div>
       <p class="sub" id="subProd"></p>
-      <div class="legend" id="legProd"></div>
       <canvas id="cProd"></canvas>
     </section>
   </div>
@@ -102,7 +102,7 @@
     <p class="side-note" id="sideNote"></p>
   </aside>
 
-  <p class="note">The numbers <i>z</i> and <i>w</i> are examples; every value on this page follows from the relation.</p>
+  <p class="note">The numbers <i>z</i><sub>1</sub> and <i>z</i><sub>2</sub> are examples; every value on this page follows from the relation.</p>
 </main>
 <script type="module" src="systems.js"></script>
 </body>

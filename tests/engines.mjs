@@ -26,6 +26,7 @@ import { pressureMix, lnPhiMix, densityMix, bubblePoint, pxy, tieLine, leverRule
 import { FILMS, kelvin, widthAt, transition, lognormal, population, weakFilm, layerFilm, X_CAV, STP_TO_LIQ, AREA_PER_STP } from '../demos/characterisation/physisorption/sorption.js';
 import { material, simulate, limited, LIMITS } from '../demos/characterisation/physisorption/material.js';
 import { algebra, hyperdual, RELATIONS, kindOf, unitPoint } from '../demos/mathematics/dual-numbers/numbers.js';
+import { solve as systemsSolve, unitOf } from '../demos/mathematics/dual-numbers/systems/model.js';
 import { FUNCTIONS, FUNCTIONS2, derivatives, seconds, trace } from '../demos/mathematics/dual-numbers/functions.js';
 import { PROPANE, parameters, properties as prProperties, closed as prClosed, residual as prResidual, R as R_GAS } from '../demos/mathematics/dual-numbers/eos.js';
 import { bet as betFit, fit as lineFit, FITS, P0, RT, tPlot, bjh } from '../demos/characterisation/physisorption/methods.js';
@@ -378,6 +379,17 @@ test('dual numbers: every relation gives an algebra with its one rule, a norm th
   close(c, Math.cos(0.7), 1e-14, 'cos'); close(s, Math.sin(0.7), 1e-14, 'sin'); close(ch, Math.cosh(0.7), 1e-14, 'cosh'); close(sh, Math.sinh(0.7), 1e-14, 'sinh');
   assert.deepEqual(unitPoint(algebra(RELATIONS.dual), 0.7), [1, 0.7]);
   assert.deepEqual(algebra(RELATIONS.split).mul([1, 1], [1, -1]), [0, 0]);
+});
+
+test('three number systems: the quotient of panel 4 times z₂ gives z₁ back, the sum is the same in every system, and the unit has its letter', () => {
+  for (const rel of [RELATIONS.complex, RELATIONS.dual, RELATIONS.split, { p: -1, q: 2 }, { p: 1, q: 1 }]) {
+    const R = systemsSolve({ ...rel, theta: 0.5, a: 1, b: 2, c: 3, d: -1, map: 'mul', op: 'div' }), back = R.A.mul(R.quot.value, R.w);
+    back.forEach((v, k) => close(v, R.z[k], 1e-12, `x² = ${rel.q}x + ${rel.p}: (z₁ / z₂) z₂ = z₁`));
+    assert.deepEqual(R.sum, [4, 1]);
+  }
+  // split-complex: 1 + j has no inverse, so there is no quotient by it
+  assert.equal(systemsSolve({ ...RELATIONS.split, theta: 0, a: 1, b: 0, c: 1, d: 1, map: 'inv', op: 'div' }).quot.value, null);
+  assert.deepEqual([RELATIONS.complex, RELATIONS.dual, RELATIONS.split, { p: -1, q: 2 }].map(unitOf), ['i', 'ε', 'j', 'x']);
 });
 
 test('dual numbers: a dual number carries the derivative of every function; the trace repeats the evaluation', () => {
