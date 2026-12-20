@@ -93,8 +93,11 @@ a.card .card-pages { display: block; margin-top: var(--space-2); padding-top: va
 .card-more { display: flex; align-items: center; justify-content: center; border: 1px dashed var(--line-soft); border-radius: var(--radius-lg); padding: 14px 18px; font-size: var(--t-card-desc-size); color: var(--t-footer-color); }
 [data-w="compact"] .field { grid-template-columns: 1fr; gap: var(--space-2); }
 /* an overview of small plots, each a link (physisorption: types and loops) */
-.minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
-a.mini { display: block; background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: var(--space-2) var(--space-3); text-decoration: none; }
+.minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: var(--space-3); row-gap: 0; margin-bottom: var(--space-4); }
+/* A card spans three rows of the grid (title, plot, text) through a subgrid, so the titles of one row share the
+   height of the longest and every plot of the row starts at the same height. */
+a.mini { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: var(--space-1); align-content: start; margin-bottom: var(--space-3); background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: var(--space-2) var(--space-3); text-decoration: none; }
+@supports not (grid-template-rows: subgrid) { a.mini { display: block; } a.mini .mini-title { min-height: 2.7em; } }
 a.mini:hover { border-color: var(--accent); }
 a.mini canvas { display: block; width: 100%; height: 190px; }
 a.mini .mini-title { display: block; font-size: var(--t-card-title-size); font-weight: var(--t-card-title-weight); color: var(--t-card-title-color); }

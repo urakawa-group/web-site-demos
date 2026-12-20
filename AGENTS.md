@@ -185,6 +185,10 @@ should understand the idea by changing something and watching the response.
   exception, for what cannot carry its name (many lines, marks too small or
   too close); it then goes behind the key ring (below), and only where even
   that does not fit, above the plot.
+- **The plots of an overview row line up.** The cards of an "At a Glance" page
+  (`.minis` with `a.mini`) span three rows of a subgrid: title, plot, text.
+  A title that wraps makes its whole row of titles taller, so every plot of
+  the row starts at the same height. Keep that structure in a new overview.
 - **Every plot has a proper legend and a one-sentence subtitle.** What a
   line, area or mark means and cannot say on the plot goes in the legend (`.legend` with
   `dashed`, `rb`, `bar`, `outline`, `tick`, `dot`, `ring`), never spelled out
