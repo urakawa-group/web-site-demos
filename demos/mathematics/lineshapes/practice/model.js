@@ -13,6 +13,8 @@
  *                'fraserSuzuki' (A free) | 'product' (GL(30))
  *   positionA, fwhmA, areaA            line A
  *   onB, positionB, fwhmB, areaB       line B, and whether it is there
+ *   onA                                whether line A is there (one line always stays)
+ *   nameA, nameB                       what the reader calls the lines (display only)
  *   noise        standard deviation of the noise, as a fraction of the highest point (not for counted particles)
  *   count        particles counted (particles only)
  *   seed         of the noise
@@ -22,7 +24,7 @@ import { rng } from '../../../../assets/linalg.js';
 import { PARAM_DEFAULTS, lineOf, placed, cdfOf, paramOf } from '../lines.js';
 import { fitLeastSquares } from '../fit.js';
 
-export const DISPLAY_ONLY = ['tempo'];
+export const DISPLAY_ONLY = ['tempo', 'nameA', 'nameB'];
 
 /**
  * The techniques: the axis (label, unit, range, direction), what the signal is called, how many points, and for
@@ -90,7 +92,10 @@ function axisOf(t) {
   return { xs: Array.from({ length: T.points }, (_, i) => a + (b - a) * i / (T.points - 1)), step: (b - a) / (T.points - 1) };
 }
 /** The lines of the settings that are there: [{ key, position, fwhm, area }]. */
-const linesOf = s => [{ key: 'a', position: s.positionA, fwhm: s.fwhmA, area: s.areaA }, ...(s.onB ? [{ key: 'b', position: s.positionB, fwhm: s.fwhmB, area: s.areaB }] : [])];
+const linesOf = s => [
+  ...(s.onA !== false || !s.onB ? [{ key: 'a', position: s.positionA, fwhm: s.fwhmA, area: s.areaA }] : []),
+  ...(s.onB ? [{ key: 'b', position: s.positionB, fwhm: s.fwhmB, area: s.areaB }] : []),
+];
 
 /**
  * Particles drawn at random from the true lines (an inverse cumulative area per line, the line picked in

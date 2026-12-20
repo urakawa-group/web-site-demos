@@ -6,7 +6,7 @@ import { initShell } from '../../../../assets/shell.js';
 import { CHART } from '../../../../assets/tokens.js';
 import { eqNumber, onPanel } from '../../../../assets/formulas.js';
 import { plot, ticks, fillBetween, rgba } from '../../../../assets/plot.js';
-import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, log, clamp, rail, tipRow, tableHead as head, tableGroup } from '../../../../assets/workbench.js';
+import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, log, clamp, rail, tipRow, tableHead as head, tableGroup, speciesCards } from '../../../../assets/workbench.js';
 import { SHAPES, KINDS, paramOf, shortName } from '../lines.js';
 import { SOURCES, EQ_OF, EQ_LEAST_SQUARES, EQ_SCHERRER, num } from '../equations.js';
 import { LOOK, cornerNames, sweeper, playSwitch, TEMPO } from '../draw.js';
@@ -43,11 +43,13 @@ const yTop = () => 1.55 * Math.max(...R.truth, 1e-12);   // room above the lines
 const frame = (cv, sc, y, ylabel, yfmt) => plot(cv, { x: xRange(), y, xlabel: xlabel(), ylabel, xticks: ticks(...T().range, 6, v => String(+v.toFixed(digits()))), yticks: ticks(y[0], y[1], 4, yfmt), scale: sc });
 const fmtY = top => v => (top >= 100 ? String(Math.round(v)) : String(+v.toPrecision(2)));
 const LINE = { a: LOOK.a, b: LOOK.b };
+/** What a line is called: its letter, or what the reader typed on its card. */
+const nameOf = key => state.s[`name${key.toUpperCase()}`] || key.toUpperCase();
 /** The name of each line above its maximum, in its colour: A and B with what they are. */
 function namePeaks(p, parts) {
   R.compare.forEach((q, j) => {
     const y = parts[j], i = y.indexOf(Math.max(...y));
-    p.text(q.key.toUpperCase(), R.xs[i], y[i] + 0.05 * (p.yAt(p.inner.t) - p.yAt(p.inner.b)), LINE[q.key], 'center', undefined, false);
+    p.text(nameOf(q.key), R.xs[i], y[i] + 0.05 * (p.yAt(p.inner.t) - p.yAt(p.inner.b)), LINE[q.key], 'center', undefined, false);
   });
 }
 const fitName = () => (state.s.fitKind === 'same' ? shortName(state.s.kind) : FIT_KINDS[state.s.fitKind]);
@@ -103,7 +105,7 @@ function drawCompare(cv, sc) {
     ctx.fillRect(p.X(x0) + 2, Math.min(y0, y1), p.X(x0 + bw) - p.X(x0) - 4, Math.abs(y1 - y0) || 1);
     p.text(`${v >= 0 ? '+' : '−'}${num(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)}`, x0 + bw / 2, shown >= 0 ? shown + 0.06 * lim : shown - 0.2 * lim, LINE[q.key], 'center', undefined, false);
   }));
-  cornerNames(p, R.compare.map(q => [q.key.toUpperCase(), LINE[q.key]]));
+  cornerNames(p, R.compare.map(q => [nameOf(q.key), LINE[q.key]]));
   p.axes();
 }
 
@@ -115,7 +117,7 @@ function drawPanels() {
   $('subRes').innerHTML = `Data minus fit. The band: ±1 standard deviation of the ${T().bins ? 'counts' : 'noise'}. A pattern beyond it is the wrong shape.`;
   $('subCmp').innerHTML = 'Fitted minus true, per line: the position in widths, the width and the area, in percent.';
   $('technique').value = state.s.technique; $('kind').value = state.s.kind; $('fitKind').value = state.s.fitKind;
-  $('onB').checked = state.s.onB;
+  lineCards.refresh();
   playState();
 }
 
@@ -128,7 +130,7 @@ function drawTable() {
   r += tipRow(T().bins ? 'rms residual' : 'rms / noise', T().bins ? num(R.fit.rms, 2) : num(R.fit.rms / R.noiseLevel, 2), T().bins ? 'Root mean square of the residual, in particles per bin.' : 'Root mean square of the residual over the standard deviation of the noise: 1 means the fit leaves only noise.', LSQ, eq);
   r = tableGroup(r, LOOK.sum);
   for (const q of R.compare) {
-    let g = head(`${q.key.toUpperCase()}, true | fitted`, LINE[q.key]);
+    let g = head(`${nameOf(q.key)}, true | fitted`, LINE[q.key]);
     g += tipRow('position', `${num(q.true.position, d)} | ${num(q.fit.position, d)} ${u}`, 'The maximum of the line.');
     g += tipRow('width', `${num(q.true.fwhm, d)} | ${num(q.fit.fwhm, d)} ${u}`, 'Full width at half maximum.');
     g += tipRow('area', `${num(q.true.area, 3)} | ${num(q.fit.area, 3)}`, T().bins ? 'Share of the particles.' : state.s.technique === 'tpr' ? 'Integrated area of the line: with a constant heating rate proportional to the H₂ it consumed.' : 'Integrated area of the line.');
@@ -136,10 +138,10 @@ function drawTable() {
   }
   const Rd = R.reading;
   let h = head('what is read off');
-  if (state.s.technique === 'gc') R.compare.forEach((q, j) => { h += tipRow(`${q.key.toUpperCase()}, max | mean`, `${num(q.true.position, 3)} | ${num(Rd.retentionMean[j], 3)} min`, 'Retention time at the maximum of the true peak, and its mean: for a tailing peak they differ.'); });
+  if (state.s.technique === 'gc') R.compare.forEach((q, j) => { h += tipRow(`${nameOf(q.key)}, max | mean`, `${num(q.true.position, 3)} | ${num(Rd.retentionMean[j], 3)} min`, 'Retention time at the maximum of the true peak, and its mean: for a tailing peak they differ.'); });
   if (Rd.scherrer) h += tipRow('Scherrer size, true | fit', `${num(Rd.scherrer.true, 1)} | ${num(Rd.scherrer.fit, 1)} nm`, 'Crystallite size from the width, with K = 0.9 and Cu Kα₁, no instrumental width.', 'Scherrer', eq);
   if (Rd.meanCounted != null) h += tipRow('mean: true | counted | fit', `${num(Rd.meanTrue, 1)} | ${num(Rd.meanCounted, 1)} | ${num(Rd.meanFit, 1)} nm`, 'Mean diameter of the true distribution, of the counted particles, and of the fitted line.');
-  if (Rd.ratioTrue != null) h += tipRow('B / A, true | fit', `${num(Rd.ratioTrue, 3)} | ${num(Rd.ratioFit, 3)}`, 'Ratio of the two areas, as for a quantification by ratio.');
+  if (Rd.ratioTrue != null) h += tipRow(`${nameOf('b')} / ${nameOf('a')}, true | fit`, `${num(Rd.ratioTrue, 3)} | ${num(Rd.ratioFit, 3)}`, 'Ratio of the two areas, as for a quantification by ratio.');
   r += tableGroup(h);
   $('readout').innerHTML = r;
   $('sideNote').innerHTML = `Hover a row for what it is. Positions and widths in ${T().unit}${T().areaUnit ? `, areas in ${T().areaUnit}` : ''}. The numbers are illustrative.`;
@@ -155,8 +157,8 @@ const caseS = () => CASES[state.idx].s;
 const ownKeys = () => SHAPES[state.s.kind].params.map(q => q.key);
 const step = () => 10 ** (Math.floor(Math.log10(span())) - 3);
 const LINES = {
-  positionA: ['position A', 'Where line A has its maximum.'], fwhmA: ['width A', 'Full width at half maximum of A.'], areaA: ['area A', 'Area of A.'],
-  positionB: ['position B', 'Where line B has its maximum. Play moves it.'], fwhmB: ['width B', 'Full width at half maximum of B.'], areaB: ['area B', 'Area of B.'],
+  positionA: ['position', 'Where line A has its maximum.'], fwhmA: ['width', 'Full width at half maximum of A.'], areaA: ['area', 'Area of A.'],
+  positionB: ['position', 'Where line B has its maximum. Play moves it.'], fwhmB: ['width', 'Full width at half maximum of B.'], areaB: ['area', 'Area of B.'],
 };
 const controls = valueControls({
   bindOf: key => {
@@ -165,7 +167,7 @@ const controls = valueControls({
     const L = LIM ?? limitsOf(state.s?.technique ?? 'gc');
     if (LINES[key]) {
       const isArea = key.startsWith('area'), [, hi] = L[key];
-      return { ...base, label: LINES[key][0], unit: isArea ? T().areaUnit : T().unit, ...(isArea ? log(1e-3, hi) : lin(...L[key], step(), digits() + 1)), def: caseS()[key], off: () => key.endsWith('B') && !state.s.onB, info: `<div class="tip-title">${LINES[key][0]}</div><p>${LINES[key][1]}</p>` };
+      return { ...base, label: LINES[key][0], unit: isArea ? T().areaUnit : T().unit, ...(isArea ? log(1e-3, hi) : lin(...L[key], step(), digits() + 1)), def: caseS()[key], off: () => !isOn(key.slice(-1).toLowerCase()), info: `<div class="tip-title">${LINES[key][0]}</div><p>${LINES[key][1]}</p>` };
     }
     if (key === 'noise') return { ...base, label: 'noise', unit: '', ...lin(...L.noise, 0.001, 3), def: 0.01, off: () => !!T().bins, info: '<div class="tip-title">Noise</div><p>Standard deviation of the noise, as a fraction of the highest point of the true curve. Counted particles have no added noise: theirs is that of counting.</p>' };
     if (key === 'count') return { ...base, label: 'particles counted', unit: '', ...log(...L.count, 3), def: 200, off: () => !T().bins, info: '<div class="tip-title">Particles Counted</div><p>How many diameters are drawn from the true distribution and counted. Only for the particle count.</p>' };
@@ -179,7 +181,7 @@ const sums = foldingGroups(() => ({
   truth: `${shortName(state.s.kind)}${ownKeys().map(k => `, ${paramOf(k).html} ${state.s[k].toFixed(paramOf(k).d)}`).join('')}`,
   fit: fitName(),
   play: play.running() ? state.s.tempo : 'off',
-  lines: state.s.onB ? 'A and B' : 'A only',
+  lines: ['a', 'b'].filter(isOn).map(nameOf).join(' and '),
   measurement: T().bins ? `${state.s.count} particles` : `noise ${state.s.noise}`,
 }));
 $('technique').innerHTML = Object.entries(TECHNIQUES).map(([k, t]) => `<option value="${k}">${t.name}</option>`).join('');
@@ -191,11 +193,40 @@ $('technique').addEventListener('change', e => {
   play.stop();
   const ref = CASES.find(c => c.s.technique === t).s;
   for (const k of ['technique', 'positionA', 'fwhmA', 'areaA', 'positionB', 'fwhmB', 'areaB']) state.s[k] = ref[k];
-  compute(); placeControls(); draw(); page.markChanged();
+  compute(); placeControls(); lineCards.render(); draw(); page.markChanged();
 });
 $('kind').addEventListener('change', e => { const kind = e.target.value; if (kind in SHAPES) { state.s.kind = kind; placeControls(); update(); } });
 $('fitKind').addEventListener('change', e => { const kind = e.target.value; if (kind in FIT_KINDS) { state.s.fitKind = kind; update(); } });
-$('onB').addEventListener('change', e => { state.s.onB = e.target.checked; if (!state.s.onB) play.stop(); update(); });
+/* The two lines as cards, like the species of the MCR-ALS and MES pages: a switch, a name the reader can type,
+   ↺ back to the case, and the line's own position, width and area. One line always stays on. */
+const LINE_KEYS = ['a', 'b'], FIELDS = ['position', 'fwhm', 'area'];
+const isOn = key => (key === 'a' ? state.s.onA !== false || !state.s.onB : !!state.s.onB);
+const fieldsOf = key => FIELDS.map(f => `${f}${key.toUpperCase()}`);
+const lineChanged = key => fieldsOf(key).some(k => state.s[k] !== caseS()[k]) || isOn(key) !== (key === 'a' ? true : !!caseS().onB);
+const lineCards = speciesCards({
+  host: $('lines'), items: () => LINE_KEYS.map(key => ({ key })), startFolded: false,
+  describe: ({ key }) => ({
+    label: nameOf(key), color: LINE[key], on: isOn(key), changed: lineChanged(key), source: null,
+    switchTitle: isOn(key) ? 'in the measurement: click to take this line out (one line always stays)' : 'not in the measurement: click to add it',
+    body: fieldsOf(key).map(k => `<div class="ctl vctl wide" data-k="${k}"></div>`).join(''),
+  }),
+  act: {
+    toggle: (i, on) => {
+      const key = LINE_KEYS[i], other = LINE_KEYS[1 - i];
+      if (on || isOn(other)) { if (key === 'a') state.s.onA = on; else state.s.onB = on; }
+      if (!state.s.onB) play.stop();
+      lineCards.render(); update();
+    },
+    rename: (i, text) => { state.s[`name${LINE_KEYS[i].toUpperCase()}`] = text; draw(); },
+    reset: i => {
+      const key = LINE_KEYS[i];
+      for (const k of fieldsOf(key)) state.s[k] = caseS()[k];
+      if (key === 'a') state.s.onA = true; else state.s.onB = caseS().onB;
+      lineCards.render(); update();
+    },
+  },
+  drawn: () => controls.fill($('lines')),
+});
 $('newNoise').addEventListener('click', () => { state.s.seed = state.s.seed % 999 + 1; update(); });
 const play = sweeper({
   range: () => { const [a, b] = T().range; return [Math.max(a, state.s.positionA - 3 * state.s.fwhmA), Math.min(b, state.s.positionA + 4 * state.s.fwhmA)]; },
@@ -221,7 +252,7 @@ function renderRail() {
 }
 const page = casePage({
   state, cases: CASES, displayOnly: DISPLAY_ONLY,
-  apply: () => { play.stop(); compute(); placeControls(); }, draw, renderRail, general: GENERAL, equations: EQUATIONS, sources: SOURCES,
+  apply: () => { play.stop(); compute(); placeControls(); lineCards.render(); }, draw, renderRail, general: GENERAL, equations: EQUATIONS, sources: SOURCES,
   onRail: r => { if (r === 'play' && state.s.onB) { play.toggle(); draw(); } else if (r === 'noise') { state.s.seed = state.s.seed % 999 + 1; update(); } },
 });
 rowTips($('readout'));
