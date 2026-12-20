@@ -9,7 +9,6 @@ import { plot, legend, richText, rgba } from '../../../../assets/plot.js';
 import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, clamp, dragRuler, rail, tipRow, tableHead as head } from '../../../../assets/workbench.js';
 import { FILM_NAME, STP_TO_LIQ } from '../sorption.js';
 import { FITS, P0 } from '../methods.js';
-import { modeName } from '../material.js';
 import { drawPsd, drawIsotherm, drawFit, fitAxis, T_AXIS, COLOR, LIQUID, TOTAL, NOW, FITTED } from '../draw.js';
 import { materialControls, analysisControls } from '../controls.js';
 import { SOURCES, EQ_BET, EQ_ROUQUEROL, EQ_LANGMUIR, EQ_FREUNDLICH, EQ_TEMKIN, EQ_TPLOT, EQ_TOTAL, EQ_BJH, EQ_FILM, EQ_KELVIN } from '../equations.js';
@@ -86,7 +85,7 @@ function drawPanel2(sc) {
     if (m === 'volume' && at >= 2 && Number.isFinite(R.w)) { const L = Math.log10; p.line([L(R.w), L(R.w)], [p.yAt(p.inner.b), p.yAt(p.inner.t)], NOW, 1.2, [4, 3]); p.text(`4*V*/*a* = ${lab(R.w, 1)} nm`, L(R.w), p.yAt(p.inner.t + 0.3 * (p.inner.b - p.inner.t)), NOW, 'left', p.font('annotation'), false); }
     P2 = null;
     $('sub2').innerHTML = m === 'bjh' ? `The distribution as BJH has built it up to class ${R.k + 1}, the class in turn green, over the pores the solid has.` : 'The pores the solid has; from step 3, the one width the pore volume and the BET area give.';
-    legend($('leg2'), [m === 'bjh' && ['BJH so far', TOTAL, ''], m === 'bjh' && ['class in turn', NOW, 'bar'], m === 'volume' && ['4V/a', NOW, 'dashed'], ...R.S.pops.map(q => [`${q.key}, as built`, COLOR[q.key], '', modeName(q.mode)])]);
+    legend($('leg2'), [m === 'bjh' && ['BJH so far', TOTAL, ''], m === 'bjh' && ['class in turn', NOW, 'bar'], m === 'volume' && ['4V/a', NOW, 'dashed']]);
   }
 }
 

@@ -185,6 +185,13 @@ should understand the idea by changing something and watching the response.
   with a grip, wherever they appear, maps included), product ink solid with
   its area red where positive and blue where negative, summed harmonics ink
   dashed, clean signal faint grey.
+- **A legend the plot does not need at first sight waits behind the key ring.**
+  Lines that can carry their name do so, in their colour, on the plot (the
+  populations of a pore size distribution on their peaks). What is left goes
+  into a `.legend.legend-key` in the panel instead of the `.legend` above the
+  plot: `layout()` hides it and puts a ring (∼) beside the title, after the
+  "i" and the "=", that shows it like a tooltip. A legend of names only is
+  written in the colour of each name, without a sample (`label`).
 - **Figure 3 of a PSD page offers three views of the demodulated spectra.**
   Phase-resolved (the set over φ) or the averaged period; the amplitude
   |A_k| = √(I² + Q²) as the envelope no φ exceeds; and the harmonic k alone or

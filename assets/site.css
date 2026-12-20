@@ -235,10 +235,10 @@ body.wb-locked { overflow: hidden; }
 .seg.tight button { padding: 4px 8px; min-width: 2em; }
 .title-row > :is(.view-seg, .phi-field, .seg-pair) { margin-left: auto; }
 /* the way to the equation of a panel: a small round mark beside the title, like the one for its subtitle */
-.eq-go, .sub-i { flex: none; box-sizing: content-box; display: inline-flex; align-items: center; justify-content: center; width: 1.16em; height: 0.9em; padding: 0.23em 0 0.03em; margin-left: -0.18em; position: relative; top: -0.07em; font: inherit; font-size: calc(var(--t-panel-title-size) * 0.65); font-weight: 600; line-height: 1; color: var(--ink-300); background: none; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }
+.eq-go, .sub-i, .key-go { flex: none; box-sizing: content-box; display: inline-flex; align-items: center; justify-content: center; width: 1.16em; height: 0.9em; padding: 0.23em 0 0.03em; margin-left: -0.18em; position: relative; top: -0.07em; font: inherit; font-size: calc(var(--t-panel-title-size) * 0.65); font-weight: 600; line-height: 1; color: var(--ink-300); background: none; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }
 /* the circle as before, the mark in it smaller */
-[data-w="wide"] :is(.eq-go, .sub-i) { font-size: calc(var(--t-panel-title-size) * var(--wb-text-scale) * 0.65); }
-.eq-go:hover, .eq-go:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
+[data-w="wide"] :is(.eq-go, .sub-i, .key-go) { font-size: calc(var(--t-panel-title-size) * var(--wb-text-scale) * 0.65); }
+.eq-go:hover, .eq-go:focus-visible, .key-go:hover, .key-go:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
 .phi-field input {
   font: inherit; color: inherit; width: 3.2em; text-align: right; font-variant-numeric: tabular-nums;
   border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); padding: 0 4px; margin: 0 1px;
@@ -523,6 +523,9 @@ canvas.interactive { touch-action: none; }
 .legend span.outline::before { width: 10px; height: 10px; border: 1px dashed var(--c); background: none; vertical-align: -1px; }
 .legend span.tick::before { width: 14px; border-top-width: 3px; }
 .legend span.label { color: var(--c); }
+/* the legend behind the key ring of a panel: one item per line, inside the tooltip */
+.wb-center .panel > .legend.legend-key { display: none; }
+.tip .tip-legend { flex-direction: column; gap: 4px; padding: 2px 0 0; }
 .legend span.label::before { display: none; }
 .legend span.ring::before { width: 7px; height: 7px; border: 2px solid var(--c); border-radius: 50%; background: none; vertical-align: 0; }
 .legend span.dot::before { width: 9px; height: 9px; border: 0; border-radius: 50%; background: var(--c); vertical-align: 0; }

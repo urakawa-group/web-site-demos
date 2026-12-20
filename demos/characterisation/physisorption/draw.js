@@ -79,6 +79,13 @@ export function drawPsd(cv, { s, ruler: r = null, found = null, filled = null, s
     on.forEach((q, k) => p.line(ws.map(L), each[k], COLOR[q.key], found ? CHART.lineThin : CHART.lineData));
     if (on.length > 1 && !found) p.line(ws.map(L), sum, TOTAL, CHART.lineThin, CHART.dash);
   }
+  // each population named on its peak, in its colour, instead of in a legend
+  { const below = ws.map(() => 0);
+    on.forEach((q, k) => {
+      const i = each[k].reduce((a, v, j) => (v > each[k][a] ? j : a), 0), y = (stacked ? below[i] : 0) + each[k][i];
+      if (stacked) each[k].forEach((v, j) => { below[j] += v; });
+      p.text(q.label, L(ws[i]), Math.min(y + 0.05 * top, 0.84 * top), COLOR[q.key], 'center', p.font('annotation', 600), false);
+    }); }
   if (found?.length) {
     const xs = [], ys = [];
     for (const c of found) { xs.push(L(c.wHi), L(c.wLo)); ys.push(c.dens, c.dens); }

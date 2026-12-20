@@ -65,7 +65,8 @@ function drawPanels() {
   const stacked = s.view4 === 'stacked';
   drawPsd($('cPsd'), { s, found: J.classes, stacked }, sc);
   $('subPsd').innerHTML = `BJH on the ${BRANCH[s.bjhBranch]} branch, from <i>x</i> = ${f(D.bjhFrom, 3)} down, over the pores the solid has${stacked ? ', stacked: their top is the sum BJH should find' : ''}.`;
-  legend($('legPsd'), [['BJH', TOTAL, ''], ...S.pops.map(q => [`${q.key}, as built`, COLOR[q.key], stacked ? 'bar' : '', modeName(q.mode)]), s.vmic + s.vmic2 > 0 && ['micropores, as built', COLOR.micro, 'bar']]);
+  // the populations are named on their peaks: the rest waits behind the key ring
+  legend($('keyPsd'), [['BJH', TOTAL, ''], S.pops.length > 0 && [stacked ? 'populations as built, stacked' : 'populations as built', COLOR[S.pops[0].key], stacked ? 'bar' : '']]);
   setSeg($('xview'), s.logx ? 'log' : 'lin'); setSeg($('view2'), view2()); setSeg($('fitKind'), kind); setSeg($('film'), s.film); setSeg($('bjhBranch'), s.bjhBranch); setSeg($('meniscus'), s.meniscus); setSeg($('view4'), s.view4);
   $('meniscus').querySelectorAll('button').forEach(b => { b.disabled = s.bjhBranch !== 'ads'; });
   $('view2').querySelector('[data-v="rouquerol"]').disabled = kind !== 'bet';

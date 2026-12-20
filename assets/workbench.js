@@ -110,6 +110,21 @@ export function layout() {
   }
   // the mark that says a panel has a subtitle, beside its title: a ring of the same size and height as the "=" of its equations
   for (const h3 of center.querySelectorAll(':scope > .panel h3')) h3.insertAdjacentHTML('afterend', '<span class="sub-i" aria-hidden="true">i</span>');
+  // a legend the plot does not need at first sight (.legend-key) waits behind a ring beside the title, after the
+  // "i" and the "=", and shows like a tooltip while the pointer is on the ring; the page fills it with legend() as usual
+  for (const panel of center.querySelectorAll(':scope > .panel')) {
+    const key = panel.querySelector(':scope > .legend-key');
+    if (!key) continue;
+    key.hidden = true;
+    const ring = document.createElement('button');
+    ring.type = 'button'; ring.className = 'key-go'; ring.textContent = '∼'; ring.setAttribute('aria-label', 'legend of this panel');
+    const html = () => `<div class="tip-title">Legend</div><div class="legend tip-legend">${key.innerHTML}</div>`;
+    ring.addEventListener('mouseenter', e => tooltip.show(html(), e.clientX, e.clientY));
+    ring.addEventListener('mousemove', e => tooltip.show(html(), e.clientX, e.clientY));
+    ring.addEventListener('focus', () => { const r = ring.getBoundingClientRect(); tooltip.show(html(), r.right, r.bottom); });
+    for (const ev of ['mouseleave', 'blur']) ring.addEventListener(ev, () => tooltip.hide());
+    (panel.querySelector('.sub-i') ?? panel.querySelector('h3')).after(ring);
+  }
   main.classList.add('built');
 }
 

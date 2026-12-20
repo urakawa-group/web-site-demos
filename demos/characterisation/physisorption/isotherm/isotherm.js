@@ -42,11 +42,12 @@ function drawPanels() {
   const s = state.s, sc = SC(), S = D.S, br = s.branch, popItems = S.pops.map(q => [q.key, COLOR[q.key], '', modeName(q.mode)]);
   P1 = drawPsd($('cPsd'), { s, ruler: { x: s.x, n: br === 'ads' ? 1 : 2, film: S.film }, filled: { pops: S.pops, x: s.x, branch: br } }, sc);
   $('subPsd').innerHTML = `Pore volume per decade of width. Blue: the pores that are full at <i>x</i>. Green: the width of the open cylinder that fills or empties there.${P1.waitsUntil ? ` It waits at 4 nm until <i>x</i> = ${P1.waitsUntil.toFixed(2)}: no pore fills in between.` : ''}`;
-  legend($('legPsd'), [...popItems, S.pops.length > 1 && ['sum', TOTAL, 'dashed'], s.vmic + s.vmic2 > 0 && ['micropores', COLOR.micro, 'bar'], S.pops.length > 0 && ['full at <i>x</i>', LIQUID, 'bar'], [br === 'ads' ? 'fills at <i>x</i>' : 'empties at <i>x</i>', NOW, 'dashed']]);
+  // the populations are named on their peaks and the micropores in their class: the rest waits behind the key ring
+  legend($('keyPsd'), [S.pops.length > 1 && ['sum', TOTAL, 'dashed'], S.pops.length > 0 && ['full at <i>x</i>', LIQUID, 'bar'], [br === 'ads' ? 'fills at <i>x</i>' : 'empties at <i>x</i>', NOW, 'dashed']]);
 
   drawPores($('cPores'), { s, S, x: s.x, branch: br }, sc);
   $('subPores').innerHTML = 'The open surface and the median pore of each population, cut across, to one scale. Blue: adsorbed nitrogen, as film or filling the pore; dashed where it meets the gas.';
-  legend($('legPores'), [['adsorbed N₂', LIQUID, 'bar'], ['liquid meets gas', LIQUID, 'dashed'], ['open surface', C['ink-500'], 'bar'], ...popItems.map(([k, col, , tip]) => [`wall of ${k}`, col, 'bar', tip])]);
+  legend($('keyPores'), [['adsorbed N₂', LIQUID, 'bar']]);
 
   P3 = drawIsotherm($('cIso'), { S, lines: [{ ys: S.des, color: C['ink-500'], w: CHART.lineThin, dash: CHART.dash }, { ys: S.ads, color: TOTAL }], rulers: [s.x], dot: [s.x, D.now[br]], logx: s.logx }, sc);
   $('subIso').innerHTML = 'Amount adsorbed, as gas at STP, over the relative pressure. Drag the green ruler.';
@@ -57,8 +58,8 @@ function drawPanels() {
   const summed = s.view4 === 'summed', sum = { ys: S[br], color: TOTAL, w: CHART.lineThin, dash: summed ? [] : CHART.dash };
   P4 = drawIsotherm($('cParts'), { S, lines: summed ? [sum] : [sum, ...own], stack: summed ? own : null, rulers: [s.x], logx: s.logx }, sc);
   $('subParts').innerHTML = summed ? `The ${BRANCH[br]} branch as the sum of its parts, stacked: each band is what one part of the solid holds.` : `The ${BRANCH[br]} branch taken apart: what each part of the solid holds.`;
-  const kind = summed ? 'bar' : '';
-  legend($('legParts'), [['open surface', COLOR.ext, kind], s.vmic + s.vmic2 > 0 && ['micropores', COLOR.micro, kind], ...popItems.map(it => (it ? [it[0], it[1], kind, ...it.slice(3)] : it)), ['sum', TOTAL, summed ? '' : 'dashed']]);
+  // the names written in the colour of their line or band, no sample before them
+  legend($('legParts'), [['open surface', COLOR.ext, 'label'], s.vmic + s.vmic2 > 0 && ['micropores', COLOR.micro, 'label'], ...popItems.map(it => [it[0], it[1], 'label', it[3]]), ['sum', TOTAL, 'label']]);
   setSeg($('branch'), br); setSeg($('xview'), s.logx ? 'log' : 'lin'); setSeg($('view4'), s.view4);
 }
 
