@@ -49,6 +49,7 @@ export const SITE = [
           { title: 'Types and Loops at a Glance', href: 'demos/characterisation/physisorption/overview/index.html' },
           { title: 'From Pores to Isotherm', href: 'demos/characterisation/physisorption/isotherm/index.html' },
           { title: 'From Isotherm to Pores', href: 'demos/characterisation/physisorption/analysis/index.html' },
+          { title: 'How the Numbers Are Made', href: 'demos/characterisation/physisorption/steps/index.html' },
         ],
       },
     ],

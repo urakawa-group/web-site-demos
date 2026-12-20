@@ -6,12 +6,12 @@ import { initShell } from '../../../../assets/shell.js';
 import { C } from '../../../../assets/tokens.js';
 import { eqNumber, onPanel } from '../../../../assets/formulas.js';
 import { legend } from '../../../../assets/plot.js';
-import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, log, clamp, dragRuler, tipRow, tableHead as head } from '../../../../assets/workbench.js';
+import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, dragRuler, tipRow, tableHead as head } from '../../../../assets/workbench.js';
 import { FILM_NAME } from '../sorption.js';
 import { FITS, P0 } from '../methods.js';
 import { modeName, carriedMaterial, carryLink } from '../material.js';
 import { drawPsd, drawIsotherm, drawFit, fitAxis, T_AXIS, COLOR, TOTAL, NOW, FITTED, MODEL } from '../draw.js';
-import { materialControls } from '../controls.js';
+import { materialControls, analysisControls } from '../controls.js';
 import { SOURCES, EQ_BET, EQ_ROUQUEROL, EQ_LANGMUIR, EQ_FREUNDLICH, EQ_TEMKIN, EQ_TPLOT, EQ_TOTAL, EQ_BJH, EQ_FILM, EQ_KELVIN, f } from '../equations.js';
 import { CASES, DISPLAY_ONLY, solve } from './model.js';
 
@@ -139,27 +139,14 @@ function update() { compute(); draw(); page.markChanged(); }
    --------------------------------------------------------------------------- */
 const caseS = () => CASES[state.idx].s;
 const solid = materialControls(state, caseS, update);
-/**
- * The two ends of a range: lo and hi of the chosen equation in x (they keep a factor 1.2 apart), tLo and tHi of
- * the t-plot in nm (0.03 nm apart). get and put read and write an end in the settings s.
- */
-const X_END = i => ({ get: s => s.ranges[s.fit][i], put: (s, v) => { s.ranges[s.fit][i] = v; } }), T_END = key => ({ get: s => s[key], put: (s, v) => { s[key] = v; } });
-const ENDS = {
-  bjhTop: { label: 'BJH from <i>x</i> at most', unit: '', ...lin(0.8, 1, 0.005, 3), lim: [0.8, 1], def: 1, info: '<div class="tip-title">Where BJH starts</div><p>BJH walks the branch down from its highest point at or below this pressure. At 1 it takes the whole branch. An instrument report can start lower, near <i>x</i> = 0.90, and then leaves out every pore wider than about 20 nm.</p>', ...T_END('bjhTop'), fix: v => v },
-  lo: { label: 'from <i>x</i>', unit: '', ...log(0.001, 0.4, 3), lim: [0.001, 0.4], def: 0.05, ...X_END(0), fix: v => Math.min(v, ENDS.hi.get(state.s) / 1.2) },
-  hi: { label: 'to <i>x</i>', unit: '', ...log(0.002, 0.5, 3), lim: [0.002, 0.5], def: 0.2, ...X_END(1), fix: v => Math.max(v, ENDS.lo.get(state.s) * 1.2) },
-  tLo: { label: 'from <i>t</i>', unit: 'nm', ...lin(0.2, 1, 0.01, 2), lim: [0.2, 1], def: 0.35, ...T_END('tLo'), fix: v => Math.min(v, state.s.tHi - 0.03) },
-  tHi: { label: 'to <i>t</i>', unit: 'nm', ...lin(0.25, 1.1, 0.01, 2), lim: [0.25, 1.1], def: 0.5, ...T_END('tHi'), fix: v => Math.max(v, state.s.tLo + 0.03) },
-};
-/** Set an end of a range: inside its limits and on the right side of the other end. */
-const setEnd = (key, v) => { const b = ENDS[key]; b.put(state.s, +b.fix(clamp(v, ...b.lim)).toPrecision(3)); };
+const ends = analysisControls(state, caseS);
 const controls = valueControls({
-  bindOf: key => (ENDS[key] ? { ...ENDS[key], get: () => ENDS[key].get(state.s), set: v => setEnd(key, v), caseV: () => ENDS[key].get({ ...caseS(), fit: state.s.fit }), redraw: 'update' } : solid.bind(key)),
+  bindOf: key => ends.bind(key) ?? solid.bind(key),
   update, draw, after: () => solid.refresh(),
 });
 solid.attach(controls);
 const sums = foldingGroups(() => ({
-  page: 'isotherm to pores', fit: `${FITS[state.s.fit].name} | <i>x</i> ${f(ENDS.lo.get(state.s), 3)} to ${f(ENDS.hi.get(state.s), 3)}`, tplot: `${FILM_NAME[state.s.film]} | <i>t</i> ${f(state.s.tLo, 2)} to ${f(state.s.tHi, 2)} nm`,
+  page: 'isotherm to pores', fit: ends.fitSummary(), tplot: `${FILM_NAME[state.s.film]} | <i>t</i> ${f(state.s.tLo, 2)} to ${f(state.s.tHi, 2)} nm`,
   bjh: `${BRANCH[state.s.bjhBranch]}${state.s.bjhBranch === 'ads' ? `, ${state.s.meniscus === 'cyl' ? 'cylindrical' : 'hemispherical'}` : ''} | from <i>x</i> ≤ ${f(state.s.bjhTop, 3)}`, ...solid.summaries(),
 }));
 for (const key of ['film', 'bjhBranch', 'meniscus']) segClick(key, v => { state.s[key] = v; update(); });
@@ -173,9 +160,9 @@ segClick('techSeg', v => { if (v === 'isotherm') location.href = carryLink('../i
 /** The two ends of a range as rulers in a plot: the one grabbed is the nearer one. toValue: a coordinate of the plot as the value of the end. */
 function range(cv, plotOf, a, b, toPlot, toValue) {
   let held = null;
-  const at = key => plotOf().at(toPlot(ENDS[key].get(state.s)));
+  const at = key => plotOf().at(toPlot(ends.get(key)));
   for (const ev of ['pointerdown', 'pointerup']) cv.addEventListener(ev, () => { held = null; });
-  dragRuler(cv, { plotOf, rulerXs: () => (plotOf() ? [at(a), at(b)] : []), onDrag: px => { held ??= Math.abs(px - at(a)) <= Math.abs(px - at(b)) ? a : b; setEnd(held, toValue(plotOf().coordAt(px))); update(); } });
+  dragRuler(cv, { plotOf, rulerXs: () => (plotOf() ? [at(a), at(b)] : []), onDrag: px => { held ??= Math.abs(px - at(a)) <= Math.abs(px - at(b)) ? a : b; ends.set(held, toValue(plotOf().coordAt(px))); update(); } });
 }
 // in the n(1 − x) view the coordinate of panel 2 is x itself, as for BET
 const def2 = () => FITS[view2() === 'rouquerol' ? 'bet' : state.s.fit];

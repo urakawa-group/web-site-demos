@@ -6,6 +6,7 @@ import { clamp, $, speciesCards, lin, log, rail, setSeg, segClick } from '../../
 import { clone } from '../../../assets/util.js';
 import { SHAPES, SURFACES, LIMITS, modeName } from './material.js';
 import { COLOR } from './draw.js';
+import { FITS } from './methods.js';
 
 const L = LIMITS;
 const POP = {
@@ -80,5 +81,31 @@ export function materialControls(state, caseS, update) {
       ].join('');
     },
     onRail(r, b) { if (r === 'pop') { const q = st().modes[+b.dataset.v]; q.on = !q.on; cards.render(); update(); } },
+  };
+}
+
+/**
+ * The settings of an analysis that are not the solid, the same on every page that analyses it: the range of the
+ * chosen isotherm equation in x (lo, hi; the two keep a factor 1.2 apart), that of the t-plot in nm (tLo, tHi; 0.03
+ * nm apart), and the highest point BJH starts from (bjhTop). state.s holds the settings, caseS() the case's.
+ * Returns { bind(key) (null for a key it does not own), get(key), set(key, v) }.
+ */
+export function analysisControls(state, caseS) {
+  const X_END = i => ({ get: s => s.ranges[s.fit][i], put: (s, v) => { s.ranges[s.fit][i] = v; } }), OWN = key => ({ get: s => s[key], put: (s, v) => { s[key] = v; } });
+  const ENDS = {
+    lo: { label: 'from <i>x</i>', unit: '', ...log(0.001, 0.4, 3), lim: [0.001, 0.4], def: 0.05, ...X_END(0), fix: v => Math.min(v, ENDS.hi.get(state.s) / 1.2) },
+    hi: { label: 'to <i>x</i>', unit: '', ...log(0.002, 0.5, 3), lim: [0.002, 0.5], def: 0.2, ...X_END(1), fix: v => Math.max(v, ENDS.lo.get(state.s) * 1.2) },
+    tLo: { label: 'from <i>t</i>', unit: 'nm', ...lin(0.2, 1, 0.01, 2), lim: [0.2, 1], def: 0.35, ...OWN('tLo'), fix: v => Math.min(v, state.s.tHi - 0.03) },
+    tHi: { label: 'to <i>t</i>', unit: 'nm', ...lin(0.25, 1.1, 0.01, 2), lim: [0.25, 1.1], def: 0.5, ...OWN('tHi'), fix: v => Math.max(v, state.s.tLo + 0.03) },
+    bjhTop: { label: 'BJH from <i>x</i> at most', unit: '', ...lin(0.8, 1, 0.005, 3), lim: [0.8, 1], def: 1, info: '<div class="tip-title">Where BJH starts</div><p>BJH walks the branch down from its highest point at or below this pressure. At 1 it takes the whole branch. An instrument report can start lower, near <i>x</i> = 0.90, and then leaves out every pore wider than about 20 nm.</p>', ...OWN('bjhTop'), fix: v => v },
+  };
+  const get = key => ENDS[key].get(state.s);
+  /** Set an end: inside its limits and on the right side of the other end. */
+  const set = (key, v) => { const b = ENDS[key]; b.put(state.s, +b.fix(clamp(v, ...b.lim)).toPrecision(3)); };
+  return {
+    get, set,
+    bind: key => (ENDS[key] ? { ...ENDS[key], get: () => get(key), set: v => set(key, v), caseV: () => ENDS[key].get({ ...caseS(), fit: state.s.fit }), redraw: 'update' } : null),
+    /** The name and range of the isotherm equation, for a summary line. */
+    fitSummary: () => `${FITS[state.s.fit].name} | <i>x</i> ${get('lo').toFixed(3)} to ${get('hi').toFixed(3)}`,
   };
 }

@@ -118,6 +118,9 @@ export const meanWidth = (V, a) => 4e3 * V / a;
  * (Barrett, Joyner and Halenda, Eq. 8, every class tracked by itself).
  *   meniscus  2 hemispherical (desorption; also what a TriStar uses on adsorption), 1 cylindrical
  * Returns the classes { w, wLo, wHi, V, A, dens } with dens = dV/dlog₁₀w, between wMin and wMax, and the sums.
+ * Each class also keeps the numbers of its step, for a page that walks through them: the two pressures x0 > x1,
+ * the Kelvin radii rK0, rK1 and films t0, t1 there, the liquid that left between them (dV) and the part of it that
+ * is film thinning in the classes emptied before (thin).
  */
 export function bjh(x, n, { meniscus = 2, film = FILMS.hj, wMin = 1.7, wMax = 300 } = {}) {
   const order = x.map((_, k) => k).sort((a, b) => x[b] - x[a]), xs = order.map(k => x[k]), V = order.map(k => n[k] * STP_TO_LIQ);
@@ -129,7 +132,8 @@ export function bjh(x, n, { meniscus = 2, film = FILMS.hj, wMin = 1.7, wMax = 30
     let thin = 0;
     for (const c of cls) thin += c.V / (c.r * c.r) * ((c.r - t[i]) ** 2 - (c.r - t[i - 1]) ** 2);
     const Vi = Math.max(0, (V[i - 1] - V[i] - thin) * r * r / ((r - t[i]) ** 2));
-    cls.push({ r, w: 2 * r, wLo: 2 * R[i], wHi: 2 * R[i - 1], V: Vi, A: 2e3 * Vi / r, dens: Vi / Math.log10(R[i - 1] / R[i]) });
+    cls.push({ r, w: 2 * r, wLo: 2 * R[i], wHi: 2 * R[i - 1], V: Vi, A: 2e3 * Vi / r, dens: Vi / Math.log10(R[i - 1] / R[i]),
+      x0: xs[i - 1], x1: xs[i], rK0: R[i - 1] - t[i - 1], rK1: R[i] - t[i], t0: t[i - 1], t1: t[i], dV: V[i - 1] - V[i], thin });
   }
   const kept = cls.filter(c => c.w <= wMax), volume = kept.reduce((a, c) => a + c.V, 0), area = kept.reduce((a, c) => a + c.A, 0);
   const top = kept.reduce((a, c) => (c.dens > a.dens ? c : a), { dens: 0, w: NaN });

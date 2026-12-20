@@ -52,11 +52,14 @@ function drawPanels() {
   $('subIso').innerHTML = 'Amount adsorbed, as gas at STP, over the relative pressure. Drag the green ruler.';
   legend($('legIso'), [['adsorption', TOTAL, ''], ['desorption', C['ink-500'], 'dashed'], [`<i>x</i>, ${BRANCH[br]}`, NOW, 'dashed']]);
 
-  const parts = [{ ys: S[br], color: TOTAL, w: CHART.lineThin, dash: CHART.dash }, { ys: S.parts.ext, color: COLOR.ext }, s.vmic + s.vmic2 > 0 && { ys: S.parts.micro, color: COLOR.micro }, ...S.pops.map(q => ({ ys: S.parts[q.key][br], color: COLOR[q.key] }))].filter(Boolean);
-  P4 = drawIsotherm($('cParts'), { S, lines: parts, rulers: [s.x], logx: s.logx }, sc);
-  $('subParts').innerHTML = `The ${BRANCH[br]} branch taken apart: what each part of the solid holds.`;
-  legend($('legParts'), [['open surface', COLOR.ext, ''], s.vmic + s.vmic2 > 0 && ['micropores', COLOR.micro, ''], ...popItems, ['sum', TOTAL, 'dashed']]);
-  setSeg($('branch'), br); setSeg($('xview'), s.logx ? 'log' : 'lin');
+  // the parts of the solid: each as its own line with the sum dashed, or stacked as filled areas whose top is the sum
+  const own = [{ ys: S.parts.ext, color: COLOR.ext }, s.vmic + s.vmic2 > 0 && { ys: S.parts.micro, color: COLOR.micro }, ...S.pops.map(q => ({ ys: S.parts[q.key][br], color: COLOR[q.key] }))].filter(Boolean);
+  const summed = s.view4 === 'summed', sum = { ys: S[br], color: TOTAL, w: CHART.lineThin, dash: summed ? [] : CHART.dash };
+  P4 = drawIsotherm($('cParts'), { S, lines: summed ? [sum] : [sum, ...own], stack: summed ? own : null, rulers: [s.x], logx: s.logx }, sc);
+  $('subParts').innerHTML = summed ? `The ${BRANCH[br]} branch as the sum of its parts, stacked: each band is what one part of the solid holds.` : `The ${BRANCH[br]} branch taken apart: what each part of the solid holds.`;
+  const kind = summed ? 'bar' : '';
+  legend($('legParts'), [['open surface', COLOR.ext, kind], s.vmic + s.vmic2 > 0 && ['micropores', COLOR.micro, kind], ...popItems.map(it => (it ? [it[0], it[1], kind, ...it.slice(3)] : it)), ['sum', TOTAL, summed ? '' : 'dashed']]);
+  setSeg($('branch'), br); setSeg($('xview'), s.logx ? 'log' : 'lin'); setSeg($('view4'), s.view4);
 }
 
 const gas = v => v / STP_TO_LIQ;
@@ -106,6 +109,7 @@ solid.attach(controls);
 const sums = foldingGroups(() => ({ page: 'pores to isotherm', state: `<i>x</i> ${state.s.x.toFixed(3)}, ${BRANCH[state.s.branch]}`, ...solid.summaries() }));
 segClick('branch', v => { state.s.branch = v; update(); });
 segClick('xview', v => { state.s.logx = v === 'log'; draw(); });
+segClick('view4', v => { if (v === 'each' || v === 'summed') { state.s.view4 = v; draw(); } });
 setSeg($('techSeg'), 'isotherm');
 segClick('techSeg', v => { if (v === 'analysis') location.href = carryLink('../analysis/index.html', state.s); });
 

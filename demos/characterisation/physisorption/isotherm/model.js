@@ -6,13 +6,14 @@
  *   x        the relative pressure of the ruler
  *   branch   'ads' | 'des': the branch the pores and the parts are shown on
  *   logx     the pressure axis of panels 3 and 4 on a log scale
+ *   view4    panel 4 with each part as its own line ('each'), or the parts stacked as filled areas ('summed')
  */
 import { clone } from '../../../../assets/util.js';
 import { MATERIALS, simulate } from '../material.js';
 import { kelvin, widthAt, fillWidth } from '../sorption.js';
 
-const cs = (id, o = {}) => ({ ...clone(MATERIALS[id]), x: 0.6, branch: 'ads', logx: false, ...o });
-export const DISPLAY_ONLY = ['x', 'branch', 'logx'];
+const cs = (id, o = {}) => ({ ...clone(MATERIALS[id]), x: 0.6, branch: 'ads', logx: false, view4: 'each', ...o });
+export const DISPLAY_ONLY = ['x', 'branch', 'logx', 'view4'];
 
 export const CASES = [
   {

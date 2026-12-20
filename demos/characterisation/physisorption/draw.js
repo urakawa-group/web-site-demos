@@ -145,14 +145,28 @@ export function drawPores(cv, { s, S, x, branch }, sc) {
 /**
  * The isotherm over p/p° (logx: on a log axis). lines: [{ ys, color, w, dash }] in liquid volume over S.x;
  * points: [{ x, n, color }] in cm³ STP; bands: [[lo, hi]] shaded ranges; rulers: x values with a grip; dot: [x, V];
- * model: n(x) in cm³ STP of a fitted equation, drawn dashed over the whole axis.
+ * model: n(x) in cm³ STP of a fitted equation, drawn dashed over the whole axis. stack: [{ ys, color }] in liquid
+ * volume over S.x, drawn as filled areas one on top of the other, each with its upper edge in its colour: the top
+ * of the last is their sum.
  */
-export function drawIsotherm(cv, { S, lines, points = [], bands = [], rulers = [], dot = null, logx = false, model = null }, sc) {
+export function drawIsotherm(cv, { S, lines, points = [], bands = [], rulers = [], dot = null, logx = false, model = null, stack = null }, sc) {
   const X = v => (logx ? L(Math.max(v, 1e-4)) : v), x = logx ? X_LOG : [0, 1];
   const top = Math.max(...S.ads, ...points.flatMap(q => q.n.map(v => v * STP_TO_LIQ)), 1e-3), y = [0, gas(top) * 1.08];
   const p = plot(cv, { x, y, xlabel: P_LABEL, ylabel: N_LABEL, xticks: logx ? X_LOG_TICKS : ticks(0, 1, 5, v => lab(v, 1)), yticks: ticks(0, y[1], 5, v => lab(v, y[1] < 5 ? 1 : 0)), scale: sc });
   for (const [lo, hi] of bands) p.shadeX(X(lo), X(hi), rgba(NOW, 0.1));
   const xs = S.x.map(X);
+  if (stack) {
+    const { ctx } = p, below = S.x.map(() => 0);
+    for (const part of stack) {
+      const above = below.map((b, i) => b + part.ys[i]);
+      ctx.fillStyle = rgba(part.color, 0.3); ctx.beginPath();
+      xs.forEach((v, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, p.X(v), p.Y(gas(above[i]))));
+      for (let i = xs.length - 1; i >= 0; i--) ctx.lineTo(p.X(xs[i]), p.Y(gas(below[i])));
+      ctx.closePath(); ctx.fill();
+      p.line(xs, above.map(gas), part.color, CHART.lineThin);
+      above.forEach((v, i) => { below[i] = v; });
+    }
+  }
   for (const l of lines) p.line(xs, l.ys.map(gas), l.color, l.w ?? CHART.lineData, l.dash ?? []);
   if (model) { const ok = S.x.map((v, k) => [xs[k], model(v)]).filter(q => Number.isFinite(q[1])); p.line(ok.map(q => q[0]), ok.map(q => q[1]), MODEL, CHART.lineThin, CHART.dash); }
   for (const q of points) q.x.forEach((v, k) => p.dot(X(v), q.n[k], q.color, 2.6));

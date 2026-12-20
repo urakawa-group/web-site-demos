@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<!--
+  N₂ Physisorption | How the Numbers Are Made: one method of an instrument report at a time, taken apart into its
+  steps, each written out with its numbers. Methods: BET (with the criteria of Rouquerol), Langmuir, Freundlich and
+  Temkin as straight lines, the t-plot, the total pore volume with the mean width 4V/a, and BJH class by class. Four
+  panels: the isotherm with the points the step uses; the plot the method works in (the coordinates of its line,
+  the t-plot, or the pore size distribution BJH builds up); a sketch of what the step means for the solid (a film
+  on a flat surface, the pores full of liquid, the pore of a BJH class with its film and empty core); and the step
+  as equations with its numbers. On the right the steps as blocks, the step in turn in words, and the results.
+
+  Methods and constants: ../methods.js and ../sorption.js, the forms of a Micromeritics TriStar report; the solid:
+  ../material.js. The settings of the analysis are those of the page From Isotherm to Pores. All numbers are
+  illustrative.
+
+  Sources: Brunauer, Emmett and Teller, J. Am. Chem. Soc. 1938; Rouquerol et al., Stud. Surf. Sci. Catal. 2007;
+  Lippens and de Boer, J. Catal. 1965; Barrett, Joyner and Halenda, J. Am. Chem. Soc. 1951; Thommes et al.,
+  Pure Appl. Chem. 2015 (IUPAC); Lowell et al., Characterization of Porous Solids and Powders 2010.
+
+  URL parameters: ?case=<id> picks the case.
+
+  Author: Julius Sommer, 2026-12-20.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N₂ Physisorption: How the Numbers Are Made</title>
+<link rel="stylesheet" href="../../../../assets/site.css">
+<link rel="modulepreload" href="../../../../assets/shell.js">
+<link rel="modulepreload" href="../../../../assets/tokens.js">
+<link rel="modulepreload" href="../../../../assets/formulas.js">
+<link rel="modulepreload" href="../../../../assets/plot.js">
+<link rel="modulepreload" href="../../../../assets/workbench.js">
+<link rel="modulepreload" href="../../../../assets/cite.js">
+<link rel="modulepreload" href="../../../../assets/util.js">
+<link rel="modulepreload" href="../../../../assets/linalg.js">
+<link rel="modulepreload" href="../sorption.js">
+<link rel="modulepreload" href="../material.js">
+<link rel="modulepreload" href="../draw.js">
+<link rel="modulepreload" href="../controls.js">
+<link rel="modulepreload" href="../equations.js">
+<link rel="modulepreload" href="../methods.js">
+<link rel="modulepreload" href="../analysis/model.js">
+<link rel="modulepreload" href="model.js">
+</head>
+<body>
+<main class="page-wb" data-word="case">
+  <div class="wb-head">
+    <p class="crumbs"><a href="../index.html">N₂ Physisorption</a> | How the Numbers Are Made</p>
+    <h1>N₂ Physisorption: How the Numbers Are Made</h1>
+    <p class="lead">Each number of a report, from the BET area to the BJH distribution, taken apart into its steps and written out with the numbers of one point or one class.</p>
+  </div>
+
+  <div class="side-open">
+    <section class="sgroup" data-g="run">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Where in the method the page stands, and for which point or class. Click to fold"><span class="sg-name">run</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="check-row">
+          <button class="btn" id="stFirst" type="button" title="Back to the first step">⏮</button>
+          <button class="btn" id="stPrev" type="button" title="One step back (left arrow key)">◀</button>
+          <button class="btn" id="stNext" type="button" title="One step on (right arrow key)">▶</button>
+          <button class="btn" id="stLast" type="button" title="To the last step">⏭</button>
+          <button class="btn" id="stPlay" type="button" title="Play the steps; for BJH, on to the next class">play</button>
+        </div>
+        <div class="ctl vctl" data-k="step"></div>
+        <div class="ctl vctl" data-k="k"></div>
+        <div class="ctl"><span>tempo of play</span>
+          <span class="seg" id="tempoSeg"><button type="button" data-v="slow" title="a step every 2.2 s: time to read it">slow</button><button type="button" data-v="normal" title="a step every 0.8 s">normal</button></span></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="method">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The method of the report that is taken apart. Click to fold"><span class="sg-name">method</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl"><span class="seg ladder" id="method"><button type="button" data-v="bet" title="adsorption in many layers: the surface area">BET</button><button type="button" data-v="langmuir" title="one layer on identical sites">Langmuir</button><button type="button" data-v="freundlich" title="an empirical power law">Freundlich</button><button type="button" data-v="temkin" title="a heat of adsorption that falls with coverage">Temkin</button><button type="button" data-v="tplot" title="the amount over the film thickness of a flat surface: micropores and the area outside them">t-plot</button><button type="button" data-v="volume" title="the highest point as liquid, and the mean width">pore volume</button><button type="button" data-v="bjh" title="the pore size distribution, class by class">BJH</button></span></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="fit">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The range of relative pressure the line of an isotherm equation is fitted over; the pore volume takes its mean width from the BET range. Click to fold"><span class="sg-name">range of the line</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl"><span class="seg" id="xview"><button type="button" data-v="lin" title="the pressure axis of panels 1 and 2 linear">linear</button><button type="button" data-v="log" title="the pressure axis of panels 1 and 2 on a log scale">log</button></span></div>
+        <div class="ctl vctl" data-k="lo"></div>
+        <div class="ctl vctl" data-k="hi"></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="tplot">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The thickness curve of the t-plot and of BJH, and the range of thickness of the t-plot line. Click to fold"><span class="sg-name">thickness curve and t-plot</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl"><span class="seg" id="film"><button type="button" data-v="hj" title="t = [13.99/(0.034 − log x)]^½ Å: the film the solid of this page carries">Harkins-Jura</button><button type="button" data-v="halsey" title="t = 3.54 [5/ln(1/x)]^⅓ Å">Halsey</button></span></div>
+        <div class="ctl vctl" data-k="tLo"></div>
+        <div class="ctl vctl" data-k="tHi"></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="bjh">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The branch BJH walks down, the highest point it starts from, and the meniscus it assumes on the adsorption branch. Click to fold"><span class="sg-name">BJH</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl"><span class="seg" id="bjhBranch"><button type="button" data-v="des" title="the desorption branch: pores empty through a hemispherical meniscus">desorption</button><button type="button" data-v="ads" title="the adsorption branch">adsorption</button></span></div>
+        <div class="ctl vctl" data-k="bjhTop"></div>
+        <div class="ctl"><span class="seg" id="meniscus"><button type="button" data-v="hemi" title="hemispherical, n = 2, on the adsorption branch too: what an instrument report does">hemispherical</button><button type="button" data-v="cyl" title="cylindrical, n = 1: how an open cylinder fills">cylindrical</button></span></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="solid">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="What the solid has besides its cylinders: an open surface, the way every wall adsorbs, and micropores. Click to fold"><span class="sg-name">surface and micropores</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl vctl" data-k="ext"></div>
+        <div class="ctl"><span class="seg ladder" id="surface"><button type="button" data-v="hj" title="a strongly adsorbing surface, as of an oxide: the film follows the Harkins-Jura curve">strong</button><button type="button" data-v="weak" title="a weakly adsorbing surface: a BET film with a small constant, no knee (types III and V)">weak</button><button type="button" data-v="layers" title="a uniform surface covered one layer after the other (type VI)">layer by layer</button></span></div>
+        <div class="ctl vctl" data-k="cw"></div>
+        <div class="ctl vctl" data-k="vmic"></div>
+        <div class="ctl vctl" data-k="K"></div>
+        <div class="ctl vctl" data-k="vmic2"></div>
+        <div class="ctl vctl" data-k="K2"></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="pores">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Three populations of cylinders, each with a log-normal distribution of widths. Click to fold"><span class="sg-name">pores</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body"><div id="species"></div></div>
+    </section>
+
+    <section class="sgroup closed" data-g="measurement">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="false" title="The measurement: how many points each branch has, up to which pressure, and the noise on every point. Click to unfold"><span class="sg-name">measurement</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl vctl" data-k="npts"></div>
+        <div class="ctl vctl" data-k="xTop"></div>
+        <div class="ctl vctl" data-k="noise"></div>
+        <div class="check-row"><button class="btn" id="reseed" type="button" title="the same noise level, other random numbers">new noise</button></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="wb-center">
+    <section class="panel">
+      <h3>1. Isotherm, Points Used</h3>
+      <p class="sub" id="sub1"></p>
+      <div class="legend" id="leg1"></div>
+      <canvas id="c1"></canvas>
+    </section>
+    <section class="panel">
+      <h3>2. Where the Method Works</h3>
+      <p class="sub" id="sub2"></p>
+      <div class="legend" id="leg2"></div>
+      <canvas id="c2"></canvas>
+    </section>
+    <section class="panel">
+      <h3>3. What It Means for the Solid</h3>
+      <p class="sub" id="sub3"></p>
+      <canvas id="c3"></canvas>
+    </section>
+    <section class="panel">
+      <h3>4. The Step, Written Out</h3>
+      <p class="sub" id="sub4"></p>
+      <canvas id="c4"></canvas>
+    </section>
+  </div>
+
+  <aside class="wb-side wb-right" aria-label="Steps and values">
+    <span class="side-title">the steps, <span id="vStep"></span></span>
+    <div class="stepper-wrap">
+      <div class="stepper" id="stepper" aria-label="The steps of the method"></div>
+      <p class="stepper-text" id="stepText" aria-live="polite"></p>
+    </div>
+    <div class="readout-wrap"><table class="readout side" id="readout"></table></div>
+    <p class="side-note" id="sideNote"></p>
+  </aside>
+
+  <p class="note">All numbers on this page are illustrative: the solid is made up, so that its pores are known.</p>
+</main>
+<script type="module" src="steps.js"></script>
+</body>
+</html>
