@@ -15,6 +15,7 @@
  *                ns    spread of the necks in ln w; 0: one neck width
  *   noise      relative noise on every point of the measurement
  *   npts       points of each branch above x = 0.05; the adsorption branch has 0.4 times as many more below it
+ *   xTop       the highest relative pressure measured: the adsorption branch ends there, the desorption branch starts there
  */
 import { rng } from '../../../assets/linalg.js';
 import { clamp, clone, shapedLike } from '../../../assets/util.js';
@@ -25,14 +26,14 @@ export const SURFACES = { hj: 'strong', weak: 'weak', layers: 'layer by layer' }
 /** The film every wall of a material carries, t(x) in nm. */
 export const filmOf = m => (m.surface === 'weak' ? weakFilm(m.cw) : m.surface === 'layers' ? layerFilm : FILMS.hj);
 const mode = (key, o = {}) => ({ key, label: key, on: false, shape: 'open', V: 0.3, w: 8, s: 0.12, neck: 3, ns: 0, ...o });
-export const MATERIAL_BASE = { ext: 20, surface: 'hj', cw: 0.7, vmic: 0, K: 1000, vmic2: 0, K2: 30, modes: [mode('A', { on: true, V: 0.5 }), mode('B', { w: 20 }), mode('C', { w: 80, s: 0.2 })], noise: 0, npts: 45 };
+export const MATERIAL_BASE = { ext: 20, surface: 'hj', cw: 0.7, vmic: 0, K: 1000, vmic2: 0, K2: 30, modes: [mode('A', { on: true, V: 0.5 }), mode('B', { w: 20 }), mode('C', { w: 80, s: 0.2 })], noise: 0, npts: 45, xTop: 0.995 };
 export const MATERIAL_KEYS = Object.keys(MATERIAL_BASE);
 /** What a value of a material may be, [least, most]: the controls take their ends from here, and so does limited(). */
-export const LIMITS = { ext: [0, 500], cw: [0.1, 5], vmic: [0, 0.5], K: [10, 1e5], vmic2: [0, 0.5], K2: [10, 1e5], noise: [0, 0.02], npts: [8, 120], V: [0.02, 1.5], w: [2, 200], s: [0.02, 0.8], neck: [1.5, 50], ns: [0, 0.5] };
+export const LIMITS = { ext: [0, 500], cw: [0.1, 5], vmic: [0, 0.5], K: [10, 1e5], vmic2: [0, 0.5], K2: [10, 1e5], noise: [0, 0.02], npts: [8, 120], xTop: [0.9, 0.995], V: [0.02, 1.5], w: [2, 200], s: [0.02, 0.8], neck: [1.5, 50], ns: [0, 0.5] };
 const within = (o, keys) => { for (const k of keys) if (k in o) o[k] = clamp(o[k], ...LIMITS[k]); return o; };
 /** A material with every value inside its limits, every population under its own key and with a known shape. */
 export function limited(m) {
-  within(m, ['ext', 'cw', 'vmic', 'K', 'vmic2', 'K2', 'noise', 'npts']);
+  within(m, ['ext', 'cw', 'vmic', 'K', 'vmic2', 'K2', 'noise', 'npts', 'xTop']);
   if ('npts' in m) m.npts = Math.round(m.npts);
   if ('surface' in m && !(m.surface in SURFACES)) m.surface = 'hj';
   if (m.modes) m.modes = m.modes.map((q, i) => within({ ...q, key: MATERIAL_BASE.modes[i].key, shape: q.shape in SHAPES ? q.shape : 'open' }, ['V', 'w', 's', 'neck', 'ns']));
@@ -69,6 +70,7 @@ export const MATERIALS = {
   bimodal: material({}, { A: { w: 6, V: 0.3 }, B: { on: true, w: 25, s: 0.15, V: 0.4 } }),
   trimodal: material({ ext: 10, vmic: 0.1 }, { A: { w: 6, V: 0.3 }, C: { on: true, w: 80, s: 0.2, V: 0.4 } }),
   macro: material({ ext: 10 }, { A: { on: false }, C: { on: true, V: 0.5 } }),
+  wide: material({ ext: 10 }, { A: { w: 40, s: 0.12, V: 1 } }),
 };
 
 /** The name of a population for a tooltip: "A, 8 nm cylinders" or "A, 7 nm behind 3 nm necks". */
@@ -95,7 +97,12 @@ export function simulate(m, seed = 1) {
   const key = JSON.stringify([MATERIAL_KEYS.map(k => m[k]), seed]);
   if (key === last.key) return last.S;
   const film = filmOf(m);
-  const pops = m.modes.filter(q => q.on && q.V > 0).map(q => { const c = population(q, film); return { key: q.key, mode: q, cls: c, fill: c, fillsAt: c.fillsAt, emptiesAt: c.emptiesAt }; });
+  // desorption starts at the highest point measured: a class that has not filled by then stays on its adsorption
+  // pressure on the way down, so it holds only its film (a scanning curve from xTop)
+  const pops = m.modes.filter(q => q.on && q.V > 0).map(q => {
+    const c = population(q, film), des = c.des.map((xd, k) => (c.ads[k] <= m.xTop ? xd : c.ads[k]));
+    return { key: q.key, mode: q, cls: c, fill: { ads: c.ads, des }, fillsAt: c.fillsAt, emptiesAt: c.fillsAt <= m.xTop ? c.emptiesAt : c.fillsAt };
+  });
   const at = x => {
     const ext = externalFilm(x, m.ext, film), micro = langmuir(x, m.vmic, m.K) + langmuir(x, m.vmic2, m.K2), out = { ext, micro, ads: ext + micro, des: ext + micro };
     for (const p of pops) { const a = uptake(x, p.cls, p.fill.ads, film), d = uptake(x, p.cls, p.fill.des, film); out[p.key] = { ads: a, des: d }; out.ads += a; out.des += d; }
@@ -104,7 +111,7 @@ export function simulate(m, seed = 1) {
   const rows = fineX.map(at);
   const parts = { ext: rows.map(r => r.ext), micro: rows.map(r => r.micro) };
   for (const p of pops) parts[p.key] = { ads: rows.map(r => r[p.key].ads), des: rows.map(r => r[p.key].des) };
-  const grid = pressureGrid(Math.round(0.4 * m.npts), m.npts, m.npts), g = rng(seed);
+  const grid = pressureGrid(Math.round(0.4 * m.npts), m.npts, m.npts, 0.001, m.xTop), g = rng(seed);
   const measure = (xs, br) => ({ x: xs, n: xs.map(x => at(x)[br] / STP_TO_LIQ * (1 + m.noise * g())) });
   last = { key, S: { film, x: fineX, ads: rows.map(r => r.ads), des: rows.map(r => r.des), parts, pops, at, points: { ads: measure(grid.ads, 'ads'), des: measure(grid.des, 'des') }, truth: truthOf(m, pops) } };
   return last.S;

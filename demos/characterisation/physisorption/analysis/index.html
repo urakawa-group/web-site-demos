@@ -10,7 +10,8 @@
   checks of Rouquerol et al.; Langmuir, p/n = 1/(b n_m) + p/n_m; Freundlich, log n = log(n_m C) + (1/m) log p;
   Temkin, n = RT/(qα/n_m) ln(A p), each as a TriStar report computes it, p = x · 760 mmHg, T = 77.35 K; t-plot, n = s t + i with a_ext = 10³ · 0.0015468 s and V_micro = 0.0015468 i;
   total pore volume from the highest point and 4V/a; BJH after Barrett, Joyner and Halenda, Eq. 8, every class
-  tracked by itself, classes from 1.7 to 300 nm. Constants as a Micromeritics TriStar report states them
+  tracked by itself, classes from 1.7 to 300 nm, from the highest point of the branch at or below a chosen x; the
+  condensation step (steepest rise of the adsorption points) and the loop (branches more than 1 % apart). Constants as a Micromeritics TriStar report states them
   (0.162 nm² per N₂, 0.0015468 cm³ liquid per cm³ STP, 0.953 nm). The solid: ../material.js. All numbers are
   illustrative.
 
@@ -79,9 +80,10 @@
     </section>
 
     <section class="sgroup" data-g="bjh">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The branch BJH walks down, and the meniscus it assumes on the adsorption branch. Click to fold"><span class="sg-name">BJH</span><span class="sg-sum"></span></button></div>
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The branch BJH walks down, the highest point it starts from, and the meniscus it assumes on the adsorption branch. Click to fold"><span class="sg-name">BJH</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
         <div class="ctl"><span class="seg" id="bjhBranch"><button type="button" data-v="des" title="the desorption branch: pores empty through a hemispherical meniscus">desorption</button><button type="button" data-v="ads" title="the adsorption branch">adsorption</button></span></div>
+        <div class="ctl vctl" data-k="bjhTop"></div>
         <div class="ctl"><span class="seg" id="meniscus"><button type="button" data-v="hemi" title="hemispherical, n = 2, on the adsorption branch too: what an instrument report does">hemispherical</button><button type="button" data-v="cyl" title="cylindrical, n = 1: how an open cylinder fills">cylindrical</button></span></div>
       </div>
     </section>
@@ -105,9 +107,10 @@
     </section>
 
     <section class="sgroup closed" data-g="measurement">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="false" title="The measurement: how many points each branch has, and the noise on every point. Click to unfold"><span class="sg-name">measurement</span><span class="sg-sum"></span></button></div>
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="false" title="The measurement: how many points each branch has, up to which pressure, and the noise on every point. Click to unfold"><span class="sg-name">measurement</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
         <div class="ctl vctl" data-k="npts"></div>
+        <div class="ctl vctl" data-k="xTop"></div>
         <div class="ctl vctl" data-k="noise"></div>
         <div class="check-row"><button class="btn" id="reseed" type="button" title="the same noise level, other random numbers">new noise</button></div>
       </div>
@@ -134,7 +137,7 @@
       <canvas id="cT"></canvas>
     </section>
     <section class="panel">
-      <h3>4. Pore Size Distribution by BJH</h3>
+      <div class="title-row"><h3>4. Pore Size Distribution by BJH</h3><span class="seg view-seg tight" id="view4"><button type="button" data-v="lines" title="each population of the solid as its own line">each</button><button type="button" data-v="stacked" title="the populations stacked as filled areas: their top is the sum, the distribution BJH should find">summed</button></span></div>
       <p class="sub" id="subPsd"></p>
       <div class="legend" id="legPsd"></div>
       <canvas id="cPsd"></canvas>

@@ -42,7 +42,7 @@ const density = (q, w) => q.V * Math.LN10 / (q.s * Math.sqrt(2 * Math.PI)) * Mat
  * so pores closed at one end or behind a neck show as the solid has them and not as the ruler would.
  * found: BJH classes, drawn as a stepped line over the populations.
  */
-export function drawPsd(cv, { s, ruler: r = null, found = null, filled = null }, sc) {
+export function drawPsd(cv, { s, ruler: r = null, found = null, filled = null, stacked = false }, sc) {
   const on = s.modes.filter(q => q.on && q.V > 0), ws = Array.from({ length: 360 }, (_, i) => W_RANGE[0] * (W_RANGE[1] / W_RANGE[0]) ** (i / 359));
   const each = on.map(q => ws.map(w => density(q, w))), sum = ws.map((_, i) => each.reduce((a, e) => a + e[i], 0));
   const top = Math.max(...sum, ...(found ? found.map(c => c.dens) : [0]), 0.1) * 1.35,   // head room for the two rows of labels
@@ -52,7 +52,7 @@ export function drawPsd(cv, { s, ruler: r = null, found = null, filled = null },
   for (const [name, a, b] of [['micropores', 0.5, 2], ['mesopores', 2, 50], ['macropores', 50, 300]]) p.text(name, (L(a) + L(b)) / 2, 0.9 * top, C['ink-500'], 'center', ...no);
   if (s.vmic + s.vmic2 > 0) p.text(`${lab(s.vmic + s.vmic2, 3)} cm³ g⁻¹`, (L(0.5) + L(2)) / 2, 0.5 * top, COLOR.micro, 'center', p.font('annotation', 600), false);
   if (filled) for (const pop of filled.pops) {
-    const k = on.indexOf(pop.mode), c = pop.cls, at = filled.branch === 'ads' ? c.ads : c.des; if (k < 0) continue;
+    const k = on.indexOf(pop.mode), c = pop.cls, at = filled.branch === 'ads' ? pop.fill.ads : pop.fill.des; if (k < 0) continue;
     // the full share of the pore volume at each width of the population (several neck classes can share a width)
     const share = new Map();
     for (let i = 0; i < c.w.length; i++) { const e = share.get(c.w[i]) ?? [0, 0]; e[0] += c.v[i]; if (filled.x >= at[i]) e[1] += c.v[i]; share.set(c.w[i], e); }
@@ -63,8 +63,22 @@ export function drawPsd(cv, { s, ruler: r = null, found = null, filled = null },
     ws.forEach((w, i) => ctx.lineTo(p.X(L(w)), p.Y(each[k][i] * full(w))));
     ctx.lineTo(p.X(L(ws[ws.length - 1])), p.Y(0)); ctx.closePath(); ctx.fill();
   }
-  on.forEach((q, k) => p.line(ws.map(L), each[k], COLOR[q.key], found ? CHART.lineThin : CHART.lineData));
-  if (on.length > 1 && !found) p.line(ws.map(L), sum, TOTAL, CHART.lineThin, CHART.dash);
+  if (stacked) {
+    // each population a pale area on top of the ones before, its own colour on its upper edge; the top is the sum
+    const { ctx } = p, below = ws.map(() => 0);
+    on.forEach((q, k) => {
+      const above = below.map((b, i) => b + each[k][i]);
+      ctx.fillStyle = rgba(COLOR[q.key], 0.3); ctx.beginPath();
+      ws.forEach((w, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, p.X(L(w)), p.Y(above[i])));
+      for (let i = ws.length - 1; i >= 0; i--) ctx.lineTo(p.X(L(ws[i])), p.Y(below[i]));
+      ctx.closePath(); ctx.fill();
+      p.line(ws.map(L), above, COLOR[q.key], CHART.lineThin);
+      above.forEach((v, i) => { below[i] = v; });
+    });
+  } else {
+    on.forEach((q, k) => p.line(ws.map(L), each[k], COLOR[q.key], found ? CHART.lineThin : CHART.lineData));
+    if (on.length > 1 && !found) p.line(ws.map(L), sum, TOTAL, CHART.lineThin, CHART.dash);
+  }
   if (found?.length) {
     const xs = [], ys = [];
     for (const c of found) { xs.push(L(c.wHi), L(c.wLo)); ys.push(c.dens, c.dens); }

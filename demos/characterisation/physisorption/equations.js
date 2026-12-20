@@ -90,7 +90,7 @@ export const EQ_TOTAL = callout({
   title: 'Total Pore Volume and Mean Width',
   math: `<i>V</i><sub>p</sub> = 0.0015468 <i>n</i><sub>top</sub>, &emsp; <i>w</i> = ${frac('4 <i>V</i><sub>p</sub>', '<i>a</i><sub>BET</sub>')}`,
   text: 'Everything adsorbed at the highest point is taken as liquid that fills the pores. The mean width is that of cylinders with this volume and the BET area. Both are single numbers: the film on the open surface counts as pore volume, and pores that fill above the highest point are missed.',
-  symbols: [['<i>n</i><sub>top</sub>', 'amount adsorbed at the highest point, here <i>x</i> = 0.995']],
+  symbols: [['<i>n</i><sub>top</sub>', 'amount adsorbed at the highest point of the measurement, <i>x</i><sub>top</sub>']],
 });
 export const EQ_BJH = callout({
   title: 'BJH, Step by Step',

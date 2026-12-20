@@ -89,6 +89,24 @@ export function tPlot(x, n, tLo, tHi, film = FILMS.hj) {
   return { t, idx, ok: true, ...fit, aExt: fit.s * STP_TO_LIQ * 1e3, vMicro: fit.i * STP_TO_LIQ };
 }
 
+/**
+ * The isotherm read by eye, as numbers: the condensation step, the steepest rise of the adsorption points between
+ * x = 0.1 and 0.95, and the loop, where the desorption points lie more than `open` (a share of the highest amount)
+ * above the adsorption branch at the same x. Returns { step, loopLo, loopHi, gap }: gap is the widest
+ * difference as that share; loopLo and loopHi are null when the loop is closed everywhere.
+ */
+export function stepAndLoop(ads, des, open = 0.01) {
+  const k = ads.x.map((_, i) => i).filter(i => ads.x[i] > 0.1 && ads.x[i] < 0.95);
+  let step = null, best = -Infinity;
+  for (let j = 1; j < k.length; j++) { const a = k[j - 1], b = k[j], slope = (ads.n[b] - ads.n[a]) / (ads.x[b] - ads.x[a]); if (slope > best) { best = slope; step = (ads.x[a] + ads.x[b]) / 2; } }
+  const top = Math.max(...ads.n), xa = ads.x, na = ads.n;
+  // the adsorption branch at a pressure of the desorption branch, linear between its points
+  const adsAt = x => { for (let i = 1; i < xa.length; i++) if (x <= xa[i]) return na[i - 1] + (na[i] - na[i - 1]) * (x - xa[i - 1]) / (xa[i] - xa[i - 1]); return na.at(-1); };
+  const inside = des.x.map((x, i) => [x, (des.n[i] - adsAt(x)) / top]).filter(([x]) => x > xa[0] && x < xa.at(-1));
+  const opened = inside.filter(([, g]) => g > open).map(([x]) => x);
+  return { step, loopLo: opened.length ? Math.min(...opened) : null, loopHi: opened.length ? Math.max(...opened) : null, gap: Math.max(0, ...inside.map(([, g]) => g)) };
+}
+
 /** Total pore volume: everything adsorbed at the top point, taken as liquid (Gurvich). */
 export const totalVolume = n => Math.max(...n) * STP_TO_LIQ;
 /** The width of cylinders with volume V (cm³ g⁻¹) and wall area a (m² g⁻¹): 4V/a, in nm. */

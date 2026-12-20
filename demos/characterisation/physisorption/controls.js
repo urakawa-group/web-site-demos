@@ -23,7 +23,8 @@ const SOLID = {
   K2: { label: 'their constant <i>K</i>', unit: '', ...log(...L.K2, 2), def: 30 },
   cw: { label: 'BET constant of the film', unit: '', ...lin(...L.cw, 0.1, 1), def: 0.7, info: '<div class="tip-title">A weakly adsorbing surface</div><p>The film is 0.354 nm per layer of a BET isotherm with this constant. Below 2 the isotherm has no knee: the adsorbate prefers its own layers to the surface.</p>' },
   noise: { label: 'noise, relative', unit: '', ...lin(...L.noise, 0.001, 3), def: 0 },
-  npts: { label: 'points per branch', unit: '', ...lin(...L.npts, 1, 0), def: 45, info: '<div class="tip-title">Points of the measurement</div><p>Pressures at which each branch is measured between <i>x</i> = 0.05 and 0.995, evenly spaced. The adsorption branch has 0.4 times as many more below 0.05, spaced in log <i>x</i>. Every fit and the BJH distribution see only these points.</p>' },
+  xTop: { label: 'highest pressure <i>x</i><sub>top</sub>', unit: '', ...lin(...L.xTop, 0.001, 3), def: 0.995, info: '<div class="tip-title">Highest pressure of the measurement</div><p>Where the adsorption branch ends and the desorption branch starts. Pores that fill above it hold no liquid in any point, so the total pore volume misses them and BJH never sees them empty.</p>' },
+  npts: { label: 'points per branch', unit: '', ...lin(...L.npts, 1, 0), def: 45, info: '<div class="tip-title">Points of the measurement</div><p>Pressures at which each branch is measured between <i>x</i> = 0.05 and the highest pressure, evenly spaced. The adsorption branch has 0.4 times as many more below 0.05, spaced in log <i>x</i>. Every fit and the BJH distribution see only these points.</p>' },
 };
 
 /**
@@ -66,7 +67,7 @@ export function materialControls(state, caseS, update) {
     summaries: () => ({
       solid: `<i>a</i><sub>ext</sub> ${st().ext.toFixed(0)} m² g⁻¹ | ${SURFACES[st().surface]}${st().vmic + st().vmic2 > 0 ? ` | micropores ${(st().vmic + st().vmic2).toFixed(3)} cm³ g⁻¹` : ''}`,
       pores: st().modes.filter(q => q.on).map(q => `${q.key} ${+q.w.toPrecision(3)} nm`).join(' | ') || 'none',
-      measurement: `${st().npts} points | noise ${st().noise.toFixed(3)}`,
+      measurement: `${st().npts} points | to ${st().xTop.toFixed(3)} | noise ${st().noise.toFixed(3)}`,
     }),
     /** The quick switches: open, the case, its reset, one switch per population. */
     railHtml(page, cases) {

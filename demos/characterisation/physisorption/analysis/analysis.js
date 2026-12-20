@@ -20,10 +20,10 @@ layout();
 
 const EQUATIONS = [onPanel(EQ_BET, 2), onPanel(EQ_ROUQUEROL, 2), onPanel(EQ_LANGMUIR, 2), onPanel(EQ_FREUNDLICH, 2), onPanel(EQ_TEMKIN, 2), onPanel(EQ_TPLOT, 3), EQ_TOTAL, onPanel(EQ_BJH, 4), onPanel(EQ_FILM, 3), onPanel(EQ_KELVIN, 4)];
 const GENERAL = `<h2>What This Page Shows</h2>
-  <p>The points of a measured isotherm and the numbers an instrument report prints from them. Panel 2 fits an isotherm equation as a line: BET for the surface area, or Langmuir, Freundlich or Temkin; panel 1 draws the fitted equation back over the points. Panel 3 is the t-plot for the micropore volume and the area outside the micropores, panel 4 the pore size distribution by BJH. The solid is the one of the other page of this topic, so each result stands beside what the solid really holds: its pores are the coloured lines of panel 4 and the last rows of the table.</p>
+  <p>The points of a measured isotherm and the numbers an instrument report prints from them. Panel 2 fits an isotherm equation as a line: BET for the surface area, or Langmuir, Freundlich or Temkin; panel 1 draws the fitted equation back over the points. Panel 3 is the t-plot for the micropore volume and the area outside the micropores, panel 4 the pore size distribution by BJH. Before any of these, the isotherm itself says where the pores fill and where the loop is: the green dot in panel 1 and the rows under "the isotherm itself". The solid is the one of the other page of this topic, so each result stands beside what the solid really holds: its pores are the coloured lines of panel 4 and the last rows of the table.</p>
   <p>The methods use the constants and the forms of a Micromeritics TriStar report, and the table names the field of <code>lab-data-parser</code> that holds each number of such a report.</p>
   <h2>Using the Plots</h2>
-  <p>Pick the isotherm equation on the left. Drag the green rulers in panel 1 or 2 to set the range of its fit and in panel 3 that of the t-plot; the filled points are the fitted ones. Every equation keeps its own range, and the table shows all four. The thickness curve and the branch and meniscus of BJH are on the left, the solid below them. A case only sets values; hover it for what it shows.</p>`;
+  <p>Pick the isotherm equation on the left. Drag the green rulers in panel 1 or 2 to set the range of its fit and in panel 3 that of the t-plot; the filled points are the fitted ones. Every equation keeps its own range, and the table shows all four. The thickness curve, and the branch, starting point and meniscus of BJH are on the left, the solid below them; the highest pressure of the measurement is in the measurement group. The switch of panel 4 shows the populations of the solid each as a line, or stacked as filled areas whose top is the distribution BJH should find. A case only sets values; hover it for what it shows.</p>`;
 
 /* ---------------------------------------------------------------------------
    Engine
@@ -44,9 +44,11 @@ function drawPanels() {
   P1 = drawIsotherm($('cIso'), {
     S, lines: [{ ys: S.des, color: C['ink-300'], w: 1 }, { ys: S.ads, color: C['ink-300'], w: 1 }], points: [{ ...P.des, color: C['ink-500'] }, { ...P.ads, color: TOTAL }],
     bands: [[lo, hi]], rulers: [lo, hi], logx: s.logx, model: F.ok ? v => def.curve(v, F) : null,
+    // the condensation step, where the adsorption points rise most steeply (table: the isotherm itself)
+    dot: D.L.step != null ? [D.L.step, S.at(D.L.step).ads] : null,
   }, sc);
   $('subIso').innerHTML = `The measured points of both branches, as gas at STP. Shaded: the range of the ${def.name} fit; drag its two rulers, here or in panel 2. Dashed: the fitted equation.`;
-  legend($('legIso'), [['adsorption', TOTAL, 'dot'], ['desorption', C['ink-500'], 'dot'], [`${def.name}, fitted`, MODEL, 'dashed'], ['range', NOW, 'dashed']]);
+  legend($('legIso'), [['adsorption', TOTAL, 'dot'], ['desorption', C['ink-500'], 'dot'], [`${def.name}, fitted`, MODEL, 'dashed'], ['range', NOW, 'dashed'], D.L.step != null && ['step', NOW, 'dot']]);
 
   const shown = x.map((_, k) => k).filter(k => x[k] <= 0.5), rq = view2() === 'rouquerol', peak = shown.reduce((a, k) => (B.rouq[k] > B.rouq[a] ? k : a), shown[0]);
   P2 = drawFit($('cBet'), {
@@ -60,10 +62,11 @@ function drawPanels() {
   $('subT').innerHTML = `The adsorption points over the film thickness of a flat surface (${FILM_NAME[s.film]}). The intercept of the line is the micropore volume, its slope the area outside the micropores.`;
   legend($('legT'), [['fitted', FITTED, 'dot'], ['not fitted', C['ink-300'], 'dot'], ['line, with its intercept', TOTAL, ''], ['range', NOW, 'dashed']]);
 
-  drawPsd($('cPsd'), { s, found: J.classes }, sc);
-  $('subPsd').innerHTML = `BJH on the ${BRANCH[s.bjhBranch]} branch over the pores the solid has.`;
-  legend($('legPsd'), [['BJH', TOTAL, ''], ...S.pops.map(q => [`${q.key}, as built`, COLOR[q.key], '', modeName(q.mode)]), s.vmic + s.vmic2 > 0 && ['micropores, as built', COLOR.micro, 'bar']]);
-  setSeg($('xview'), s.logx ? 'log' : 'lin'); setSeg($('view2'), view2()); setSeg($('fitKind'), kind); setSeg($('film'), s.film); setSeg($('bjhBranch'), s.bjhBranch); setSeg($('meniscus'), s.meniscus);
+  const stacked = s.view4 === 'stacked';
+  drawPsd($('cPsd'), { s, found: J.classes, stacked }, sc);
+  $('subPsd').innerHTML = `BJH on the ${BRANCH[s.bjhBranch]} branch, from <i>x</i> = ${f(D.bjhFrom, 3)} down, over the pores the solid has${stacked ? ', stacked: their top is the sum BJH should find' : ''}.`;
+  legend($('legPsd'), [['BJH', TOTAL, ''], ...S.pops.map(q => [`${q.key}, as built`, COLOR[q.key], stacked ? 'bar' : '', modeName(q.mode)]), s.vmic + s.vmic2 > 0 && ['micropores, as built', COLOR.micro, 'bar']]);
+  setSeg($('xview'), s.logx ? 'log' : 'lin'); setSeg($('view2'), view2()); setSeg($('fitKind'), kind); setSeg($('film'), s.film); setSeg($('bjhBranch'), s.bjhBranch); setSeg($('meniscus'), s.meniscus); setSeg($('view4'), s.view4);
   $('meniscus').querySelectorAll('button').forEach(b => { b.disabled = s.bjhBranch !== 'ads'; });
   $('view2').querySelector('[data-v="rouquerol"]').disabled = kind !== 'bet';
 }
@@ -106,13 +109,18 @@ function drawTable() {
   r += row('<i>V</i><sub>micro</sub> / cm³ g⁻¹', f(T.vMicro, 4), 'Micropore volume, from the intercept of the line.', TP, tp);
   r += row('correlation / –', f(T.r, 5), 'Correlation coefficient of the t-plot line.', TP, tp);
   r += row('points', T.idx.length, 'Points of the adsorption branch inside the range of thickness.', TP);
-  r += head('from the highest point');
-  r += row('<i>V</i><sub>p</sub> / cm³ g⁻¹', f(D.vTotal, 3), 'Total pore volume: the amount adsorbed at <i>x</i> = 0.995, as liquid.', TOT);
+  r += head(`from the highest point, <i>x</i> = ${f(s.xTop, 3)}`);
+  r += row('<i>V</i><sub>p</sub> / cm³ g⁻¹', f(D.vTotal, 3), `Total pore volume: the amount adsorbed at the highest point, <i>x</i> = ${f(s.xTop, 3)}, as liquid.`, TOT);
   r += row('4<i>V</i><sub>p</sub>/<i>a</i><sub>BET</sub> / nm', f(D.wMean, 2), 'Mean pore width of cylinders with the total pore volume and the BET area.', TOT);
-  r += head(`BJH, ${BRANCH[s.bjhBranch]}, 1.7 to 300 nm`);
+  r += head('the isotherm itself');
+  r += row('step at <i>x</i>', D.L.step != null ? f(D.L.step, 3) : '–', 'Where the adsorption points rise most steeply between <i>x</i> = 0.1 and 0.95: the pressure at which most pores fill. The green dot in panel 1.');
+  r += row('loop, <i>x</i>', D.L.loopLo != null ? `${f(D.L.loopLo, 2)} to ${f(D.L.loopHi, 2)}` : 'closed', 'Where the desorption points lie more than 1 % of the highest amount above the adsorption branch. A loop that closes near <i>x</i> = 0.42 closes because the liquid cavitates, whatever the width of the pores.');
+  r += row('widest gap / %', f(100 * D.L.gap, 1), 'The largest difference between the two branches, as a share of the highest amount adsorbed.');
+  r += head(`BJH, ${BRANCH[s.bjhBranch]}, from <i>x</i> = ${f(D.bjhFrom, 3)}, 1.7 to 300 nm`);
   r += row('<i>V</i> / cm³ g⁻¹', f(J.volume, 3), 'Cumulative pore volume of the BJH classes between 1.7 and 300 nm.', BJ, bj);
   r += row('<i>a</i> / m² g⁻¹', f(J.area, 1), 'Cumulative wall area of the BJH classes, 2<i>V</i>/<i>r</i> per class. Barrett, Joyner and Halenda compare it with the BET area as a check.', BJ, bj);
   r += row('mode / nm', f(J.mode, 2), 'Width of the class with the highest d<i>V</i>/dlog <i>w</i>.', BJ, bj);
+  r += row('widest class / nm', J.classes.length ? f(Math.max(...J.classes.map(c => c.wHi)), 1) : '–', 'Upper edge of the widest class: set by the point BJH starts from. Pores wider than this are not in the distribution.', BJ);
   r += row('4<i>V</i>/<i>a</i> / nm', f(J.mean, 2), 'Mean width from the cumulative volume and area of BJH.', BJ, bj);
   r += head('the solid, as built');
   r += row('<i>a</i> outside micropores / m² g⁻¹', f(t.aOut, 1), 'Open surface plus the walls of all cylinders: what BET without micropores and the t-plot should return.');
@@ -137,6 +145,7 @@ const solid = materialControls(state, caseS, update);
  */
 const X_END = i => ({ get: s => s.ranges[s.fit][i], put: (s, v) => { s.ranges[s.fit][i] = v; } }), T_END = key => ({ get: s => s[key], put: (s, v) => { s[key] = v; } });
 const ENDS = {
+  bjhTop: { label: 'BJH from <i>x</i> at most', unit: '', ...lin(0.8, 1, 0.005, 3), lim: [0.8, 1], def: 1, info: '<div class="tip-title">Where BJH starts</div><p>BJH walks the branch down from its highest point at or below this pressure. At 1 it takes the whole branch. An instrument report can start lower, near <i>x</i> = 0.90, and then leaves out every pore wider than about 20 nm.</p>', ...T_END('bjhTop'), fix: v => v },
   lo: { label: 'from <i>x</i>', unit: '', ...log(0.001, 0.4, 3), lim: [0.001, 0.4], def: 0.05, ...X_END(0), fix: v => Math.min(v, ENDS.hi.get(state.s) / 1.2) },
   hi: { label: 'to <i>x</i>', unit: '', ...log(0.002, 0.5, 3), lim: [0.002, 0.5], def: 0.2, ...X_END(1), fix: v => Math.max(v, ENDS.lo.get(state.s) * 1.2) },
   tLo: { label: 'from <i>t</i>', unit: 'nm', ...lin(0.2, 1, 0.01, 2), lim: [0.2, 1], def: 0.35, ...T_END('tLo'), fix: v => Math.min(v, state.s.tHi - 0.03) },
@@ -151,12 +160,13 @@ const controls = valueControls({
 solid.attach(controls);
 const sums = foldingGroups(() => ({
   page: 'isotherm to pores', fit: `${FITS[state.s.fit].name} | <i>x</i> ${f(ENDS.lo.get(state.s), 3)} to ${f(ENDS.hi.get(state.s), 3)}`, tplot: `${FILM_NAME[state.s.film]} | <i>t</i> ${f(state.s.tLo, 2)} to ${f(state.s.tHi, 2)} nm`,
-  bjh: `${BRANCH[state.s.bjhBranch]}${state.s.bjhBranch === 'ads' ? `, ${state.s.meniscus === 'cyl' ? 'cylindrical' : 'hemispherical'}` : ''}`, ...solid.summaries(),
+  bjh: `${BRANCH[state.s.bjhBranch]}${state.s.bjhBranch === 'ads' ? `, ${state.s.meniscus === 'cyl' ? 'cylindrical' : 'hemispherical'}` : ''} | from <i>x</i> ≤ ${f(state.s.bjhTop, 3)}`, ...solid.summaries(),
 }));
 for (const key of ['film', 'bjhBranch', 'meniscus']) segClick(key, v => { state.s[key] = v; update(); });
 segClick('fitKind', v => { if (v in FITS) { state.s.fit = v; update(); } });
 segClick('xview', v => { state.s.logx = v === 'log'; draw(); });
 segClick('view2', v => { state.s.view2 = v; draw(); });
+segClick('view4', v => { if (v === 'lines' || v === 'stacked') { state.s.view4 = v; draw(); } });
 setSeg($('techSeg'), 'analysis');
 segClick('techSeg', v => { if (v === 'isotherm') location.href = carryLink('../isotherm/index.html', state.s); });
 
