@@ -7,15 +7,16 @@
  * maximum, amounts areas, all in the units of the technique's axis. The numbers are illustrative.
  *
  * Settings:
- *   technique    the axis: 'gc' | 'ir' | 'xps' | 'xrd' | 'particles' | 'pores' (TECHNIQUES)
+ *   technique    the axis: 'gc' | 'ir' | 'xps' | 'xrd' | 'tpr' | 'particles' | 'pores' (TECHNIQUES)
  *   kind, eta, logRatio, m, tauOverSigma, sigmaLn, alpha, beta, n    the true shape, as on The Shapes
- *   fitKind      the shape of the fit: 'same' (the true one) | 'gaussian' | 'lorentzian' | 'pseudoVoigt' (η free) | 'product' (GL(30))
+ *   fitKind      the shape of the fit: 'same' (the true one) | 'gaussian' | 'lorentzian' | 'pseudoVoigt' (η free) |
+ *                'fraserSuzuki' (A free) | 'product' (GL(30))
  *   positionA, fwhmA, areaA            line A
  *   onB, positionB, fwhmB, areaB       line B, and whether it is there
  *   noise        standard deviation of the noise, as a fraction of the highest point (not for counted particles)
  *   count        particles counted (particles only)
  *   seed         of the noise
- *   tempo        'slow' | 'normal', how fast play moves B (display only)
+ *   tempo        'slow' | 'fast', how fast play moves B (display only)
  */
 import { rng } from '../../../../assets/linalg.js';
 import { PARAM_DEFAULTS, lineOf, placed, cdfOf, paramOf } from '../lines.js';
@@ -28,14 +29,17 @@ export const DISPLAY_ONLY = ['tempo'];
  * particles that the data are counts in bins. reading: what the page reads off the fitted lines.
  */
 export const TECHNIQUES = {
-  gc: { name: 'GC', axis: 'retention time', unit: 'min', range: [3.0, 3.9], reversed: false, signal: 'signal / pA', points: 361, reading: 'retention' },
-  ir: { name: 'DRIFTS', axis: 'wavenumber', unit: 'cm⁻¹', range: [1500, 1680], reversed: true, signal: 'absorbance / –', points: 361, reading: 'ratio' },
-  xps: { name: 'XPS', axis: 'binding energy', unit: 'eV', range: [452, 470], reversed: true, signal: 'intensity / counts s⁻¹', points: 361, reading: 'ratio' },
-  xrd: { name: 'XRD', axis: '2*θ*', unit: '°', range: [23, 27.5], reversed: false, signal: 'intensity / counts', points: 361, reading: 'scherrer' },
-  particles: { name: 'particle count', axis: 'diameter', unit: 'nm', range: [0, 30], reversed: false, signal: 'particles / –', bins: 40, reading: 'mean' },
-  pores: { name: 'pore size distribution', axis: 'pore width', unit: 'nm', range: [1, 21], reversed: false, signal: 'd*V*/d*w* / cm³ g⁻¹ nm⁻¹', points: 301, reading: 'ratio' },
+  gc: { name: 'GC', axis: 'retention time', unit: 'min', range: [3.0, 3.9], reversed: false, signal: 'signal / pA', areaUnit: 'pA min', points: 361, reading: 'retention' },
+  ir: { name: 'DRIFTS', axis: 'wavenumber', unit: 'cm⁻¹', range: [1500, 1680], reversed: true, signal: 'absorbance / –', areaUnit: 'cm⁻¹', points: 361, reading: 'ratio' },
+  xps: { name: 'XPS', axis: 'binding energy', unit: 'eV', range: [452, 470], reversed: true, signal: 'intensity / counts s⁻¹', areaUnit: 'counts s⁻¹ eV', points: 361, reading: 'ratio' },
+  xrd: { name: 'XRD', axis: '2*θ*', unit: '°', range: [23, 27.5], reversed: false, signal: 'intensity / counts', areaUnit: 'counts °', points: 361, reading: 'scherrer' },
+  tpr: { name: 'H₂-TPR', axis: 'temperature', unit: '°C', range: [150, 750], reversed: false, signal: 'TCD signal / mV', areaUnit: 'mV °C', points: 361, reading: 'ratio' },
+  particles: { name: 'particle count', axis: 'diameter', unit: 'nm', range: [0, 30], reversed: false, signal: 'particles / –', areaUnit: '', bins: 40, reading: 'mean' },
+  pores: { name: 'pore size distribution', axis: 'pore width', unit: 'nm', range: [1, 21], reversed: false, signal: 'd*V*/d*w* / cm³ g⁻¹ nm⁻¹', areaUnit: 'cm³ g⁻¹', points: 301, reading: 'ratio' },
 };
-export const FIT_KINDS = { same: 'the true shape', gaussian: 'Gaussian', lorentzian: 'Lorentzian', pseudoVoigt: 'pseudo-Voigt, η free', product: 'GL(30)' };
+export const FIT_KINDS = { same: 'the true shape', gaussian: 'Gaussian', lorentzian: 'Lorentzian', pseudoVoigt: 'pseudo-Voigt, η free', fraserSuzuki: 'Fraser-Suzuki, A free', product: 'GL(30)' };
+/** Fit shapes with one shape parameter the fit finds too, shared by the lines: its key, start and bounds. */
+const FREE = { pseudoVoigt: { key: 'eta', start: 0.5, lower: 0, upper: 1 }, fraserSuzuki: { key: 'asymmetry', start: 0.2, lower: -1.2, upper: 1.2 } };
 
 /** Limits of the settings that are lengths on the axis follow the technique; the rest are fixed. */
 export function limitsOf(technique) {
@@ -64,6 +68,10 @@ export const CASES = [
   {
     id: 'xrd', title: 'XRD: One Reflection and Its Scherrer Size', s: cs('xrd', 'pseudoVoigt', { eta: 0.6, onB: false, positionA: 25.28, fwhmA: 0.8, areaA: 100, positionB: 26, fwhmB: 0.5, areaB: 0 }),
     text: `<p>The anatase (101) reflection at 25.28°, a pseudo-Voigt of width 0.80°: 10.2 nm by Scherrer. A Gaussian fitted to it finds a width of 0.90°, 12.5 % too wide, and 9.0 nm; the area comes out 17 % too small. A pseudo-Voigt with a free <i>η</i> finds 0.60 and 10.2 nm.</p>`,
+  },
+  {
+    id: 'tpr', title: 'H₂-TPR: Two Reduction Peaks', s: cs('tpr', 'fraserSuzuki', { asymmetry: 0.5, positionA: 400, fwhmA: 70, areaA: 60, positionB: 520, fwhmB: 110, areaB: 90, noise: 0.01 }),
+    text: `<p>Two reduction peaks of a supported oxide under a constant heating rate, each a Fraser-Suzuki line with <i>A</i> = 0.5: a tail to high temperature. Each area is proportional to the H₂ consumed; absolute amounts need a calibration. Fitted with Gaussians, the tail of the first peak goes to the second: the first loses 36 % of its area, the second gains 20 %, and their ratio comes out at 2.82 instead of 1.50.</p><p>Set the fit to Fraser-Suzuki: it finds <i>A</i> = 0.51 and leaves a residual at the noise.</p>`,
   },
   {
     id: 'particles', title: 'Counted Particles: 200 from a Log-Normal', s: cs('particles', 'logNormal', { sigmaLn: 0.35, onB: false, positionA: 8, fwhmA: 6, areaA: 1, positionB: 20, fwhmB: 5, areaB: 0 }),
@@ -106,19 +114,19 @@ function counted(line, lines, s, xs, step) {
 
 /** The fit: the parameters per line, and how a vector of them gives the model at xs. */
 function fitPlan(s, line, lines, xs, toCounts) {
-  const kind = s.fitKind === 'same' ? null : s.fitKind;
-  const shapeOf = eta => (kind == null ? line : lineOf(kind, { eta, m: 0.3 }));
-  const withEta = kind === 'pseudoVoigt', nLine = 3, fixed = kind ? null : line;
+  const kind = s.fitKind === 'same' ? null : s.fitKind, free = FREE[kind] ?? null;
+  const shapeOf = v => (kind == null ? line : lineOf(kind, { m: 0.3, ...(free ? { [free.key]: v } : {}) }));
+  const withEta = !!free, nLine = 3, fixed = kind ? null : line;
   const model = p => {
-    const L = fixed ?? shapeOf(withEta ? p[p.length - 1] : 0.5), y = new Float64Array(xs.length);
+    const L = fixed ?? shapeOf(withEta ? p[p.length - 1] : 0), y = new Float64Array(xs.length);
     lines.forEach((_, j) => { const v = placed(L, xs, p[nLine * j], p[nLine * j + 1], p[nLine * j + 2], 'area'); for (let i = 0; i < y.length; i++) y[i] += v[i] * toCounts; });
     return y;
   };
   const [a, b] = TECHNIQUES[s.technique].range, span = b - a;
   // started near the true lines: the fit is to find the best lines of its own shape, not to search the axis
-  const start = lines.flatMap(q => [q.position + 0.02 * q.fwhm, q.fwhm * 1.05, q.area * 0.95]).concat(withEta ? [0.5] : []);
-  const lower = lines.flatMap(() => [a, span / 1000, 0]).concat(withEta ? [0] : []);
-  const upper = lines.flatMap(q => [b, span, 20 * Math.max(q.area, 1e-9)]).concat(withEta ? [1] : []);
+  const start = lines.flatMap(q => [q.position + 0.02 * q.fwhm, q.fwhm * 1.05, q.area * 0.95]).concat(free ? [free.start] : []);
+  const lower = lines.flatMap(() => [a, span / 1000, 0]).concat(free ? [free.lower] : []);
+  const upper = lines.flatMap(q => [b, span, 20 * Math.max(q.area, 1e-9)]).concat(free ? [free.upper] : []);
   return { model, start, lower, upper, shapeOf, withEta, nLine, fixed };
 }
 
@@ -153,7 +161,7 @@ export function solve(s) {
   if (T.bins) data = Array.from(counted(line, lines, s, xs, step));
   else { const g = rng(s.seed), top = Math.max(...truth); data = truth.map(v => v + s.noise * top * g()); }
   const plan = fitPlan(s, line, lines, xs, toCounts), fit = fitLeastSquares({ ys: data, model: plan.model, start: plan.start, lower: plan.lower, upper: plan.upper });
-  const eta = plan.withEta ? fit.params[fit.params.length - 1] : null, L = plan.fixed ?? plan.shapeOf(eta ?? 0.5);
+  const eta = plan.withEta ? fit.params[fit.params.length - 1] : null, L = plan.fixed ?? plan.shapeOf(eta ?? 0);
   const fitted = lines.map((q, j) => ({ key: q.key, position: fit.params[3 * j], fwhm: fit.params[3 * j + 1], area: fit.params[3 * j + 2] }));
   const fittedParts = fitted.map(q => placed(L, xs, q.position, q.fwhm, q.area, 'area').map(v => v * toCounts));
   const model = plan.model(fit.params);

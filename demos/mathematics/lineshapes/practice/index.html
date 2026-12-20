@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
-  Lineshapes | In Practice: one or two lines of a true shape on the axis of a technique (GC, DRIFTS, XPS, XRD, a
-  particle count, a pore size distribution), measured with noise or, for particles, drawn at random and counted in
+  Lineshapes | In Practice: one or two lines of a true shape on the axis of a technique (GC, DRIFTS, XPS, XRD, H₂-TPR,
+  a particle count, a pore size distribution), measured with noise or, for particles, drawn at random and counted in
   bins; then fitted by least squares (Levenberg-Marquardt, ../fit.js) with the same or another shape. Four panels:
   the measurement with the true lines; the fitted lines and their sum; the residual against the noise; fitted minus
   true for position, width and area. Play moves line B across the axis while the fit follows.
@@ -41,7 +41,7 @@
   <div class="wb-head">
     <p class="crumbs"><a href="../index.html">Lineshapes</a> | In Practice</p>
     <h1>Lineshapes: In Practice</h1>
-    <p class="lead">Lines as six techniques measure them, fitted with the right shape or a wrong one. Watch what the residual shows and how far positions, widths and areas move.</p>
+    <p class="lead">Lines as seven techniques measure them, fitted with the right shape or a wrong one. Watch what the residual shows and how far positions, widths and areas move.</p>
   </div>
 
   <div class="side-open">
@@ -51,13 +51,11 @@
         <label class="ctl wide" title="The technique: its axis and its units. Another one brings its own lines"><span>technique</span><select id="technique"></select></label>
       </div>
     </section>
-    <section class="sgroup" data-g="fit">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The shape the fit is told the lines have. Click to fold"><span class="sg-name">fit</span><span class="sg-sum"></span></button></div>
+    <section class="sgroup" data-g="truth">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The true shape of the lines and its own parameters. Click to fold"><span class="sg-name">true shape</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
-        <label class="ctl wide" title="The shape of the fit: the true one, or another"><span>shape of the fit</span><select id="fitKind"></select></label>
-        <div class="check-row"><button class="btn" id="play" type="button" title="Move line B across the axis and back while the fit follows">play</button></div>
-        <div class="ctl"><span>tempo of play</span>
-          <span class="seg" id="tempoSeg"><button type="button" data-v="slow" title="once across in 8 s">slow</button><button type="button" data-v="normal" title="once across in 3 s">normal</button></span></div>
+        <label class="ctl wide" title="The true shape of both lines; below it the parameters it has"><span>lineshape</span><select id="kind"></select></label>
+        <div id="params"></div>
       </div>
     </section>
     <section class="sgroup" data-g="lines">
@@ -80,18 +78,16 @@
         <div class="check-row"><button class="btn" id="newNoise" type="button" title="Another series of noise, or another draw of particles">new noise</button></div>
       </div>
     </section>
-    <section class="sgroup" data-g="truth">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The true shape of the lines and its parameters. Click to fold"><span class="sg-name">true shape</span><span class="sg-sum"></span></button></div>
+    <section class="sgroup" data-g="fit">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The shape the fit is told the lines have. Click to fold"><span class="sg-name">fit</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
-        <label class="ctl wide" title="The true shape of both lines; the parameters of the other shapes are greyed out"><span>lineshape</span><select id="kind"></select></label>
-        <div class="ctl vctl" data-k="eta"></div>
-        <div class="ctl vctl" data-k="logRatio"></div>
-        <div class="ctl vctl" data-k="m"></div>
-        <div class="ctl vctl" data-k="tauOverSigma"></div>
-        <div class="ctl vctl" data-k="sigmaLn"></div>
-        <div class="ctl vctl" data-k="alpha"></div>
-        <div class="ctl vctl" data-k="beta"></div>
-        <div class="ctl vctl" data-k="n"></div>
+        <label class="ctl wide" title="The shape of the fit: the true one, or another"><span>shape of the fit</span><select id="fitKind"></select></label>
+      </div>
+    </section>
+    <section class="sgroup" data-g="play">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Play moves line B across the axis and back while the fit follows. Click to fold"><span class="sg-name">play</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl"><span class="seg" id="playSeg"><button type="button" data-v="off" title="stop">off</button><button type="button" data-v="slow" title="once across in 8 s">slow</button><button type="button" data-v="fast" title="once across in 3 s">fast</button></span></div>
       </div>
     </section>
   </div>
@@ -100,25 +96,21 @@
     <section class="panel">
       <h3>1. The Measurement</h3>
       <p class="sub" id="subData"></p>
-      <div class="legend" id="legData"></div>
       <canvas id="cData"></canvas>
     </section>
     <section class="panel">
       <h3>2. The Fit</h3>
       <p class="sub" id="subFit"></p>
-      <div class="legend" id="legFit"></div>
       <canvas id="cFit"></canvas>
     </section>
     <section class="panel">
       <h3>3. What the Fit Leaves</h3>
       <p class="sub" id="subRes"></p>
-      <div class="legend" id="legRes"></div>
       <canvas id="cRes"></canvas>
     </section>
     <section class="panel">
       <h3>4. Fit Against Truth</h3>
       <p class="sub" id="subCmp"></p>
-      <div class="legend" id="legCmp"></div>
       <canvas id="cCmp"></canvas>
     </section>
   </div>

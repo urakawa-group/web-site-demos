@@ -177,8 +177,16 @@ should understand the idea by changing something and watching the response.
   loads, directly or through another, as `<link rel="modulepreload">`, so
   the browser fetches them at once and not one after the other. A new import
   gets its line; a missing line only makes the page slower.
+- **Names on the plot before any legend.** A line, area or mark carries its
+  name in its own colour as close to it as it can sit, and the same thing is
+  named the same way in every panel (the shape being looked at in the top
+  left corner in orange, references such as Gaussian and Lorentzian beside
+  their lines). In-plot text has no background box. A legend is the
+  exception, for what cannot carry its name (many lines, marks too small or
+  too close); it then goes behind the key ring (below), and only where even
+  that does not fit, above the plot.
 - **Every plot has a proper legend and a one-sentence subtitle.** What a
-  line, area or mark means goes in the legend above the plot (`.legend` with
+  line, area or mark means and cannot say on the plot goes in the legend (`.legend` with
   `dashed`, `rb`, `bar`, `outline`, `tick`, `dot`, `ring`), never spelled out
   in the subtitle. One look per kind of line on a page: stimulus grey dashed,
   signal solid in its colour, reference and chosen φ green dashed (grabbable,

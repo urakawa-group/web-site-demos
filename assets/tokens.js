@@ -340,6 +340,7 @@ export const WRITING_RULES = [
   { rule: 'Unicode, not markup, for formulas in text', detail: 'CO₂, cm⁻¹, Cu²⁺, A₁. Only a letter subscript Unicode has no character for (t<sub>con</sub>, φ<sub>max</sub>) is written with &lt;sub&gt;. Never bare CO2 in visible text.' },
   { rule: 'Subscripts identify, superscripts state', detail: 'φ<sub>max</sub>, t<sub>con</sub>, A<sub>k</sub> name which one; φ<sup>PSD</sup> or p° give the state or reference.' },
   { rule: 'Quantities italic, words upright', detail: '<i>T</i>, <i>τ</i>, <i>φ</i>, <i>k</i> are italic; "on", "max", "con" in a subscript are upright.' },
+  { rule: 'Names on the plot, not in a legend', detail: 'A line carries its name in its colour, as close to it as it fits, named the same way in every panel; the shape looked at sits in the top left corner. No box behind in-plot text. A legend only for what cannot be named on the plot, behind the key ring.' },
   { rule: 'Every number has a source or says it is illustrative', detail: 'A literature value carries a citation; a made-up one sits on a page that says so.' },
   { rule: 'Citations', detail: 'In text, a marker [@alias, locator] that becomes a number. In the list, the group short form first: "<first author> et al. (<group lead>), <journal ISO 4> <year>", the bracket dropped when the first author is the group lead.' },
 ];

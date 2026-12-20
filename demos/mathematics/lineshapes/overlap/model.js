@@ -11,14 +11,15 @@
  *   separation   d, distance of the two maxima
  *   ratio        amount of B over amount of A
  *   widthRatio   r, width of B over width of A
- *   tempo        'slow' | 'normal', how fast play runs d (display only)
+ *   view         'sum' | 'first' | 'second': panel 1 shows the lines, or their first or second derivative (display only)
+ *   tempo        'slow' | 'fast', how fast play runs d (display only)
  */
 import { PARAM_DEFAULTS, lineOf, placed, areaOf, cdfOf, extremaOf, paramOf } from '../lines.js';
 
-export const DISPLAY_ONLY = ['tempo'];
+export const DISPLAY_ONLY = ['tempo', 'view'];
 export const LIMITS = { ...Object.fromEntries(Object.keys(PARAM_DEFAULTS).map(k => [k, [paramOf(k).min, paramOf(k).max]])), separation: [0, 3], ratio: [0.05, 1], widthRatio: [0.5, 2] };
 export const X_RANGE = [-2.5, 6];
-const cs = (kind, o = {}) => ({ kind, ...PARAM_DEFAULTS, scale: 'height', separation: 1, ratio: 1, widthRatio: 1, tempo: 'slow', ...o });
+const cs = (kind, o = {}) => ({ kind, ...PARAM_DEFAULTS, scale: 'height', separation: 1, ratio: 1, widthRatio: 1, view: 'sum', tempo: 'slow', ...o });
 
 export const CASES = [
   {
@@ -31,7 +32,7 @@ export const CASES = [
   },
   {
     id: 'shoulder', title: 'A Small Line Beside a Large One', s: cs('gaussian', { separation: 1, ratio: 0.25 }),
-    text: `<p>B a quarter as high as A and one width away. The sum has a single maximum and B is only a shoulder: nothing in the curve says there are two lines. It takes 1.27 widths of distance before B shows a maximum of its own.</p>`,
+    text: `<p>B a quarter as high as A and one width away. The sum has a single maximum and B is only a shoulder: nothing in the curve says there are two lines. It takes 1.27 widths of distance before B shows a maximum of its own.</p><p>Switch panel 1 to the second derivative: it has two dips already here, one for each line.</p>`,
   },
   {
     id: 'pulled', title: 'Maxima Pulled Together', s: cs('voigt', { separation: 1.2 }),
@@ -50,6 +51,13 @@ export const CASES = [
 const XS = Array.from({ length: 851 }, (_, i) => X_RANGE[0] + i / 100), XS_SWEEP = XS.filter((_, i) => i % 2 === 0);
 const SEPARATIONS = Array.from({ length: 121 }, (_, i) => i / 40);
 
+/** First and second derivative of a sampled curve on an even grid, by central differences (ends copied). */
+function derivativesOf(xs, ys) {
+  const h = xs[1] - xs[0], n = ys.length, d1 = new Float64Array(n), d2 = new Float64Array(n);
+  for (let i = 1; i < n - 1; i++) { d1[i] = (ys[i + 1] - ys[i - 1]) / (2 * h); d2[i] = (ys[i + 1] - 2 * ys[i] + ys[i - 1]) / (h * h); }
+  d1[0] = d1[1]; d1[n - 1] = d1[n - 2]; d2[0] = d2[1]; d2[n - 1] = d2[n - 2];
+  return { first: d1, second: d2 };
+}
 /** The sum of the two lines at the separation d, on xs, with A and B. */
 function pair(line, s, d, xs = XS) {
   const A = placed(line, xs, 0, 1, 1, s.scale), B = placed(line, xs, d, s.widthRatio, s.ratio, s.scale);
@@ -106,8 +114,11 @@ export function solve(s, cache = new Map()) {
     });
   }
   const C = cache.get(key), d = s.separation, P = pair(line, s, d), now = readOff(XS, P.sum);
+  // the derivatives of A, B and the sum, and the minima of the second: where lines hide under the sum
+  const slopes = { A: derivativesOf(XS, P.A), B: derivativesOf(XS, P.B), sum: derivativesOf(XS, P.sum) };
+  const dips = extremaOf(Array.from(slopes.sum.second)).min.filter(i => slopes.sum.second[i] < 0).map(i => XS[i]);
   return {
-    line, xs: XS, ...P, now, separations: SEPARATIONS, ...C,
+    line, xs: XS, ...P, now, slopes, hidden: dips, separations: SEPARATIONS, ...C,
     split: C.split, splitNow: now.valley == null ? null : dropLine(line, s, cdf, now.valley, d),
     readSeparation: now.maxima.length >= 2 ? now.maxima[1] - now.maxima[0] : NaN,
     areas: { a: areaOf(line, 1, 1, s.scale), b: areaOf(line, s.widthRatio, s.ratio, s.scale) },

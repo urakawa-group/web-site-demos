@@ -3,7 +3,7 @@
  * The numbers come from the models; this module only draws and times.
  */
 import { C, CHART } from '../../../assets/tokens.js';
-import { plot } from '../../../assets/plot.js';
+import { plot, richText } from '../../../assets/plot.js';
 
 /** One look per kind of line on every page of the topic. */
 export const LOOK = {
@@ -39,8 +39,20 @@ export function nameLines(p, items) {
     let py = it.below ? p.Y(y) + 18 * p.scale : p.Y(y) - 6 * p.scale;
     for (let k = 0; k < 6 && placed.some(q => Math.abs(q - py) < row); k++) py += it.below ? row : -row;
     placed.push(py);
-    p.text(it.text, it.at, p.yAt(py), it.color, it.align ?? 'center', font);
+    p.text(it.text, it.at, p.yAt(py), it.color, it.align ?? 'center', font, false);
   }
+}
+
+/**
+ * Names in a corner of the plot, one per row, each in its colour and without a box: what the plot shows when
+ * no line can carry its name. items: [[text, color]]; corner 'left' (top left) or 'right' (top right).
+ */
+export function cornerNames(p, items, corner = 'left') {
+  const font = p.font('annotation'), row = 17 * p.scale, { ctx, inner } = p;
+  items.filter(Boolean).forEach(([text, color], i) => {
+    ctx.fillStyle = color;
+    richText(ctx, text, corner === 'left' ? inner.l + 8 : inner.r - 8, inner.t + 16 * p.scale + i * row, font, corner);
+  });
 }
 
 /** A small plot for an overview tile: no labels, a frame and the lines only. */
@@ -67,4 +79,22 @@ export function sweeper({ range, value, step, seconds, onStop = () => {} }) {
     stop,
   };
 }
-export const TEMPO = { slow: 8, normal: 3 };   // seconds once across
+export const TEMPO = { slow: 8, fast: 3 };   // seconds once across
+
+/**
+ * The play switch of a page, one segmented control: off | slow | fast. Picking a tempo starts the sweep at it,
+ * off stops it, so every button does something. seg: the element; tempo() and setTempo(v) read and set the tempo.
+ */
+export function playSwitch(seg, { sweep, tempo, setTempo, enabled = () => true, after = () => {} }) {
+  seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    const v = b.dataset.v;
+    if (v === 'off') sweep.stop();
+    else if (v in TEMPO && enabled()) { setTempo(v); if (!sweep.running()) sweep.toggle(); }
+    after();
+  });
+  return () => {
+    const on = sweep.running() ? tempo() : 'off';
+    seg.querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.v === on)); b.disabled = b.dataset.v !== 'off' && !enabled(); });
+  };
+}

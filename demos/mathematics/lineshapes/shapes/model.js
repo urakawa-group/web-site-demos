@@ -5,24 +5,36 @@
  * Settings:
  *   kind      the shape (lines.js SHAPES)
  *   eta, logRatio, m, tauOverSigma, sigmaLn, alpha, beta, n    the parameters, one per key; each shape reads its own
- *   scale     'height': every line height 1 | 'area': every line area 1
+ *   scale     'height': the lines have the same height | 'area': the same area
+ *   axis      'normalised': x as u = (x − x₀)/w, maximum at 0, width 1, amount 1 | 'absolute': x itself, with
+ *   position, width, amount    x₀, w and the height or area (as scale says), used on the absolute axis
+ *   yscale    'linear' | 'log', the y axis of panel 1 (display only)
+ *   order     1 | 2, the derivative panel 2 shows (display only)
  *   sweep     the parameter that play sweeps and panel 4 runs over, or '' (display only)
- *   tempo     'slow' | 'normal', how fast play sweeps (display only)
+ *   tempo     'slow' | 'fast', how fast play sweeps (display only)
  */
 import { SHAPES, PARAM_DEFAULTS, lineOf, curveOf, tailBeyond, centresOf, spread, paramOf } from '../lines.js';
 
-export const DISPLAY_ONLY = ['sweep', 'tempo'];
-export const LIMITS = Object.fromEntries(Object.keys(PARAM_DEFAULTS).map(k => [k, [paramOf(k).min, paramOf(k).max]]));
-const cs = (kind, o = {}) => ({ kind, ...PARAM_DEFAULTS, scale: 'height', sweep: SHAPES[kind].params[0]?.key ?? '', tempo: 'slow', ...o });
+export const DISPLAY_ONLY = ['sweep', 'tempo', 'yscale', 'order'];
+/** Position, width and amount: the parameters every shape has on the absolute axis. */
+export const PLACE = [
+  { key: 'position', sym: '*x*_0_', html: '<i>x</i>₀', min: -3, max: 3, def: 0, d: 2, what: 'where the maximum is' },
+  { key: 'width', sym: '*w*', html: '<i>w</i>', min: 0.2, max: 3, def: 1, d: 2, what: 'full width at half maximum' },
+  { key: 'amount', sym: '*a*', html: '<i>a</i>', min: 0.1, max: 3, def: 1, d: 2, what: 'height or area, as the scale says' },
+];
+export const LIMITS = { ...Object.fromEntries(Object.keys(PARAM_DEFAULTS).map(k => [k, [paramOf(k).min, paramOf(k).max]])), ...Object.fromEntries(PLACE.map(q => [q.key, [q.min, q.max]])) };
+/** What play can sweep: the parameters of the shape, and on the absolute axis also position, width and amount. */
+export const sweepable = s => [...SHAPES[s.kind].params, ...(s.axis === 'absolute' ? PLACE : [])];
+const cs = (kind, o = {}) => ({ kind, ...PARAM_DEFAULTS, scale: 'height', axis: 'normalised', position: 0, width: 1, amount: 1, yscale: 'linear', order: 2, sweep: SHAPES[kind].params[0]?.key ?? '', tempo: 'slow', ...o });
 
 export const CASES = [
   {
-    id: 'gaussian', title: 'The Gaussian', s: cs('gaussian'),
-    text: `<p>The bell curve, drawn with its full width at half maximum <i>w</i> = 1. At 2 <i>w</i> from the maximum it has fallen to 1.5 · 10⁻⁵ of its height, and practically none of its area lies beyond: the tails are short.</p><p>The grey lines are the Gaussian and the Lorentzian at the same height and width; here the first lies under the red one.</p>`,
+    id: 'gaussian', title: 'The Gaussian', s: cs('gaussian', { axis: 'absolute', scale: 'area', sweep: 'width' }),
+    text: `<p>The bell curve on an absolute axis, with area 1. At 2 <i>w</i> from the maximum it has fallen to 1.5 · 10⁻⁵ of its height, and practically none of its area lies beyond: the tails are short.</p><p>Press play to run the width from 0.2 to 3: at the same area the top falls as 1/<i>w</i>, and panel 4 shows that the shape itself does not change.</p>`,
   },
   {
-    id: 'lorentzian', title: 'The Lorentzian: Long Tails', s: cs('lorentzian'),
-    text: `<p>The same height and width, a different shape. At 2 <i>w</i> the Lorentzian still stands at 5.9 % of its height, 3855 times the Gaussian, and 15.6 % of its area lies farther out. On the log axis of panel 2 the difference is plain.</p>`,
+    id: 'lorentzian', title: 'The Lorentzian: Long Tails', s: cs('lorentzian', { axis: 'absolute', sweep: 'position', yscale: 'log' }),
+    text: `<p>The same height and width, a different shape. At 2 <i>w</i> the Lorentzian still stands at 5.9 % of its height, 3855 times the Gaussian, and 15.6 % of its area lies farther out. Panel 1 is on its log axis here, and the difference is plain.</p><p>Press play to move the line along the axis.</p>`,
   },
   {
     id: 'pseudoVoigt', title: 'Pseudo-Voigt: From Gaussian to Lorentzian', s: cs('pseudoVoigt'),
@@ -55,7 +67,16 @@ export const CASES = [
 ];
 
 const US = Array.from({ length: 601 }, (_, i) => -3 + i / 100), WIDE = Array.from({ length: 801 }, (_, i) => -8 + i / 50);
+const XS = Array.from({ length: 601 }, (_, i) => -6 + i / 50), XS_WIDE = Array.from({ length: 801 }, (_, i) => -15 + i * 30 / 800);
 const DS = Array.from({ length: 121 }, (_, i) => i / 20);
+/** First and second derivative of a sampled curve on an even grid, by central differences (ends copied). */
+function derivativesOf(xs, ys) {
+  const h = xs[1] - xs[0], n = ys.length, d1 = new Float64Array(n), d2 = new Float64Array(n);
+  for (let i = 1; i < n - 1; i++) { d1[i] = (ys[i + 1] - ys[i - 1]) / (2 * h); d2[i] = (ys[i + 1] - 2 * ys[i] + ys[i - 1]) / (h * h); }
+  d1[0] = d1[1]; d1[n - 1] = d1[n - 2]; d2[0] = d2[1]; d2[n - 1] = d2[n - 2];
+  return { d1, d2 };
+}
+const peakOf = ys => ys.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
 /** Share of the area beyond ±d for every d of DS, from one fine grid: the curve folded onto u ≥ 0 and summed. */
 function tailsOf(line) {
   const step = 0.0025, n = 6 / step, us = Array.from({ length: n + 1 }, (_, i) => i * step);
@@ -68,25 +89,47 @@ const REF = { gaussian: lineOf('gaussian', {}), lorentzian: lineOf('lorentzian',
 const REF_TAILS = { gaussian: tailsOf(REF.gaussian), lorentzian: tailsOf(REF.lorentzian) };
 
 /**
- * The line of the settings on u (panel 1) and on a wider u (panel 2), the two references, its tails, and over the
- * swept parameter a family of nine lines and the unit-area height and tail share at 21 values. cache: a Map kept
- * between calls for what does not depend on the swept value.
+ * A line drawn on the axis of the settings: over u (normalised) or over x (absolute, with position, width and
+ * amount). Returns the values at xs.
+ */
+function drawn(line, s, xs) {
+  if (s.axis !== 'absolute') return curveOf(line, xs, s.scale);
+  const k = s.scale === 'height' ? s.amount : s.amount / s.width;
+  return curveOf(line, xs.map(x => (x - s.position) / s.width), s.scale).map(v => v * k);
+}
+/** The height of the top of a line as drawn: 1 or the amount at the same height, its height at that area else. */
+const topOf = (line, s) => {
+  const area = s.axis === 'absolute' ? s.amount / s.width : 1;
+  return s.scale === 'height' ? (s.axis === 'absolute' ? s.amount : 1) : line.height * area;
+};
+
+/**
+ * The line of the settings on the axis and on a wider stretch of it (panel 1, linear and log), its derivatives (panel 2), the two references at
+ * the same position, width and amount, its tails, and over the swept parameter the highest top (so the plots do
+ * not rescale while play runs) and the unit-area height and tail share at 21 values. cache: a Map kept between
+ * calls for what does not depend on the swept value.
  */
 export function solve(s, cache = new Map()) {
-  const line = lineOf(s.kind, s), q = s.sweep && SHAPES[s.kind].params.some(p => p.key === s.sweep) ? paramOf(s.sweep) : null;
+  const line = lineOf(s.kind, s), q = sweepable(s).find(p => p.key === s.sweep) ?? null;
   const key = JSON.stringify({ ...s, [s.sweep]: 0, tempo: 0 });
   if (!cache.has(key)) {
     if (cache.size > 40) cache.clear();
-    const family = q ? spread(q, 9).map(v => { const L = lineOf(s.kind, { ...s, [q.key]: v }); return { v, near: curveOf(L, US, s.scale), wide: curveOf(L, WIDE, s.scale) }; }) : [];
-    const across = q ? spread(q, 21).map(v => { const L = lineOf(s.kind, { ...s, [q.key]: v }); return { v, height: L.height, tail: tailBeyond(L, 2) }; }) : [];
-    cache.set(key, { family, across });
+    const values = q ? spread(q, 21) : [], own = q && !PLACE.includes(q);
+    const lines = values.map(v => ({ v, L: own ? lineOf(s.kind, { ...s, [q.key]: v }) : line, s: { ...s, [q.key]: v } }));
+    const across = lines.map(({ v, L }) => ({ v, height: L.height, tail: tailBeyond(L, 2) }));
+    const top = Math.max(topOf(line, s), ...lines.map(o => topOf(o.L, o.s)), ...Object.values(REF).map(L => topOf(L, s)));
+    // the largest first and second derivative over the sweep and of the references, so panel 2 does not rescale
+    const xs = s.axis === 'absolute' ? XS : US, slopes = [...lines.map(o => drawn(o.L, o.s, xs)), drawn(line, s, xs), ...Object.values(REF).map(L => drawn(L, s, xs))].map(y => derivativesOf(xs, y));
+    cache.set(key, { across, top, steepest: { 1: Math.max(...slopes.map(d => peakOf(d.d1))), 2: Math.max(...slopes.map(d => peakOf(d.d2))) } });
   }
-  const { family, across } = cache.get(key);
-  const refs = Object.fromEntries(Object.entries(REF).map(([k, L]) => [k, { near: curveOf(L, US, s.scale), wide: curveOf(L, WIDE, s.scale), tails: REF_TAILS[k] }]));
+  const { across, top, steepest } = cache.get(key), abs = s.axis === 'absolute';
+  const near = abs ? XS : US, wide = abs ? XS_WIDE : WIDE;
+  const refs = Object.fromEntries(Object.entries(REF).map(([k, L]) => { const y = drawn(L, s, near); return [k, { near: y, wide: drawn(L, s, wide), tails: REF_TAILS[k], ...derivativesOf(near, y) }]; }));
+  const curve = drawn(line, s, near);
   const atTwo = curveOf(line, [-2, 2], 'height');
   return {
-    line, sweep: q, us: US, wide: WIDE, ds: DS, near: curveOf(line, US, s.scale), far: curveOf(line, WIDE, s.scale), tails: tailsOf(line),
-    refs, family, across, centres: centresOf(line),
+    line, sweep: q, us: near, wide, ds: DS, near: curve, far: drawn(line, s, wide), tails: tailsOf(line), ...derivativesOf(near, curve), steepest,
+    refs, across, top: Math.max(top, topOf(line, s)), centres: centresOf(line),
     table: { height: line.height, areaAtHeight: 1 / line.height, below: atTwo[0], above: atTwo[1], tail1: tailBeyond(line, 1), tail2: tailBeyond(line, 2), tail3: tailBeyond(line, 3) },
   };
 }

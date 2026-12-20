@@ -471,6 +471,10 @@ test('lineshapes: the same values as lab_data_parser.kernels (scipy), to 10⁻�
   const la = LS.lorentzianAsymmetric([0, 0.3, 2], 0, 1.2, 2, 1.53, 243, 243);
   [1.0735925618236355, 1.3916274994157825, 0.14496357042080657].forEach((v, i) => rel(la[i], v, 1e-3, `LA ${i}`));
   rel(LS.etaToAreaFraction(0.57), 0.6617180041692872, 1e-12, 'η 0.57 by height as area share');
+  // Fraser-Suzuki against lab_data_parser.kernels.fraser_suzuki (centre 1, fwhm 2, height 3, A 0.6)
+  [0, 1.1304581618437082, 2.975108279856947, 3.0, 2.3095796165797697, 0.5233779544853041, 0.01173675624934594].forEach((v, i) =>
+    close(LS.fraserSuzuki([-1, 0.2, 0.9, 1, 1.7, 3.5, 8][i], 1, 2, 3, 0.6), v, 1e-12 * Math.max(v, 1), `Fraser-Suzuki ${i}`));
+  rel(LS.fraserSuzukiArea(2, 3, 0.6), 6.853642208370582, 1e-12, 'Fraser-Suzuki area');
 });
 
 test('lineshapes: every shape on its footing has its maximum at 0, width 1 and area 1', () => {

@@ -5,11 +5,11 @@
 import { initShell } from '../../../../assets/shell.js';
 import { CHART } from '../../../../assets/tokens.js';
 import { eqNumber, onPanel } from '../../../../assets/formulas.js';
-import { plot, ticks, legend } from '../../../../assets/plot.js';
+import { plot, ticks } from '../../../../assets/plot.js';
 import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, log, clamp, dragRuler, grip, rail, tipRow, tableHead as head, tableGroup } from '../../../../assets/workbench.js';
 import { SHAPES, KINDS, paramOf, shortName } from '../lines.js';
 import { SOURCES, EQ_OF, EQ_TWO_LINES, EQ_DROP_LINE, num } from '../equations.js';
-import { LOOK, nameLines, sweeper, TEMPO } from '../draw.js';
+import { LOOK, nameLines, cornerNames, sweeper, playSwitch, TEMPO } from '../draw.js';
 import { CASES, DISPLAY_ONLY, LIMITS, X_RANGE, solve } from './model.js';
 
 initShell({ page: 'demo' });
@@ -21,7 +21,8 @@ const GENERAL = `<h2>What This Page Shows</h2>
   <p>Two lines of one shape, A with its maximum at 0 and width 1, B at a distance <i>d</i>, with its own height or area and width. Only their sum is measured. Panel 1 is the two lines and the sum; panels 2 to 4 follow the sum over every distance from 0 to 3 widths: how deep the dip between its maxima is, where its maxima are against where the lines are, and what a drop line at the valley gives each line.</p>
   <p>The distance at which a sum first shows two maxima depends on the shape, not only on the width: a Lorentzian is narrower at the top than a Gaussian of the same width and shows two maxima sooner, but its tails reach farther into the neighbour. A maximum that can be seen is not a line that can be measured.</p>
   <h2>Using the Plots</h2>
-  <p>Press play to run the distance from 0 to 3 and back, or drag the green ruler in panel 2, 3 or 4. In panel 1 the dots are the maxima of the sum and the green dot with its dashed line the valley and its drop line. Pick the shape and set the second line on the left. A case only sets values; hover it for what it shows.</p>`;
+  <p>The switch on panel 1 shows the first or the second derivative of the lines instead. The second derivative is the usual way to find a line hidden under another: a line too close to show a maximum of its own can still give the sum a dip of its own there (green marks).</p>
+  <p>Play runs the distance from 0 to 3 and back, slowly or fast; or drag the green ruler in panel 2, 3 or 4. In panel 1 the dots are the maxima of the sum and the green dot with its dashed line the valley and its drop line. Pick the shape and set the second line on the left. A case only sets values; hover it for what it shows.</p>`;
 
 /* ---------------------------------------------------------------------------
    Engine
@@ -38,7 +39,29 @@ const lab = (v, d = 1) => String(+v.toFixed(d)), D = [0, 3];
 const plots = {};
 const rulerAt = (p, top) => { const d = state.s.separation; p.line([d, d], top, LOOK.now, 1.2, [4, 3]); };
 
-/** Panel 1: A, B and their sum; maxima of the sum as dots, the valley and its drop line in green. */
+/** The shape and its parameters, as the name in the corner of the panels. */
+const title = () => [shortName(state.s.kind), ...SHAPES[state.s.kind].params.map(q => `${q.sym} = ${state.s[q.key].toFixed(q.d)}`)].join(', ');
+
+/** Panel 1: the lines and their sum, or the first or second derivative of each. */
+const drawPanel1 = (cv, sc) => (state.s.view === 'sum' ? drawPair(cv, sc) : drawSlopes(cv, sc));
+
+/** Panel 1, derivatives: of A, B and the sum; in the second, the dips of the sum marked, one per line it holds. */
+function drawSlopes(cv, sc) {
+  const key = state.s.view === 'first' ? 'first' : 'second', peak = ys => ys.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  const lim = 1.1 * (peak(R.slopes.A[key]) + peak(R.slopes.B[key]));   // A and B keep their shape as d changes, so the axis stays
+  const p = plot(cv, { x: X_RANGE, y: [-lim, lim], xlabel: '*x* / *w*_A_', ylabel: key === 'first' ? 'd*y*/d*x* / –' : 'd^2^*y*/d*x*^2^ / –', xticks: ticks(...X_RANGE, 8, v => lab(v)), yticks: ticks(-lim, lim, 4, v => String(+v.toPrecision(2))), scale: sc });
+  p.hline(0, LOOK.reference, 1);
+  p.line(R.xs, R.slopes.A[key], LOOK.a, CHART.lineThin);
+  p.line(R.xs, R.slopes.B[key], LOOK.b, CHART.lineThin);
+  p.line(R.xs, R.slopes.sum[key], LOOK.sum, CHART.lineData * 1.4);
+  if (key === 'second') for (const x of R.hidden) { p.line([x, x], [-lim, -0.85 * lim], LOOK.now, 2); }
+  cornerNames(p, [[title(), LOOK.sum], [`${key} derivative`, LOOK.data]]);
+  nameLines(p, [{ xs: R.xs, ys: R.slopes.A[key], at: -0.9, text: 'A', color: LOOK.a, align: 'right' }, { xs: R.xs, ys: R.slopes.B[key], at: state.s.separation + 1.1 * state.s.widthRatio, text: 'B', color: LOOK.b, align: 'left' }]);
+  p.axes();
+  plots.pair = p;
+}
+
+/** Panel 1, lines: A, B and their sum; maxima of the sum as dots, the valley and its drop line in green. */
 function drawPair(cv, sc) {
   const s = state.s, hA = s.scale === 'height' ? 1 : R.line.height, hB = s.scale === 'height' ? s.ratio : R.line.height * s.ratio / s.widthRatio, top = 1.08 * (hA + hB);
   const p = plot(cv, { x: X_RANGE, y: [0, top], xlabel: '*x* / *w*_A_', ylabel: 'height / –', xticks: ticks(...X_RANGE, 8, v => lab(v)), yticks: ticks(0, top, 5, v => lab(v, 2)), scale: sc });
@@ -51,7 +74,8 @@ function drawPair(cv, sc) {
     p.dot(R.now.valley, R.sum[i], LOOK.now);
   }
   for (const m of R.now.maxima) p.dot(m, R.sum[Math.round((m - X_RANGE[0]) * 100)], LOOK.sum);
-  nameLines(p, [{ xs: R.xs, ys: R.A, at: -0.9, text: 'A', color: LOOK.a, align: 'right' }, { xs: R.xs, ys: R.B, at: s.separation + 0.9 * s.widthRatio, text: 'B', color: LOOK.b, align: 'left' }]);
+  nameLines(p, [{ xs: R.xs, ys: R.A, at: -0.9, text: 'A', color: LOOK.a, align: 'right' }, { xs: R.xs, ys: R.B, at: s.separation + 0.9 * s.widthRatio, text: 'B', color: LOOK.b, align: 'left' }, { xs: R.xs, ys: R.sum, at: s.separation + 1.6 * s.widthRatio, text: 'sum', color: LOOK.sum, align: 'left' }]);
+  cornerNames(p, [[title(), LOOK.sum]]);
   p.axes();
   plots.pair = p;
 }
@@ -59,12 +83,14 @@ function drawPair(cv, sc) {
 /** Panel 2: depth of the dip over the distance, for the shape and the two references. */
 function drawDip(cv, sc) {
   const p = plot(cv, { x: D, y: [0, 1], xlabel: 'distance *d* / *w*_A_', ylabel: 'dip / –', xticks: ticks(...D, 6, v => lab(v)), yticks: ticks(0, 1, 5, v => lab(v)), scale: sc });
-  p.line(R.separations, R.dips.gaussian, LOOK.reference, CHART.lineThin, LOOK.gaussianDash);
-  p.line(R.separations, R.dips.lorentzian, LOOK.reference, CHART.lineThin, LOOK.lorentzianDash);
+  const refs = ['gaussian', 'lorentzian'].filter(k => k !== state.s.kind);   // a reference equal to the shape is not drawn twice
+  if (refs.includes('gaussian')) p.line(R.separations, R.dips.gaussian, LOOK.reference, CHART.lineThin, LOOK.gaussianDash);
+  if (refs.includes('lorentzian')) p.line(R.separations, R.dips.lorentzian, LOOK.reference, CHART.lineThin, LOOK.lorentzianDash);
   p.line(R.separations, R.dips.line, LOOK.sum, CHART.lineData * 1.4);
   if (Number.isFinite(R.resolved.line)) { p.line([R.resolved.line, R.resolved.line], [0, 0.06], LOOK.sum, 1.5); p.text(`${num(R.resolved.line, 2)}`, R.resolved.line + 0.04, 0.05, LOOK.sum, 'left'); }
   rulerAt(p, [0, 1]); p.dot(state.s.separation, R.now.dip, LOOK.sum);
-  nameLines(p, [{ xs: R.separations, ys: R.dips.lorentzian, at: 2.7, text: 'Lorentzian', color: LOOK.reference, below: true }, { xs: R.separations, ys: R.dips.gaussian, at: 2.2, text: 'Gaussian', color: LOOK.reference, align: 'right' }]);
+  cornerNames(p, [[title(), LOOK.sum]]);
+  nameLines(p, [{ xs: R.separations, ys: R.dips.lorentzian, at: 2.7, text: 'Lorentzian', color: LOOK.reference, below: true }, { xs: R.separations, ys: R.dips.gaussian, at: 2.2, text: 'Gaussian', color: LOOK.reference, align: 'right' }].filter(it => refs.includes(it.text.toLowerCase())));
   p.axes(); grip(p, p.X(state.s.separation), LOOK.now);
   plots.dip = p;
 }
@@ -78,6 +104,7 @@ function drawMaxima(cv, sc) {
   rulerAt(p, [-0.5, 3.5]);
   for (const m of R.now.maxima) p.dot(state.s.separation, m, LOOK.now, 4.5);
   nameLines(p, [{ xs: D, ys: [0, 0], at: 2.6, text: 'A', color: LOOK.a, below: true }, { xs: D, ys: D, at: 2.4, text: 'B', color: LOOK.b, align: 'right' }]);
+  cornerNames(p, [['maxima of the sum', LOOK.sum]]);
   p.axes(); grip(p, p.X(state.s.separation), LOOK.now);
   plots.maxima = p;
 }
@@ -94,25 +121,29 @@ function drawSplit(cv, sc) {
     flush();
     if (R.splitNow) p.dot(state.s.separation, R.splitNow[k], color);
   }
+  // the names on the two lines, where they have a value
+  const named = k => { const xs = [], ys = []; R.split.forEach((q, i) => { if (q) { xs.push(R.separations[i]); ys.push(Math.min(q[k], 2.5)); } }); return { xs, ys }; };
+  // each name on the side of its line away from the other, where the two are farthest apart
+  const A = named('a'), B = named('b');
+  let at = A.xs[0] ?? 2, gap = -1;
+  A.xs.forEach((x, i) => { const g = Math.abs(A.ys[i] - B.ys[i]); if (g > gap && x > 0.3 && x < 2.6) { gap = g; at = x; } });
+  const aAbove = A.ys[A.xs.indexOf(at)] >= B.ys[B.xs.indexOf(at)];
+  nameLines(p, [{ ...A, at, text: 'A, left of the valley', color: LOOK.a, align: 'left', below: !aAbove }, { ...B, at, text: 'B, right of it', color: LOOK.b, align: 'left', below: aAbove }]);
   rulerAt(p, [0, 2]);
-  if (!R.splitNow) p.text('one maximum: no valley to drop a line from', 1.5, 1.7, LOOK.data, 'center');
+  if (!R.splitNow) p.text('one maximum: no valley to drop a line from', 1.5, 1.7, LOOK.data, 'center', undefined, false);
   p.axes(); grip(p, p.X(state.s.separation), LOOK.now);
   plots.split = p;
 }
 
 function drawPanels() {
   const sc = SC(), name = shortName(state.s.kind);
-  drawPair($('cPair'), sc); drawDip($('cDip'), sc); drawMaxima($('cMaxima'), sc); drawSplit($('cSplit'), sc);
-  $('subPair').innerHTML = `Two ${name} lines${state.s.scale === 'area' ? ', A of area 1,' : ''} and their sum, with ${R.now.maxima.length === 1 ? 'one maximum' : `${R.now.maxima.length} maxima`}. Dots: the maxima; green: the valley and its drop line.`;
+  drawPanel1($('cPair'), sc); drawDip($('cDip'), sc); drawMaxima($('cMaxima'), sc); drawSplit($('cSplit'), sc);
+  $('subPair').innerHTML = state.s.view !== 'sum' ? `The ${state.s.view} derivative of A, B and their sum.${state.s.view === 'second' ? ' Green: the dips of the sum, one for every line it can resolve.' : ''}` : `Two ${name} lines${state.s.scale === 'area' ? ', A of area 1,' : ''} and their sum, with ${R.now.maxima.length === 1 ? 'one maximum' : `${R.now.maxima.length} maxima`}. Dots: the maxima; green: the valley and its drop line.`;
   $('subDip').innerHTML = 'How far the sum falls between its two maxima, as a share of the lower one; 0 where it has only one. The mark: where the second maximum appears.';
   $('subMaxima').innerHTML = 'The maxima of the sum over the distance (dots), against the true positions of A and B (dashed).';
   $('subSplit').innerHTML = 'The area on each side of the valley over the true area of the line on that side; 1 is right.';
-  legend($('legPair'), [['A', LOOK.a, ''], ['B', LOOK.b, ''], ['sum', LOOK.sum, '']]);
-  legend($('legDip'), [[name, LOOK.sum, ''], ['Gaussian', LOOK.reference, 'dashed'], ['Lorentzian', LOOK.reference, 'dotted']]);
-  legend($('legMaxima'), [['maxima of the sum', LOOK.sum, 'dot'], ['A', LOOK.a, 'dashed'], ['B', LOOK.b, 'dashed']]);
-  legend($('legSplit'), [['A, left of the valley', LOOK.a, ''], ['B, right of it', LOOK.b, '']]);
-  setSeg($('scale'), state.s.scale); setSeg($('tempoSeg'), state.s.tempo); $('kind').value = state.s.kind;
-  $('play').textContent = play.running() ? 'pause' : 'play';
+  setSeg($('scale'), state.s.scale); setSeg($('view'), state.s.view); $('kind').value = state.s.kind;
+  playState();
 }
 
 function drawTable() {
@@ -120,12 +151,13 @@ function drawTable() {
   let r = head('the sum', LOOK.sum);
   r += tipRow('maxima', String(R.now.maxima.length), 'How many maxima the sum of the two lines has.', TWO, eq);
   r += tipRow('dip', `${num(100 * R.now.dip, 1)} %`, 'How far the sum falls between its first two maxima, as a share of the lower maximum.', TWO, eq);
+  r += tipRow('dips of d²<i>y</i>/d<i>x</i>²', String(R.hidden.length), 'How many minima the second derivative of the sum has below zero: the lines it can tell apart, also where the sum itself shows only one maximum.', TWO, eq);
   r += tipRow('distance read off', Number.isFinite(R.readSeparation) ? `${num(R.readSeparation, 3)} <i>w</i>` : '–', 'Distance between the two maxima of the sum: what is read off the curve. The true distance is <i>d</i>.', TWO, eq);
   r = tableGroup(r, LOOK.sum);
   let g = head('two maxima from');
   g += tipRow(shortName(s.kind), Number.isFinite(R.resolved.line) ? `${num(R.resolved.line, 3)} <i>w</i>` : '> 3 <i>w</i>', 'The smallest distance at which the sum has two maxima, for these two lines.', TWO, eq);
-  g += tipRow('Gaussian', `${num(R.resolved.gaussian, 3)} <i>w</i>`, 'The same for two Gaussians of the same ratios: 0.849 for equal lines.', TWO, eq);
-  g += tipRow('Lorentzian', `${num(R.resolved.lorentzian, 3)} <i>w</i>`, 'The same for two Lorentzians: 0.577 for equal lines.', TWO, eq);
+  if (s.kind !== 'gaussian') g += tipRow('Gaussian', `${num(R.resolved.gaussian, 3)} <i>w</i>`, 'The same for two Gaussians of the same ratios: 0.849 for equal lines.', TWO, eq);
+  if (s.kind !== 'lorentzian') g += tipRow('Lorentzian', `${num(R.resolved.lorentzian, 3)} <i>w</i>`, 'The same for two Lorentzians: 0.577 for equal lines.', TWO, eq);
   r += tableGroup(g);
   for (const [k, color, word] of [['a', LOOK.a, 'A'], ['b', LOOK.b, 'B']]) {
     let h = head(word, color);
@@ -159,22 +191,30 @@ const controls = valueControls({
     return {
       label: q.html, unit: '', ...lin(...LIMITS[key], key === 'n' ? 1 : 0.01, q.d), def: q.def,
       info: `<div class="tip-title">${q.html}, ${SHAPES[KINDS.find(k => SHAPES[k].params.includes(q))].name}</div><p>${q.what}.</p>`,
-      off: () => !ownKeys().includes(key), get: () => state.s[key], set, caseV: () => caseS()[key], redraw: 'update',
+      get: () => state.s[key], set, caseV: () => caseS()[key], redraw: 'update',
     };
   },
   update, draw,
 });
+/** Only the parameters of the shape on the left. */
+let shownKind = '';
+function placeControls() {
+  if (shownKind === state.s.kind) return;
+  shownKind = state.s.kind;
+  $('params').innerHTML = SHAPES[state.s.kind].params.map(q => `<div class="ctl vctl" data-k="${q.key}"></div>`).join('') || '<p class="side-note">No parameter of its own: its shape is fixed.</p>';
+  controls.fill(document);
+}
 const sums = foldingGroups(() => ({
   shape: `${shortName(state.s.kind)}${ownKeys().map(k => `, ${paramOf(k).html} ${state.s[k].toFixed(paramOf(k).d)}`).join('')}`,
   pair: `<i>d</i> ${state.s.separation.toFixed(2)}, B/A ${state.s.ratio.toPrecision(2)}, ${state.s.scale === 'height' ? 'heights' : 'areas'}`,
-  play: play.running() ? 'playing' : 'stopped',
+  play: play.running() ? state.s.tempo : 'off',
 }));
 $('kind').innerHTML = KINDS.map(k => `<option value="${k}">${SHAPES[k].name}</option>`).join('');
-$('kind').addEventListener('change', e => { if (e.target.value in SHAPES) { state.s.kind = e.target.value; update(); } });
+$('kind').addEventListener('change', e => { const kind = e.target.value; if (kind in SHAPES) { state.s.kind = kind; placeControls(); update(); } });
+segClick('view', v => { state.s.view = ['first', 'second'].includes(v) ? v : 'sum'; draw(); });
 segClick('scale', v => { state.s.scale = v === 'area' ? 'area' : 'height'; update(); });
-segClick('tempoSeg', v => { state.s.tempo = v in TEMPO ? v : 'slow'; draw(); });
-const play = sweeper({ range: () => LIMITS.separation, value: () => state.s.separation, seconds: () => TEMPO[state.s.tempo], step: v => { state.s.separation = v; update(); }, onStop: () => draw() });
-$('play').addEventListener('click', () => { play.toggle(); draw(); });
+const play = sweeper({ range: () => LIMITS.separation, value: () => state.s.separation, seconds: () => TEMPO[state.s.tempo] ?? TEMPO.slow, step: v => { state.s.separation = v; update(); }, onStop: () => draw() });
+const playState = playSwitch($('playSeg'), { sweep: play, tempo: () => state.s.tempo, setTempo: v => { state.s.tempo = v; }, after: draw });
 for (const [id, key] of [['cDip', 'dip'], ['cMaxima', 'maxima'], ['cSplit', 'split']]) {
   dragRuler($(id), { plotOf: () => plots[key], rulerXs: () => (plots[key] ? [plots[key].X(state.s.separation)] : []), onDrag: px => { play.stop(); state.s.separation = clamp(+plots[key].xAt(px).toFixed(3), ...LIMITS.separation); update(); } });
 }
@@ -190,9 +230,8 @@ function renderRail() {
   ].join('');
 }
 const page = casePage({
-  state, cases: CASES, displayOnly: DISPLAY_ONLY, apply: () => { play.stop(); compute(); }, draw, renderRail, general: GENERAL, equations: EQUATIONS, sources: SOURCES,
+  state, cases: CASES, displayOnly: DISPLAY_ONLY, apply: () => { play.stop(); compute(); placeControls(); }, draw, renderRail, general: GENERAL, equations: EQUATIONS, sources: SOURCES,
   onRail: r => { if (r === 'play') { play.toggle(); draw(); } },
 });
-controls.fill(document);
 rowTips($('readout'));
 page.start();

@@ -14,7 +14,7 @@ initShell({ page: 'demos' });
 
 /** A shape at height 1 against the Gaussian of the same height and width. */
 function drawShape(cv, c) {
-  const R = shapeSolve({ ...structuredClone(c.s), scale: 'height' }), p = miniPlot(cv, [-3, 3], [0, 1.08]);
+  const R = shapeSolve({ ...structuredClone(c.s), scale: 'height', axis: 'normalised', yscale: 'linear' }), p = miniPlot(cv, [-3, 3], [0, 1.08]);
   p.line(R.us, R.refs.gaussian.near, LOOK.reference, CHART.lineThin, LOOK.gaussianDash);
   p.line(R.us, R.near, LOOK.line, CHART.lineData);
   p.axes();

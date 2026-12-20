@@ -5,11 +5,11 @@
 import { initShell } from '../../../../assets/shell.js';
 import { CHART } from '../../../../assets/tokens.js';
 import { eqNumber, onPanel } from '../../../../assets/formulas.js';
-import { plot, ticks, legend, fillBetween, rgba } from '../../../../assets/plot.js';
+import { plot, ticks, fillBetween, rgba } from '../../../../assets/plot.js';
 import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, log, clamp, rail, tipRow, tableHead as head, tableGroup } from '../../../../assets/workbench.js';
 import { SHAPES, KINDS, paramOf, shortName } from '../lines.js';
 import { SOURCES, EQ_OF, EQ_LEAST_SQUARES, EQ_SCHERRER, num } from '../equations.js';
-import { LOOK, sweeper, TEMPO } from '../draw.js';
+import { LOOK, cornerNames, sweeper, playSwitch, TEMPO } from '../draw.js';
 import { CASES, DISPLAY_ONLY, TECHNIQUES, FIT_KINDS, limitsOf, solve } from './model.js';
 
 initShell({ page: 'demo' });
@@ -39,10 +39,18 @@ const span = () => T().range[1] - T().range[0];
 const digits = () => (span() >= 100 ? 0 : span() >= 10 ? 1 : 2);
 const xlabel = () => `${T().axis} / ${T().unit}`;
 /** The y range of panels 1 and 2: fixed by the true lines, so noise and the fit do not rescale it. */
-const yTop = () => 1.15 * Math.max(...R.truth, 1e-12);
+const yTop = () => 1.55 * Math.max(...R.truth, 1e-12);   // room above the lines for the names in the corner
 const frame = (cv, sc, y, ylabel, yfmt) => plot(cv, { x: xRange(), y, xlabel: xlabel(), ylabel, xticks: ticks(...T().range, 6, v => String(+v.toFixed(digits()))), yticks: ticks(y[0], y[1], 4, yfmt), scale: sc });
 const fmtY = top => v => (top >= 100 ? String(Math.round(v)) : String(+v.toPrecision(2)));
 const LINE = { a: LOOK.a, b: LOOK.b };
+/** The name of each line above its maximum, in its colour: A and B with what they are. */
+function namePeaks(p, parts) {
+  R.compare.forEach((q, j) => {
+    const y = parts[j], i = y.indexOf(Math.max(...y));
+    p.text(q.key.toUpperCase(), R.xs[i], y[i] + 0.05 * (p.yAt(p.inner.t) - p.yAt(p.inner.b)), LINE[q.key], 'center', undefined, false);
+  });
+}
+const fitName = () => (state.s.fitKind === 'same' ? shortName(state.s.kind) : FIT_KINDS[state.s.fitKind]);
 
 /** The data: bars for counted particles, a thin line for a measured curve. */
 function drawData(p, faint = false) {
@@ -58,6 +66,8 @@ function drawMeasurement(cv, sc) {
   const top = yTop(), p = frame(cv, sc, [Math.min(0, -0.1 * top * (state.s.noise > 0.05 ? 1 : 0.3)), top], T().signal, fmtY(top));
   drawData(p);
   R.parts.forEach((y, j) => p.line(R.xs, y, LINE[R.compare[j].key], CHART.lineThin, CHART.dash));
+  namePeaks(p, R.parts);
+  cornerNames(p, [[T().bins ? `${state.s.count} particles counted` : 'measured', LOOK.data], [`true lines: ${shortName(state.s.kind)}, dashed`, LOOK.data]], T().reversed ? 'right' : 'left');
   p.axes();
 }
 function drawFit(cv, sc) {
@@ -65,22 +75,24 @@ function drawFit(cv, sc) {
   drawData(p, true);
   R.fittedParts.forEach((y, j) => p.line(R.xs, y, LINE[R.compare[j].key], CHART.lineData));
   p.line(R.xs, R.model, LOOK.sum, CHART.lineData * 1.2);
-  if (!R.fit.isConverged) p.text('the fit did not converge', R.xs[Math.floor(R.xs.length / 2)], 0.9 * top, LOOK.data, 'center');
+  namePeaks(p, R.fittedParts);
+  cornerNames(p, [[`fit: ${fitName()}${R.eta != null ? `, ${state.s.fitKind === 'fraserSuzuki' ? '*A*' : '*η*'} = ${R.eta.toFixed(2)}` : ''}`, LOOK.sum], !R.fit.isConverged && ['the fit did not converge', LOOK.data]], T().reversed ? 'right' : 'left');
   p.axes();
 }
 /** Panel 3: the residual, with the band of one standard deviation of the noise (of the counts, for particles). */
 function drawResidual(cv, sc) {
   const band = T().bins ? R.model.map(v => Math.sqrt(Math.max(v, 1))) : R.xs.map(() => R.noiseLevel);
-  const top = 1.2 * Math.max(...R.residual.map(Math.abs), ...band, 1e-12);
+  const top = 1.7 * Math.max(...R.residual.map(Math.abs), ...band, 1e-12);
   const p = frame(cv, sc, [-top, top], `residual / ${T().signal.split(' / ')[1]}`, fmtY(top));
   fillBetween(p, R.xs, band.map(v => -v), band, LOOK.family);
   p.hline(0, LOOK.reference);
   p.line(R.xs, R.residual, LOOK.sum, CHART.lineThin);
+  cornerNames(p, [['residual', LOOK.sum], [`grey: ±1 standard deviation of the ${T().bins ? 'counts' : 'noise'}`, LOOK.data]], T().reversed ? 'right' : 'left');
   p.axes();
 }
 /** Panel 4: fitted against true, per line: position (in widths), width and area, in percent. */
 function drawCompare(cv, sc) {
-  const lim = 40, groups = [['position', 'errorPosition'], ['width', 'errorFwhm'], ['area', 'errorArea']];
+  const lim = 50, groups = [['position', 'errorPosition'], ['width', 'errorFwhm'], ['area', 'errorArea']];
   const p = plot(cv, { x: [0, 3], y: [-lim, lim], xlabel: '', ylabel: 'fit − true / %', xticks: groups.map((g, i) => [i + 0.5, g[0]]), yticks: ticks(-lim, lim, 4, v => String(v)), scale: sc });
   p.hline(0, LOOK.reference);
   const n = R.compare.length, bw = 0.6 / n, { ctx } = p;
@@ -89,33 +101,29 @@ function drawCompare(cv, sc) {
     ctx.fillStyle = LINE[q.key];
     const y0 = p.Y(0), y1 = p.Y(shown);
     ctx.fillRect(p.X(x0) + 2, Math.min(y0, y1), p.X(x0 + bw) - p.X(x0) - 4, Math.abs(y1 - y0) || 1);
-    p.text(`${v >= 0 ? '+' : '−'}${num(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)}`, x0 + bw / 2, shown >= 0 ? shown + 0.06 * lim + (v > lim ? 0 : 0) : shown - 0.1 * lim, LINE[q.key], 'center');
+    p.text(`${v >= 0 ? '+' : '−'}${num(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)}`, x0 + bw / 2, shown >= 0 ? shown + 0.06 * lim : shown - 0.2 * lim, LINE[q.key], 'center', undefined, false);
   }));
+  cornerNames(p, R.compare.map(q => [q.key.toUpperCase(), LINE[q.key]]));
   p.axes();
 }
 
 function drawPanels() {
-  const sc = SC(), fitName = state.s.fitKind === 'same' ? shortName(state.s.kind) : FIT_KINDS[state.s.fitKind];
+  const sc = SC();
   drawMeasurement($('cData'), sc); drawFit($('cFit'), sc); drawResidual($('cRes'), sc); drawCompare($('cCmp'), sc);
   $('subData').innerHTML = T().bins ? `${state.s.count} particles drawn from the true distribution, counted in bins; dashed: the true lines, as expected counts.` : `${T().name}: the true ${shortName(state.s.kind)} lines (dashed) and what is measured, with noise.`;
-  $('subFit').innerHTML = `The lines a least-squares fit with the ${fitName} finds, and their sum.`;
+  $('subFit').innerHTML = `The lines a least-squares fit with the ${fitName()} finds, and their sum.`;
   $('subRes').innerHTML = `Data minus fit. The band: ±1 standard deviation of the ${T().bins ? 'counts' : 'noise'}. A pattern beyond it is the wrong shape.`;
   $('subCmp').innerHTML = 'Fitted minus true, per line: the position in widths, the width and the area, in percent.';
-  const lines = R.compare.map(q => [q.key.toUpperCase(), LINE[q.key], '']);
-  legend($('legData'), [[T().bins ? 'counts' : 'measured', LOOK.data, T().bins ? 'bar' : ''], ...R.compare.map(q => [`${q.key.toUpperCase()}, true`, LINE[q.key], 'dashed'])]);
-  legend($('legFit'), [...lines.map(l => [`${l[0]}, fitted`, l[1], '']), ['fit', LOOK.sum, '']]);
-  legend($('legRes'), [['residual', LOOK.sum, ''], ['±1 s.d.', LOOK.family, 'bar']]);
-  legend($('legCmp'), lines.map(l => [l[0], l[1], 'bar']));
   $('technique').value = state.s.technique; $('kind').value = state.s.kind; $('fitKind').value = state.s.fitKind;
-  $('onB').checked = state.s.onB; setSeg($('tempoSeg'), state.s.tempo);
-  $('play').textContent = play.running() ? 'pause' : 'play'; $('play').disabled = !state.s.onB;
+  $('onB').checked = state.s.onB;
+  playState();
 }
 
 function drawTable() {
   const eq = t => eqNumber(EQUATIONS, t), u = T().unit, d = digits() + 1;
   let r = head('the fit', LOOK.sum);
   r += tipRow('shape', state.s.fitKind === 'same' ? shortName(state.s.kind) : FIT_KINDS[state.s.fitKind], 'The shape the fit is told the lines have.', LSQ, eq);
-  if (R.eta != null) r += tipRow('<i>η</i>, fitted', num(R.eta, 2), 'Lorentzian fraction the pseudo-Voigt fit finds.', LSQ, eq);
+  if (R.eta != null) r += state.s.fitKind === 'fraserSuzuki' ? tipRow('<i>A</i>, fitted', num(R.eta, 2), 'Asymmetry the Fraser-Suzuki fit finds, shared by the lines.', LSQ, eq) : tipRow('<i>η</i>, fitted', num(R.eta, 2), 'Lorentzian fraction the pseudo-Voigt fit finds, shared by the lines.', LSQ, eq);
   r += tipRow('converged', R.fit.isConverged ? `yes, ${R.fit.iterations} steps` : 'no', 'Whether the sum of squares stopped falling before the steps ran out.', LSQ, eq);
   r += tipRow(T().bins ? 'rms residual' : 'rms / noise', T().bins ? num(R.fit.rms, 2) : num(R.fit.rms / R.noiseLevel, 2), T().bins ? 'Root mean square of the residual, in particles per bin.' : 'Root mean square of the residual over the standard deviation of the noise: 1 means the fit leaves only noise.', LSQ, eq);
   r = tableGroup(r, LOOK.sum);
@@ -123,7 +131,7 @@ function drawTable() {
     let g = head(`${q.key.toUpperCase()}, true | fitted`, LINE[q.key]);
     g += tipRow('position', `${num(q.true.position, d)} | ${num(q.fit.position, d)} ${u}`, 'The maximum of the line.');
     g += tipRow('width', `${num(q.true.fwhm, d)} | ${num(q.fit.fwhm, d)} ${u}`, 'Full width at half maximum.');
-    g += tipRow('area', `${num(q.true.area, 3)} | ${num(q.fit.area, 3)}`, T().bins ? 'Share of the particles.' : 'Integrated area of the line.');
+    g += tipRow('area', `${num(q.true.area, 3)} | ${num(q.fit.area, 3)}`, T().bins ? 'Share of the particles.' : state.s.technique === 'tpr' ? 'Integrated area of the line: with a constant heating rate proportional to the H₂ it consumed.' : 'Integrated area of the line.');
     r += tableGroup(g, LINE[q.key]);
   }
   const Rd = R.reading;
@@ -134,7 +142,7 @@ function drawTable() {
   if (Rd.ratioTrue != null) h += tipRow('B / A, true | fit', `${num(Rd.ratioTrue, 3)} | ${num(Rd.ratioFit, 3)}`, 'Ratio of the two areas, as for a quantification by ratio.');
   r += tableGroup(h);
   $('readout').innerHTML = r;
-  $('sideNote').innerHTML = 'Hover a row for what it is. The numbers are illustrative.';
+  $('sideNote').innerHTML = `Hover a row for what it is. Positions and widths in ${T().unit}${T().areaUnit ? `, areas in ${T().areaUnit}` : ''}. The numbers are illustrative.`;
 }
 
 function draw() { if (!R) return; drawPanels(); drawTable(); sums(); controls.refresh(); }
@@ -157,19 +165,20 @@ const controls = valueControls({
     const L = LIM ?? limitsOf(state.s?.technique ?? 'gc');
     if (LINES[key]) {
       const isArea = key.startsWith('area'), [, hi] = L[key];
-      return { ...base, label: LINES[key][0], unit: isArea ? '' : T().unit, ...(isArea ? log(1e-3, hi) : lin(...L[key], step(), digits() + 1)), def: caseS()[key], off: () => key.endsWith('B') && !state.s.onB, info: `<div class="tip-title">${LINES[key][0]}</div><p>${LINES[key][1]}</p>` };
+      return { ...base, label: LINES[key][0], unit: isArea ? T().areaUnit : T().unit, ...(isArea ? log(1e-3, hi) : lin(...L[key], step(), digits() + 1)), def: caseS()[key], off: () => key.endsWith('B') && !state.s.onB, info: `<div class="tip-title">${LINES[key][0]}</div><p>${LINES[key][1]}</p>` };
     }
     if (key === 'noise') return { ...base, label: 'noise', unit: '', ...lin(...L.noise, 0.001, 3), def: 0.01, off: () => !!T().bins, info: '<div class="tip-title">Noise</div><p>Standard deviation of the noise, as a fraction of the highest point of the true curve. Counted particles have no added noise: theirs is that of counting.</p>' };
     if (key === 'count') return { ...base, label: 'particles counted', unit: '', ...log(...L.count, 3), def: 200, off: () => !T().bins, info: '<div class="tip-title">Particles Counted</div><p>How many diameters are drawn from the true distribution and counted. Only for the particle count.</p>' };
     const q = paramOf(key);
-    return { ...base, label: q.html, unit: '', ...lin(...L[key], key === 'n' ? 1 : 0.01, q.d), def: q.def, off: () => !ownKeys().includes(key), info: `<div class="tip-title">${q.html}, ${SHAPES[KINDS.find(k => SHAPES[k].params.includes(q))].name}</div><p>${q.what}.</p>` };
+    return { ...base, label: q.html, unit: '', ...lin(...L[key], key === 'n' ? 1 : 0.01, q.d), def: q.def, info: `<div class="tip-title">${q.html}, ${SHAPES[KINDS.find(k => SHAPES[k].params.includes(q))].name}</div><p>${q.what}.</p>` };
   },
   update, draw,
 });
 const sums = foldingGroups(() => ({
   technique: T().name,
   truth: `${shortName(state.s.kind)}${ownKeys().map(k => `, ${paramOf(k).html} ${state.s[k].toFixed(paramOf(k).d)}`).join('')}`,
-  fit: state.s.fitKind === 'same' ? 'the true shape' : FIT_KINDS[state.s.fitKind],
+  fit: fitName(),
+  play: play.running() ? state.s.tempo : 'off',
   lines: state.s.onB ? 'A and B' : 'A only',
   measurement: T().bins ? `${state.s.count} particles` : `noise ${state.s.noise}`,
 }));
@@ -182,18 +191,22 @@ $('technique').addEventListener('change', e => {
   play.stop();
   const ref = CASES.find(c => c.s.technique === t).s;
   for (const k of ['technique', 'positionA', 'fwhmA', 'areaA', 'positionB', 'fwhmB', 'areaB']) state.s[k] = ref[k];
-  compute(); controls.fill(document); draw(); page.markChanged();
+  compute(); placeControls(); draw(); page.markChanged();
 });
-$('kind').addEventListener('change', e => { if (e.target.value in SHAPES) { state.s.kind = e.target.value; update(); } });
-$('fitKind').addEventListener('change', e => { if (e.target.value in FIT_KINDS) { state.s.fitKind = e.target.value; update(); } });
+$('kind').addEventListener('change', e => { const kind = e.target.value; if (kind in SHAPES) { state.s.kind = kind; placeControls(); update(); } });
+$('fitKind').addEventListener('change', e => { const kind = e.target.value; if (kind in FIT_KINDS) { state.s.fitKind = kind; update(); } });
 $('onB').addEventListener('change', e => { state.s.onB = e.target.checked; if (!state.s.onB) play.stop(); update(); });
 $('newNoise').addEventListener('click', () => { state.s.seed = state.s.seed % 999 + 1; update(); });
-segClick('tempoSeg', v => { state.s.tempo = v in TEMPO ? v : 'slow'; draw(); });
 const play = sweeper({
   range: () => { const [a, b] = T().range; return [Math.max(a, state.s.positionA - 3 * state.s.fwhmA), Math.min(b, state.s.positionA + 4 * state.s.fwhmA)]; },
-  value: () => state.s.positionB, seconds: () => TEMPO[state.s.tempo], step: v => { state.s.positionB = v; update(); }, onStop: () => draw(),
+  value: () => state.s.positionB, seconds: () => TEMPO[state.s.tempo] ?? TEMPO.slow, step: v => { state.s.positionB = v; update(); }, onStop: () => draw(),
 });
-$('play').addEventListener('click', () => { if (state.s.onB) { play.toggle(); draw(); } });
+const playState = playSwitch($('playSeg'), { sweep: play, tempo: () => state.s.tempo, setTempo: v => { state.s.tempo = v; }, enabled: () => state.s.onB, after: draw });
+/** Only the parameters of the true shape on the left, then the rest. */
+function placeControls() {
+  $('params').innerHTML = SHAPES[state.s.kind].params.map(q => `<div class="ctl vctl" data-k="${q.key}"></div>`).join('') || '<p class="side-note">No parameter of its own: its shape is fixed.</p>';
+  controls.fill(document);
+}
 
 function renderRail() {
   if (page.panels.left || !state.s) { $('rail').innerHTML = ''; return; }
@@ -208,7 +221,7 @@ function renderRail() {
 }
 const page = casePage({
   state, cases: CASES, displayOnly: DISPLAY_ONLY,
-  apply: () => { play.stop(); compute(); controls.fill(document); }, draw, renderRail, general: GENERAL, equations: EQUATIONS, sources: SOURCES,
+  apply: () => { play.stop(); compute(); placeControls(); }, draw, renderRail, general: GENERAL, equations: EQUATIONS, sources: SOURCES,
   onRail: r => { if (r === 'play' && state.s.onB) { play.toggle(); draw(); } else if (r === 'noise') { state.s.seed = state.s.seed % 999 + 1; update(); } },
 });
 rowTips($('readout'));

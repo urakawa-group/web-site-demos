@@ -12,7 +12,7 @@
  */
 import {
   gaussian, lorentzian, gaussianLorentzianSum, voigt, gaussianLorentzianProduct, exponentiallyModifiedGaussian,
-  logNormal, lorentzianAsymmetric, GAUSSIAN_UNIT_AREA, LORENTZIAN_UNIT_AREA, FOUR_LN2,
+  logNormal, lorentzianAsymmetric, fraserSuzuki, fraserSuzukiArea, GAUSSIAN_UNIT_AREA, LORENTZIAN_UNIT_AREA, FOUR_LN2,
 } from '../../../assets/lineshapes.js';
 
 const SIGMA_PER_FWHM = 1 / Math.sqrt(2 * FOUR_LN2);   // σ of a Gaussian of unit FWHM, 0.4247
@@ -51,6 +51,12 @@ export const SHAPES = {
     name: 'exponentially modified Gaussian', short: 'EMG', what: 'a Gaussian convolved with an exponential decay: tailing chromatographic peaks, residence times',
     params: [{ key: 'tauOverSigma', sym: '*τ*/*σ*', html: '<i>τ</i>/<i>σ</i>', min: 0, max: 3, def: 1, d: 2, what: 'time constant of the exponential against the standard deviation of the Gaussian' }],
     raw: (xs, p) => Float64Array.from(xs, x => exponentiallyModifiedGaussian(x, 0, 1, p.tauOverSigma * SIGMA_PER_FWHM)), mode: null, fwhm: null,
+  },
+  fraserSuzuki: {
+    name: 'Fraser-Suzuki', what: 'a Gaussian made asymmetric by a logarithm: TPR and thermal-analysis peaks',
+    params: [{ key: 'asymmetry', sym: '*A*', html: '<i>A</i>', min: -1.2, max: 1.2, def: 0.5, d: 2, what: 'asymmetry; 0 is the Gaussian, above 0 a tail to high x and a sharp end below the maximum' }],
+    raw: (xs, p) => { const a = fraserSuzukiArea(1, 1, p.asymmetry); return Float64Array.from(xs, x => fraserSuzuki(x, 0, 1, 1, p.asymmetry) / a); },
+    mode: () => 0, fwhm: () => 1,
   },
   logNormal: {
     name: 'log-normal', what: 'a quantity whose logarithm is normal, from growth in proportion to size: particle and pore sizes',

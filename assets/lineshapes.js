@@ -4,7 +4,7 @@
  * The JavaScript twin of lab_data_parser.kernels: the same shapes, the same parameters, the same conventions,
  * checked against it in tests/engines.mjs.
  *
- *   height-scaled, f(x, center, fwhm, height):  gaussian, lorentzian, pseudoVoigt
+ *   height-scaled, f(x, center, fwhm, height):  gaussian, lorentzian, pseudoVoigt, fraserSuzuki (+ asymmetry)
  *   area-scaled:                                voigt, gaussianLorentzianSum (SGL), gaussianLorentzianProduct (GL),
  *                                               exponentiallyModifiedGaussian, logNormal
  *   area-scaled, over a whole axis at once:     lorentzianAsymmetric (LA, a convolution)
@@ -180,6 +180,23 @@ export function gaussianLorentzianProduct(x, center, fwhm, area, lorentzianFract
   const m = checkFraction(lorentzianFraction), F = fwhm / productWidthFactor(m), u = (x - center) / F;
   return area / (F * productUnitArea(m)) * Math.exp(-FOUR_LN2 * (1 - m) * u * u) / (1 + 4 * m * u * u);
 }
+
+/** The width parameter w of a Fraser-Suzuki line of true width fwhm: fwhm · A / sinh A. */
+const fraserSuzukiWidth = (fwhm, asymmetry) => (asymmetry === 0 ? fwhm : fwhm * asymmetry / Math.sinh(asymmetry));
+
+/**
+ * Fraser-Suzuki line: a Gaussian made asymmetric by a logarithm, h · exp{−ln 2 / A² · [ln(1 + 2A (x − center)/w)]²}
+ * where the logarithm is defined, zero beyond. A = 0 is the Gaussian; A > 0 tails to high x. center is the
+ * maximum and fwhm the true width; w = fwhm · A / sinh A. The usual line for TPR and thermal-analysis peaks.
+ */
+export function fraserSuzuki(x, center, fwhm, height, asymmetry) {
+  if (!(fwhm > 0)) throw new RangeError(`fwhm must be positive, got ${fwhm}`);
+  if (asymmetry === 0) return gaussian(x, center, fwhm, height);
+  const argument = 1 + 2 * asymmetry * (x - center) / fraserSuzukiWidth(fwhm, asymmetry);
+  return argument > 0 ? height * Math.exp(-Math.LN2 / asymmetry ** 2 * Math.log(argument) ** 2) : 0;
+}
+/** Area of a Fraser-Suzuki line: h · w · √(π / ln 2) / 2 · exp(A² / (4 ln 2)), exact. */
+export const fraserSuzukiArea = (fwhm, height, asymmetry) => height * fraserSuzukiWidth(fwhm, asymmetry) * 0.5 * Math.sqrt(Math.PI / Math.LN2) * Math.exp(asymmetry ** 2 / (4 * Math.LN2));
 
 /**
  * Exponentially modified Gaussian: a Gaussian of width gaussianFwhm centred at center, convolved with an exponential

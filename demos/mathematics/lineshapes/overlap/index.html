@@ -49,12 +49,11 @@
   </div>
 
   <div class="side-open">
-    <section class="sgroup" data-g="play">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Play runs the distance of the two lines from 0 to 3 widths and back. Click to fold"><span class="sg-name">play</span><span class="sg-sum"></span></button></div>
+    <section class="sgroup" data-g="shape">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The lineshape of both lines and its own parameters. Click to fold"><span class="sg-name">shape</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
-        <div class="check-row"><button class="btn" id="play" type="button" title="Run the distance from 0 to 3 widths and back">play</button></div>
-        <div class="ctl"><span>tempo of play</span>
-          <span class="seg" id="tempoSeg"><button type="button" data-v="slow" title="once across in 8 s">slow</button><button type="button" data-v="normal" title="once across in 3 s">normal</button></span></div>
+        <label class="ctl wide" title="The lineshape of both lines; below it the parameters it has"><span>lineshape</span><select id="kind"></select></label>
+        <div id="params"></div>
       </div>
     </section>
 
@@ -68,45 +67,33 @@
       </div>
     </section>
 
-    <section class="sgroup" data-g="shape">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The lineshape of both lines and its parameters. Click to fold"><span class="sg-name">shape</span><span class="sg-sum"></span></button></div>
+    <section class="sgroup" data-g="play">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Play runs the distance of the two lines from 0 to 3 widths and back. Click to fold"><span class="sg-name">play</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
-        <label class="ctl wide" title="The lineshape of both lines; the parameters of the other shapes are greyed out"><span>lineshape</span><select id="kind"></select></label>
-        <div class="ctl vctl" data-k="eta"></div>
-        <div class="ctl vctl" data-k="logRatio"></div>
-        <div class="ctl vctl" data-k="m"></div>
-        <div class="ctl vctl" data-k="tauOverSigma"></div>
-        <div class="ctl vctl" data-k="sigmaLn"></div>
-        <div class="ctl vctl" data-k="alpha"></div>
-        <div class="ctl vctl" data-k="beta"></div>
-        <div class="ctl vctl" data-k="n"></div>
+        <div class="ctl"><span class="seg" id="playSeg"><button type="button" data-v="off" title="stop">off</button><button type="button" data-v="slow" title="once across in 8 s">slow</button><button type="button" data-v="fast" title="once across in 3 s">fast</button></span></div>
       </div>
     </section>
   </div>
 
   <div class="wb-center">
     <section class="panel">
-      <h3>1. Two Lines and Their Sum</h3>
+      <div class="title-row"><h3>1. Two Lines and Their Sum</h3><span class="seg view-seg tight" id="view"><button type="button" data-v="sum" title="the two lines and their sum">lines</button><button type="button" data-v="first" title="their first derivative">1st</button><button type="button" data-v="second" title="their second derivative: dips where lines are">2nd</button></span></div>
       <p class="sub" id="subPair"></p>
-      <div class="legend" id="legPair"></div>
       <canvas id="cPair"></canvas>
     </section>
     <section class="panel">
       <h3>2. The Dip Between the Maxima</h3>
       <p class="sub" id="subDip"></p>
-      <div class="legend" id="legDip"></div>
       <canvas id="cDip"></canvas>
     </section>
     <section class="panel">
       <h3>3. Where the Maxima Are</h3>
       <p class="sub" id="subMaxima"></p>
-      <div class="legend" id="legMaxima"></div>
       <canvas id="cMaxima"></canvas>
     </section>
     <section class="panel">
       <h3>4. What a Drop Line Gives</h3>
       <p class="sub" id="subSplit"></p>
-      <div class="legend" id="legSplit"></div>
       <canvas id="cSplit"></canvas>
     </section>
   </div>

@@ -9,6 +9,7 @@ export const SOURCES = {
   olivero: { key: 'Olivero.EmpiricalFitsVoigt.1977' },
   tch: { key: 'Thompson.RietveldRefinementDebye.1987' },
   grushka: { key: 'Grushka.CharacterizationExponentiallyModified.1972' },   // not in references.bib yet
+  fraser: { key: 'Fraser.ResolutionOverlappingAbsorption.1969' },   // not in references.bib yet
   limpert: { key: 'Limpert.LognormalDistributionsSciences.2001' },
   weideman: { key: 'Weideman.ComputationComplexError.1994' },
   langford: { key: 'Langford.ScherrerSixtyYears.1978' },
@@ -51,6 +52,12 @@ export const EQ_EMG = callout({
   text: 'A Gaussian convolved with an exponential decay: a band spread by diffusion that also leaves slowly, from a column, a dead volume or a detector [@grushka]. Its mean is <i>μ</i> + <i>τ</i>, but its maximum moves less, so a retention time read at the maximum is not the mean.',
   symbols: [['<i>μ</i>, <i>σ</i>', 'centre and standard deviation of the Gaussian'], ['<i>τ</i>', 'time constant of the exponential'], ['<i>A</i>', 'area']],
 });
+export const EQ_FRASER_SUZUKI = callout({
+  title: 'Fraser-Suzuki',
+  math: [`FS(<i>x</i>) = ${h} exp{−${frac('ln 2', '<i>A</i>²')} [ln(1 + 2<i>A</i> ${frac('<i>x</i> − <i>x</i>₀', '<i>w</i>′')})]²}`, `<i>w</i>′ = <i>w</i> ${frac('<i>A</i>', 'sinh <i>A</i>')}`, `area = ${h} <i>w</i>′ ${frac('√(π/ln 2)', '2')} exp(${frac('<i>A</i>²', '4 ln 2')})`],
+  text: 'A Gaussian whose argument is put through a logarithm: one parameter <i>A</i> makes it asymmetric, with a tail on one side and a sharp end on the other where the logarithm is no longer defined. At <i>A</i> = 0 it is the Gaussian. It is the usual line for deconvolving TPR and thermal-analysis peaks, whose reduction or desorption fronts are asymmetric [@fraser].',
+  symbols: [['<i>A</i>', 'asymmetry; above 0 the tail is to high <i>x</i>'], ['<i>w</i>', 'full width at half maximum'], ['<i>w</i>′', 'width parameter of the formula']],
+});
 export const EQ_LOG_NORMAL = callout({
   title: 'Log-Normal',
   math: [`LN(<i>x</i>) = ${frac('<i>A</i>', '<i>x s</i> √(2π)')} exp[−${frac('(ln <i>x</i> − ln <i>x</i><sub>m</sub>)²', '2 <i>s</i>²')}]`, `mode = <i>x</i><sub>m</sub> e<sup>−<i>s</i>²</sup>`, `mean = <i>x</i><sub>m</sub> e<sup><i>s</i>²/2</sup>`],
@@ -90,7 +97,7 @@ export const EQ_SCHERRER = callout({
 });
 
 /** The box of each shape. */
-export const EQ_OF = { gaussian: EQ_GAUSSIAN, lorentzian: EQ_LORENTZIAN, pseudoVoigt: EQ_PSEUDO_VOIGT, voigt: EQ_VOIGT, product: EQ_PRODUCT, emg: EQ_EMG, logNormal: EQ_LOG_NORMAL, asymmetric: EQ_ASYMMETRIC };
+export const EQ_OF = { gaussian: EQ_GAUSSIAN, lorentzian: EQ_LORENTZIAN, pseudoVoigt: EQ_PSEUDO_VOIGT, voigt: EQ_VOIGT, product: EQ_PRODUCT, emg: EQ_EMG, fraserSuzuki: EQ_FRASER_SUZUKI, logNormal: EQ_LOG_NORMAL, asymmetric: EQ_ASYMMETRIC };
 
 /** A number with d decimals, without a trailing minus zero. */
 export const num = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toFixed(d).replace('-', '−') : '–');

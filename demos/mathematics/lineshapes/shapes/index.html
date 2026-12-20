@@ -43,60 +43,50 @@
   <div class="wb-head">
     <p class="crumbs"><a href="../index.html">Lineshapes</a> | The Shapes</p>
     <h1>Lineshapes: The Shapes</h1>
-    <p class="lead">Eight lineshapes at the same position and width. Sweep a shape parameter and watch where the line changes: at its top, in its tails, or on one side.</p>
+    <p class="lead">Eight lineshapes, on a normalised axis or an absolute one. Sweep a parameter and watch where the line changes: at its top, in its tails, or on one side.</p>
   </div>
 
   <div class="side-open">
     <section class="sgroup" data-g="shape">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The lineshape and its parameters. Click to fold"><span class="sg-name">shape</span><span class="sg-sum"></span></button></div>
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The lineshape and its own parameters. Click to fold"><span class="sg-name">shape</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
-        <label class="ctl wide" title="The lineshape. Each keeps its own parameters below; those of the other shapes are greyed out"><span>lineshape</span><select id="kind"></select></label>
-        <div class="ctl vctl" data-k="eta"></div>
-        <div class="ctl vctl" data-k="logRatio"></div>
-        <div class="ctl vctl" data-k="m"></div>
-        <div class="ctl vctl" data-k="tauOverSigma"></div>
-        <div class="ctl vctl" data-k="sigmaLn"></div>
-        <div class="ctl vctl" data-k="alpha"></div>
-        <div class="ctl vctl" data-k="beta"></div>
-        <div class="ctl vctl" data-k="n"></div>
+        <label class="ctl wide" title="The lineshape; below it the parameters it has"><span>lineshape</span><select id="kind"></select></label>
+        <div id="params"></div>
       </div>
     </section>
 
-    <section class="sgroup" data-g="scale">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="What is held the same when the shape changes. Click to fold"><span class="sg-name">scale</span><span class="sg-sum"></span></button></div>
+    <section class="sgroup" data-g="axis">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The axis the lines are drawn on, and what is held the same. Click to fold"><span class="sg-name">axis</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
-        <div class="ctl"><span class="seg" id="scale"><button type="button" data-v="height" title="every line has height 1: a shape parameter moves only the tails">same height</button><button type="button" data-v="area" title="every line has area 1: area in the tails comes from the top">same area</button></span></div>
+        <div class="ctl"><span class="seg" id="axis"><button type="button" data-v="normalised" title="u = (x − x₀)/w: every line at maximum 0 and width 1, only the shape is compared">normalised</button><button type="button" data-v="absolute" title="x itself: position, width and amount can be set and swept">absolute</button></span></div>
+        <div class="ctl"><span class="seg" id="scale"><button type="button" data-v="height" title="every line has the same height: a shape parameter moves only the tails">same height</button><button type="button" data-v="area" title="every line has the same area: area in the tails comes from the top">same area</button></span></div>
+        <div id="place"></div>
       </div>
     </section>
 
-    <section class="sgroup" data-g="sweep">
-      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The parameter that play sweeps back and forth over its range. Click to fold"><span class="sg-name">sweep</span><span class="sg-sum"></span></button></div>
+    <section class="sgroup" data-g="play">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Play sweeps one parameter back and forth over its range. Click to fold"><span class="sg-name">play</span><span class="sg-sum"></span></button></div>
       <div class="sg-body">
-        <label class="ctl wide" title="The parameter of the shape that play sweeps and panel 4 runs over"><span>parameter</span><select id="sweep"></select></label>
-        <div class="check-row"><button class="btn" id="play" type="button" title="Sweep the parameter back and forth over its range">play</button></div>
-        <div class="ctl"><span>tempo of play</span>
-          <span class="seg" id="tempoSeg"><button type="button" data-v="slow" title="once across in 8 s">slow</button><button type="button" data-v="normal" title="once across in 3 s">normal</button></span></div>
+        <label class="ctl wide" title="The parameter that play sweeps and panel 4 runs over"><span>sweep</span><select id="sweep"></select></label>
+        <div class="ctl"><span class="seg" id="playSeg"><button type="button" data-v="off" title="stop the sweep">off</button><button type="button" data-v="slow" title="once across in 8 s">slow</button><button type="button" data-v="fast" title="once across in 3 s">fast</button></span></div>
       </div>
     </section>
   </div>
 
   <div class="wb-center">
     <section class="panel">
-      <h3>1. The Line</h3>
+      <div class="title-row"><h3>1. The Line</h3><span class="seg view-seg tight" id="yscale"><button type="button" data-v="linear" title="a linear y axis: the top of the line">linear</button><button type="button" data-v="log" title="a log y axis over a wider stretch: the tails">log</button></span></div>
       <p class="sub" id="subLine"></p>
-      <div class="legend" id="legLine"></div>
       <canvas id="cLine"></canvas>
     </section>
     <section class="panel">
-      <h3>2. The Tails, on a Log Axis</h3>
-      <p class="sub" id="subLog"></p>
-      <div class="legend" id="legLog"></div>
-      <canvas id="cLog"></canvas>
+      <div class="title-row"><h3>2. Its Derivatives</h3><span class="seg view-seg tight" id="order"><button type="button" data-v="1" title="the first derivative: the slope">1st</button><button type="button" data-v="2" title="the second derivative: the curvature">2nd</button></span></div>
+      <p class="sub" id="subSlope"></p>
+      <canvas id="cSlope"></canvas>
     </section>
     <section class="panel">
       <h3>3. Area Beyond a Distance</h3>
       <p class="sub" id="subTails"></p>
-      <div class="legend" id="legTails"></div>
       <canvas id="cTails"></canvas>
     </section>
     <section class="panel">
