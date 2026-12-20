@@ -30,6 +30,10 @@ import { solve as systemsSolve, unitOf } from '../demos/mathematics/dual-numbers
 import { FUNCTIONS, FUNCTIONS2, derivatives, seconds, trace } from '../demos/mathematics/dual-numbers/functions.js';
 import { PROPANE, parameters, properties as prProperties, closed as prClosed, residual as prResidual, R as R_GAS } from '../demos/mathematics/dual-numbers/eos.js';
 import { bet as betFit, fit as lineFit, FITS, P0, RT, tPlot, bjh } from '../demos/characterisation/physisorption/methods.js';
+import * as LS from '../assets/lineshapes.js';
+import { KINDS as LS_KINDS, PARAM_DEFAULTS as LS_DEFAULTS, lineOf, curveOf, cdfOf, tailBeyond } from '../demos/mathematics/lineshapes/lines.js';
+import { fitLeastSquares } from '../demos/mathematics/lineshapes/fit.js';
+import { solve as practiceSolve, CASES as PRACTICE_CASES } from '../demos/mathematics/lineshapes/practice/model.js';
 
 const close = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} against ${b}`);
 const test = (name, fn) => { fn(); console.log(`ok   ${name}`); };
@@ -453,6 +457,39 @@ test('site tree: every page folder under demos/ is in sitemap.js, and every entr
     const pages = [`demos/${field}/${topic}/index.html`, ...dirs(`demos/${field}/${topic}/`).map(p => `demos/${field}/${topic}/${p}/index.html`)].filter(h => existsSync(new URL(h, root)));
     for (const h of pages) assert.ok(listed.includes(h), `${h} is missing from assets/sitemap.js`);
   }
+});
+
+test('lineshapes: the same values as lab_data_parser.kernels (scipy), to 10⁻⁶ (LA 10⁻³, both convolve numerically)', () => {
+  // reference values computed on 2026-12-20 with lab_data_parser.kernels and scipy.special
+  const rel = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol * Math.abs(b), `${what}: ${a} against ${b}`);
+  for (const [x, v] of [[-2, 1.9953222650189528], [2.5, 0.00040695201744495886], [6, 2.1519736712498913e-17]]) rel(LS.erfc(x), v, 2e-7, `erfc(${x})`);
+  for (const [x, v] of [[-1.2, 0.0736786987361237], [0, 0.778513840071453], [2, 0.04179520115435759]]) rel(LS.voigt(x, 0.2, 0.8, 0.6, 1.3), v, 1e-9, `voigt(${x})`);
+  for (const [x, v] of [[-0.4, 0.9351838142082489], [0.3, 1.3256176462796723]]) rel(LS.gaussianLorentzianProduct(x, 0.1, 1.3, 2, 0.3), v, 1e-6, `GL(${x})`);
+  for (const [x, v] of [[0, 0.6427893110447416], [20, 2.9979624360846613e-11], [60, 5.782319592799806e-33]]) rel(LS.exponentiallyModifiedGaussian(x, 0, 1, 0.8, 1.5), v, 1e-6, `EMG(${x})`);
+  rel(LS.exponentiallyModifiedGaussian(-0.4, 0, 1, -0.5, 1), 0.6920218439725577, 1e-6, 'EMG fronting');
+  for (const [x, v] of [[0.5, 0.2765021033856517], [2, 0.9973557010035818]]) rel(LS.logNormal(x, 2, 0.6, 3), v, 1e-12, `log-normal(${x})`);
+  const la = LS.lorentzianAsymmetric([0, 0.3, 2], 0, 1.2, 2, 1.53, 243, 243);
+  [1.0735925618236355, 1.3916274994157825, 0.14496357042080657].forEach((v, i) => rel(la[i], v, 1e-3, `LA ${i}`));
+  rel(LS.etaToAreaFraction(0.57), 0.6617180041692872, 1e-12, 'η 0.57 by height as area share');
+});
+
+test('lineshapes: every shape on its footing has its maximum at 0, width 1 and area 1', () => {
+  for (const kind of LS_KINDS) {
+    const L = lineOf(kind, LS_DEFAULTS), y = curveOf(L, [-1e-3, 0, 1e-3], 'height'), F = cdfOf(L);
+    close(y[1], 1, 1e-9, `${kind} height`); assert.ok(y[0] <= 1 && y[2] <= 1, `${kind} maximum at 0`);
+    close(F(1e9) - F(-1e9), 1, 1e-6, `${kind} area`);
+    close(1 - tailBeyond(L, 50) , 1, kind === 'gaussian' || kind === 'product' ? 1e-9 : 0.02, `${kind} area inside ±50 w`);
+  }
+  // the half maximum of the symmetric shapes is at ±½
+  for (const kind of ['gaussian', 'lorentzian', 'pseudoVoigt', 'voigt', 'product', 'asymmetric']) close(curveOf(lineOf(kind, LS_DEFAULTS), [0.5], 'height')[0], 0.5, 1e-4, `${kind} at ½`);
+});
+
+test('lineshapes: least squares returns the true lines from data without noise, and says when it converged', () => {
+  const xs = Array.from({ length: 201 }, (_, i) => -5 + i / 20), truth = p => xs.map(x => LS.gaussian(x, p[0], p[1], p[2]) + LS.gaussian(x, p[3], p[4], p[5]));
+  const ys = truth([-1, 1.2, 2, 1.5, 0.8, 1]);
+  const f = fitLeastSquares({ ys, model: truth, start: [-0.8, 1, 1.8, 1.3, 1, 1.1], lower: [-5, 0.1, 0, -5, 0.1, 0], upper: [5, 5, 10, 5, 5, 10] });
+  assert.ok(f.isConverged, 'converged'); [-1, 1.2, 2, 1.5, 0.8, 1].forEach((v, i) => close(f.params[i], v, 1e-5, `parameter ${i}`));
+  for (const c of PRACTICE_CASES) { const R = practiceSolve({ ...structuredClone(c.s), fitKind: 'same', noise: 0 }); if (!c.s.technique.startsWith('particles')) R.compare.forEach(q => close(q.errorArea, 0, 1e-3, `${c.id} ${q.key} area with the true shape and no noise`)); }
 });
 
 console.log('engines: all checks hold');

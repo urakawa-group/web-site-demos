@@ -65,6 +65,14 @@ export const SITE = [
           { title: 'An Equation of State', href: 'demos/mathematics/dual-numbers/state/index.html' },
         ],
       },
+      {
+        title: 'Lineshapes', href: 'demos/mathematics/lineshapes/index.html', pages: [
+          { title: 'At a Glance', href: 'demos/mathematics/lineshapes/overview/index.html' },
+          { title: 'The Shapes', href: 'demos/mathematics/lineshapes/shapes/index.html' },
+          { title: 'When Lines Overlap', href: 'demos/mathematics/lineshapes/overlap/index.html' },
+          { title: 'In Practice', href: 'demos/mathematics/lineshapes/practice/index.html' },
+        ],
+      },
     ],
   },
 ];

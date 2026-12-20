@@ -9,7 +9,8 @@ import { C, CHART } from '../../../../assets/tokens.js';
 import { plot, ticks, richText, rgba, heatmap, legend } from '../../../../assets/plot.js';
 import { frac, sum, callout, onPanel } from '../../../../assets/formulas.js';
 import { EQ_PSD, EQ_TCON } from '../formulas.js';
-import { rng, gauss } from '../../../../assets/linalg.js';
+import { rng } from '../../../../assets/linalg.js';
+import { gaussian } from '../../../../assets/lineshapes.js';
 import { INPUTS, T, NOISE_MAX, noiseSigma, at, disturbed as isDisturbed, solve } from './model.js';
 import { SHAPE_NAME } from '../stimulus.js';
 import {
@@ -312,7 +313,7 @@ function drawPhase() {
 
 /* panel 4: the harmonic content, or the whole spectrum as a map */
 const XS = Array.from({ length: 121 }, (_, i) => i * 0.5);
-const GA = XS.map(x => gauss(x, 20, 10)), GB = XS.map(x => gauss(x, 40, 10));
+const GA = XS.map(x => gaussian(x, 20, 10)), GB = XS.map(x => gaussian(x, 40, 10));
 /**
  * A diverging map in the manner of cmocean balance, built from the scheme:
  * white at zero, the line tone halfway, the darkest tone at the limit; blue

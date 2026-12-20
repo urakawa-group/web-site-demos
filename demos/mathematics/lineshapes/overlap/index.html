@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<!--
+  Lineshapes | When Lines Overlap: two lines of one shape, A at 0 with width 1 and B at a distance d with its own
+  height or area and width, and their sum. Four panels: the two lines and the sum with its maxima, valley and drop
+  line; over every distance from 0 to 3, the depth of the dip between the maxima (with a Gaussian and a Lorentzian
+  pair of the same ratios), the maxima of the sum against the true positions, and the share of its true area a drop
+  line at the valley gives each line. Play runs the distance back and forth.
+
+  Shapes (../../../../assets/lineshapes.js, the twin of lab_data_parser.kernels): Gaussian, Lorentzian, pseudo-Voigt
+  P = h [η L + (1 − η) G], Voigt G ⊛ L (Faddeeva function, Weideman 1994), CasaXPS GL(m), exponentially modified
+  Gaussian, log-normal, CasaXPS LA(α, β, n). Every shape is brought to its maximum and width by ../lines.js; areas
+  are exact, tails integrated numerically.
+
+  Equations: y(x) = a f(x) + b f((x − d)/r); two maxima where the sum has two local maxima (two equal Gaussians
+  from d = 2σ = 0.849 w, two equal Lorentzians from d = w/√3 = 0.577 w); drop line: the area on each side of the
+  valley. The cumulative areas for the drop line are integrated over t with u = tan t, so long tails count.
+
+  Sources: as on The Shapes, for the shapes themselves.
+
+  URL parameters: ?case=<id> picks the case.
+
+  Author: Julius Sommer, 2026-12-20.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lineshapes: When Lines Overlap</title>
+<link rel="stylesheet" href="../../../../assets/site.css">
+<link rel="modulepreload" href="../../../../assets/shell.js">
+<link rel="modulepreload" href="../../../../assets/tokens.js">
+<link rel="modulepreload" href="../../../../assets/formulas.js">
+<link rel="modulepreload" href="../../../../assets/plot.js">
+<link rel="modulepreload" href="../../../../assets/workbench.js">
+<link rel="modulepreload" href="../../../../assets/cite.js">
+<link rel="modulepreload" href="../../../../assets/util.js">
+<link rel="modulepreload" href="../../../../assets/lineshapes.js">
+<link rel="modulepreload" href="../lines.js">
+<link rel="modulepreload" href="../equations.js">
+<link rel="modulepreload" href="../draw.js">
+<link rel="modulepreload" href="model.js">
+</head>
+<body>
+<main class="page-wb" data-word="case">
+  <div class="wb-head">
+    <p class="crumbs"><a href="../index.html">Lineshapes</a> | When Lines Overlap</p>
+    <h1>Lineshapes: When Lines Overlap</h1>
+    <p class="lead">Two lines of one shape, and the only thing measured: their sum. Bring them together and see when the sum stops showing two maxima, where the maxima move, and what a drop line does to the areas.</p>
+  </div>
+
+  <div class="side-open">
+    <section class="sgroup" data-g="play">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="Play runs the distance of the two lines from 0 to 3 widths and back. Click to fold"><span class="sg-name">play</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="check-row"><button class="btn" id="play" type="button" title="Run the distance from 0 to 3 widths and back">play</button></div>
+        <div class="ctl"><span>tempo of play</span>
+          <span class="seg" id="tempoSeg"><button type="button" data-v="slow" title="once across in 8 s">slow</button><button type="button" data-v="normal" title="once across in 3 s">normal</button></span></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="pair">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The second line against the first. Click to fold"><span class="sg-name">the two lines</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <div class="ctl vctl" data-k="separation"></div>
+        <div class="ctl vctl" data-k="ratio"></div>
+        <div class="ctl vctl" data-k="widthRatio"></div>
+        <div class="ctl"><span class="seg" id="scale"><button type="button" data-v="height" title="B / A is the ratio of the heights">ratio of heights</button><button type="button" data-v="area" title="B / A is the ratio of the areas">ratio of areas</button></span></div>
+      </div>
+    </section>
+
+    <section class="sgroup" data-g="shape">
+      <div class="sg-head"><button type="button" class="sg-toggle" aria-expanded="true" title="The lineshape of both lines and its parameters. Click to fold"><span class="sg-name">shape</span><span class="sg-sum"></span></button></div>
+      <div class="sg-body">
+        <label class="ctl wide" title="The lineshape of both lines; the parameters of the other shapes are greyed out"><span>lineshape</span><select id="kind"></select></label>
+        <div class="ctl vctl" data-k="eta"></div>
+        <div class="ctl vctl" data-k="logRatio"></div>
+        <div class="ctl vctl" data-k="m"></div>
+        <div class="ctl vctl" data-k="tauOverSigma"></div>
+        <div class="ctl vctl" data-k="sigmaLn"></div>
+        <div class="ctl vctl" data-k="alpha"></div>
+        <div class="ctl vctl" data-k="beta"></div>
+        <div class="ctl vctl" data-k="n"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="wb-center">
+    <section class="panel">
+      <h3>1. Two Lines and Their Sum</h3>
+      <p class="sub" id="subPair"></p>
+      <div class="legend" id="legPair"></div>
+      <canvas id="cPair"></canvas>
+    </section>
+    <section class="panel">
+      <h3>2. The Dip Between the Maxima</h3>
+      <p class="sub" id="subDip"></p>
+      <div class="legend" id="legDip"></div>
+      <canvas id="cDip"></canvas>
+    </section>
+    <section class="panel">
+      <h3>3. Where the Maxima Are</h3>
+      <p class="sub" id="subMaxima"></p>
+      <div class="legend" id="legMaxima"></div>
+      <canvas id="cMaxima"></canvas>
+    </section>
+    <section class="panel">
+      <h3>4. What a Drop Line Gives</h3>
+      <p class="sub" id="subSplit"></p>
+      <div class="legend" id="legSplit"></div>
+      <canvas id="cSplit"></canvas>
+    </section>
+  </div>
+
+  <aside class="wb-side wb-right" aria-label="Values">
+    <span class="side-title">values</span>
+    <div class="readout-wrap"><table class="readout side" id="readout"></table></div>
+    <p class="side-note" id="sideNote"></p>
+  </aside>
+
+  <p class="note">Every number on this page is computed in the browser from the shapes themselves; none is a measurement.</p>
+</main>
+<script type="module" src="overlap.js"></script>
+</body>
+</html>

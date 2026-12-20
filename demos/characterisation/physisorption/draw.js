@@ -6,6 +6,7 @@
 import { C, CHART } from '../../../assets/tokens.js';
 import { plot, ticks, rgba, richText } from '../../../assets/plot.js';
 import { grip } from '../../../assets/workbench.js';
+import { logNormal } from '../../../assets/lineshapes.js';
 import { STP_TO_LIQ, W_HYST, widthAt, fillWidth, fillPressure } from './sorption.js';
 
 /**
@@ -31,7 +32,7 @@ const gas = v => v / STP_TO_LIQ;
 function ruler(p, at, y) { p.line([at, at], y, NOW, 1.2, [4, 3]); }
 
 /** dV/dlog₁₀w of a log-normal population at width w. */
-const density = (q, w) => q.V * Math.LN10 / (q.s * Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * (Math.log(w / q.w) / q.s) ** 2);
+const density = (q, w) => Math.LN10 * w * logNormal(w, q.w, q.s, q.V);   // dV/dlog₁₀w = ln 10 · w · dV/dw
 
 /**
  * The pore size distribution over the width on a log axis, with the IUPAC classes behind it. Each population in

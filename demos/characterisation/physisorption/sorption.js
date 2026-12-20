@@ -11,6 +11,7 @@
  * with x = p/p°. Lengths in nm, pore volumes as liquid in cm³ g⁻¹, areas in m² g⁻¹. The constants are those of
  * the Micromeritics TriStar report, so the analyses (methods.js) return the numbers such a report prints.
  */
+import { logNormal } from '../../../assets/lineshapes.js';
 export const A_KELVIN = 0.953;         // nm, 2γV_m/(RT) of N₂ at 77 K
 export const STP_TO_LIQ = 0.0015468;   // cm³ of liquid N₂ per cm³ of gas at STP
 export const SIGMA_N2 = 0.162;         // nm², area of one N₂ in the monolayer
@@ -60,7 +61,7 @@ export function transition(r, n = 2, film = FILMS.hj) {
 export function lognormal(median, s, volume, n = 120) {
   const w = new Float64Array(n), v = new Float64Array(n), dens = new Float64Array(n), a = Math.log(median) - 4 * s, d = 8 * s / (n - 1);
   let sum = 0;
-  for (let i = 0; i < n; i++) { const lw = a + i * d; w[i] = Math.exp(lw); v[i] = Math.exp(-0.5 * ((lw - Math.log(median)) / s) ** 2); sum += v[i]; }
+  for (let i = 0; i < n; i++) { const lw = a + i * d; w[i] = Math.exp(lw); v[i] = w[i] * logNormal(w[i], median, s); sum += v[i]; }   // volume per step in ln w: w · dV/dw
   for (let i = 0; i < n; i++) { v[i] *= volume / sum; dens[i] = v[i] / (d / Math.LN10); }
   return { w, v, dens };
 }

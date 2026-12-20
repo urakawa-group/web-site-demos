@@ -39,6 +39,10 @@ import { CASES as ISO_CASES, solve as isoSolve } from '../demos/characterisation
 import { CASES as ANA_CASES, solve as anaSolve } from '../demos/characterisation/physisorption/analysis/model.js';
 import { CASES as HOW_CASES, solve as howSolve } from '../demos/characterisation/physisorption/steps/model.js';
 import { FILMS, STP_TO_LIQ, transition } from '../demos/characterisation/physisorption/sorption.js';
+import { CASES as LS_SHAPE_CASES, solve as lsShapeSolve } from '../demos/mathematics/lineshapes/shapes/model.js';
+import { CASES as LS_PAIR_CASES, solve as lsPairSolve } from '../demos/mathematics/lineshapes/overlap/model.js';
+import { CASES as LS_PRACTICE_CASES, solve as lsPracticeSolve } from '../demos/mathematics/lineshapes/practice/model.js';
+import { lineOf as lsLineOf } from '../demos/mathematics/lineshapes/lines.js';
 
 const verbose = process.argv.includes('-v');
 const caseS = id => structuredClone(CASES.find(c => c.id === id).s);
@@ -665,6 +669,36 @@ const win = a => a.present.map(p => [p.indexOf(true), p.lastIndexOf(true)]);
   { const R = at('heat'), c = at('critical'); check('eos-heat', 'the same state, both units on T: residual c_v 4.8 J mol⁻¹ K⁻¹; one part is −S_res', `${R.at.cvRes}, ${R.at.parts.TT[1]}, ${R.at.sRes}`, cs('heat').seed === 'TT' && R.v === c.v && R.at.cvRes.toFixed(1) === '4.8' && R.at.parts.TT[1] === -R.at.sRes && R.at.parts.TT[1] === R.at.parts.TT[2]); }
   { const R = at('unstable'); check('eos-unstable', '300 K, 224 cm³ mol⁻¹: −9.7 bar, pressure rising with volume, negative compressibility, not stable', `${R.at.p / bar}, ${R.at.pv}, ${R.at.kappaT}`, Math.round(R.v * cm3) === 224 && (R.at.p / bar).toFixed(1) === '-9.7' && R.at.pv > 0 && R.at.kappaT < 0 && !R.at.stable && R.off < 1e-12); }
   { const R = at('inversion'), dense = at('inversion', { lv: 2 }); check('eos-inversion', '600 K, 316 cm³ mol⁻¹: T α − 1 = +0.75; sign changes at about 115 cm³ mol⁻¹, warming below', `${R.at.jt}, ${R.zero.map(z => 10 ** z)}, ${dense.at.jt}`, cs('inversion').T === 600 && cs('inversion').prop === 'jt' && Math.round(R.v * cm3) === 316 && R.at.jt.toFixed(2) === '0.75' && R.zero.length === 1 && near(10 ** R.zero[0], 115, 2) && dense.at.jt < 0); } }
+
+// Lineshapes · The Shapes
+{ const at = (id, change = {}) => lsShapeSolve({ ...structuredClone(LS_SHAPE_CASES.find(c => c.id === id).s), ...change }), pc = v => (100 * v).toFixed(1);
+  { const R = at('gaussian'); check('ls-gaussian', 'at 2w 1.5 · 10⁻⁵ of its height; practically no area beyond', `${R.table.above}, ${R.table.tail2}`, R.table.above.toExponential(1) === '1.5e-5' && R.table.tail2 < 1e-5); }
+  { const R = at('lorentzian'), G = at('gaussian'); check('ls-lorentzian', 'at 2w 5.9 % of its height, 3855 times the Gaussian; 15.6 % of the area beyond', `${R.table.above}, ${R.table.above / G.table.above}, ${R.table.tail2}`, pc(R.table.above) === '5.9' && Math.round(R.table.above / G.table.above) === 3855 && pc(R.table.tail2) === '15.6'); }
+  { const R = at('pseudoVoigt'); check('ls-pseudoVoigt', 'height at area 1 from 0.939 (η 0) to 0.637 (η 1)', `${R.across[0].height}, ${R.across.at(-1).height}`, R.across[0].v === 0 && R.across.at(-1).v === 1 && R.across[0].height.toFixed(3) === '0.939' && R.across.at(-1).height.toFixed(3) === '0.637'); }
+  { const R = at('pseudoVoigtArea'); check('ls-pseudoVoigtArea', 'at η = 1 the top is 0.637, a third lower than the Gaussian', `${R.across.at(-1).height}`, R.across.at(-1).height.toFixed(3) === '0.637' && Math.abs(1 - R.across.at(-1).height / R.across[0].height - 1 / 3) < 0.02); }
+  { const L = lsLineOf('voigt', { logRatio: 0 }); check('ls-voigt', 'at equal widths 1.64 times as wide as either; ratio from 1/30 to 30', `${L.fwhm / 0.5}`, (L.fwhm / 0.5).toFixed(2) === '1.64' && Math.abs(10 ** -1.5 - 1 / 30) < 0.002); }
+  { const R = at('product'); check('ls-product', 'GL(30): 0.003 % of the area beyond 2w', `${R.table.tail2}`, (100 * R.table.tail2).toFixed(3) === '0.003' && LS_SHAPE_CASES.find(c => c.id === 'product').s.m === 0.3); }
+  { const R = at('emg'); check('ls-emg', 'τ = σ: the mean 0.10 w behind the maximum', `${R.centres.mean}`, R.centres.mean.toFixed(2) === '0.10'); }
+  { const R = at('logNormal'); check('ls-logNormal', 's = 0.5: median 0.23 w, mean 0.36 w above the maximum', `${R.centres.median}, ${R.centres.mean}`, R.centres.median.toFixed(2) === '0.23' && R.centres.mean.toFixed(2) === '0.36'); }
+  { const R = at('asymmetric'); check('ls-asymmetric', 'LA(1.53, 243): 3.0 % of the area beyond 2w', `${R.table.tail2}`, pc(R.table.tail2) === '3.0'); } }
+
+// Lineshapes · When Lines Overlap
+{ const at = (id, change = {}) => lsPairSolve({ ...structuredClone(LS_PAIR_CASES.find(c => c.id === id).s), ...change }), w = v => v.toFixed(3);
+  { const R = at('gaussians'); check('ls-gaussians', 'one width apart: two maxima, dip 7 %; two maxima from 0.849 widths', `${R.now.maxima.length}, ${R.now.dip}, ${R.resolved.line}`, R.now.maxima.length === 2 && Math.round(100 * R.now.dip) === 7 && w(R.resolved.line) === '0.849'); }
+  { const R = at('lorentzians'), G = at('gaussians'), far = at('lorentzians', { separation: 3 }); check('ls-lorentzians', 'two maxima from 0.577; deeper dip than the Gaussians; three widths apart 10 % beyond the valley', `${R.resolved.line}, ${R.now.dip}, ${far.farSide.a}`, w(R.resolved.line) === '0.577' && R.now.dip > G.now.dip && Math.round(100 * far.farSide.a) === 10); }
+  { const R = at('shoulder'); check('ls-shoulder', 'one maximum; B shows its own from 1.27 widths', `${R.now.maxima.length}, ${R.resolved.line}`, R.now.maxima.length === 1 && R.resolved.line.toFixed(2) === '1.27'); }
+  { const R = at('pulled'); check('ls-pulled', '1.2 apart, read off 1.14, 5 % too small', `${R.readSeparation}`, R.readSeparation.toFixed(2) === '1.14' && Math.round(100 * (1 - R.readSeparation / 1.2)) === 5); }
+  { const R = at('tailing'); check('ls-tailing', 'drop line: first 87 %, second 126 %', `${R.splitNow.a}, ${R.splitNow.b}`, Math.round(100 * R.splitNow.a) === 87 && Math.round(100 * R.splitNow.b) === 126); }
+  { const R = at('unequalWidth'), one = at('unequalWidth', { widthRatio: 1 }); check('ls-unequalWidth', 'two maxima, from 0.74 widths; at width ratio 1 from 1.20', `${R.now.maxima.length}, ${R.resolved.line}, ${one.resolved.line}`, R.now.maxima.length === 2 && R.resolved.line.toFixed(2) === '0.74' && one.resolved.line.toFixed(2) === '1.20'); } }
+
+// Lineshapes · In Practice
+{ const at = (id, change = {}) => lsPracticeSolve({ ...structuredClone(LS_PRACTICE_CASES.find(c => c.id === id).s), ...change }), pc = v => Math.round(100 * v), q = (R, k) => R.compare.find(c => c.key === k);
+  { const R = at('gc'); check('ls-gc', 'Gaussians: A area −14 %, B 30 % too wide and +22 % area; mean of A 0.015 min after its maximum', `${q(R, 'a').errorArea}, ${q(R, 'b').errorFwhm}, ${q(R, 'b').errorArea}, ${R.reading.retentionMean[0] - 3.3}`, pc(q(R, 'a').errorArea) === -14 && pc(q(R, 'b').errorFwhm) === 30 && pc(q(R, 'b').errorArea) === 22 && (R.reading.retentionMean[0] - 3.3).toFixed(3) === '0.015' && R.fit.isConverged); }
+  { const R = at('ir'), P = at('ir', { fitKind: 'pseudoVoigt' }); check('ls-ir', 'Gaussians: areas −15 % and −10 %, ratio 0.71 for 0.67; pseudo-Voigt η 0.58 at the noise', `${q(R, 'a').errorArea}, ${q(R, 'b').errorArea}, ${R.reading.ratioFit}, ${P.eta}, ${P.fit.rms / P.noiseLevel}`, pc(q(R, 'a').errorArea) === -15 && pc(q(R, 'b').errorArea) === -10 && R.reading.ratioFit.toFixed(2) === '0.71' && R.reading.ratioTrue.toFixed(2) === '0.67' && P.eta.toFixed(2) === '0.58' && P.fit.rms / P.noiseLevel < 1.1); }
+  { const R = at('xps'); check('ls-xps', 'GL(30): widths +8 % and +10 %, areas −7 % and −6 %, ratio 0.51', `${q(R, 'a').errorFwhm}, ${q(R, 'b').errorFwhm}, ${q(R, 'a').errorArea}, ${q(R, 'b').errorArea}, ${R.reading.ratioFit}`, pc(q(R, 'a').errorFwhm) === 8 && pc(q(R, 'b').errorFwhm) === 10 && pc(q(R, 'a').errorArea) === -7 && pc(q(R, 'b').errorArea) === -6 && R.reading.ratioFit.toFixed(2) === '0.51'); }
+  { const R = at('xrd'), P = at('xrd', { fitKind: 'pseudoVoigt' }); check('ls-xrd', '10.2 nm true; Gaussian 0.90°, 12.5 % wide, 9.0 nm, area −17 %; pseudo-Voigt η 0.60, 10.2 nm', `${R.reading.scherrer.true}, ${q(R, 'a').fit.fwhm}, ${q(R, 'a').errorFwhm}, ${R.reading.scherrer.fit}, ${q(R, 'a').errorArea}, ${P.eta}, ${P.reading.scherrer.fit}`, R.reading.scherrer.true.toFixed(1) === '10.2' && q(R, 'a').fit.fwhm.toFixed(2) === '0.90' && (100 * q(R, 'a').errorFwhm).toFixed(1) === '12.5' && R.reading.scherrer.fit.toFixed(1) === '9.0' && pc(q(R, 'a').errorArea) === -17 && P.eta.toFixed(2) === '0.60' && P.reading.scherrer.fit.toFixed(1) === '10.2'); }
+  { const R = at('particles'); check('ls-particles', 'mean 9.3 counted, 9.4 true, 8.7 from a Gaussian; bins of 0.75 nm', `${R.reading.meanCounted}, ${R.reading.meanTrue}, ${R.reading.meanFit}, ${R.step}`, R.reading.meanCounted.toFixed(1) === '9.3' && R.reading.meanTrue.toFixed(1) === '9.4' && R.reading.meanFit.toFixed(1) === '8.7' && R.step === 0.75); }
+  { const R = at('pores'); check('ls-pores', 'Gaussians: narrow −17 %, broad +12 % of pore volume', `${q(R, 'a').errorArea}, ${q(R, 'b').errorArea}`, pc(q(R, 'a').errorArea) === -17 && pc(q(R, 'b').errorArea) === 12); } }
 
 assert.equal(failed, 0, `${failed} statement(s) of the case texts no longer hold`);
 console.log('claims: all case texts hold');

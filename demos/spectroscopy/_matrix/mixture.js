@@ -25,7 +25,8 @@
  *   Baseline: a slope over the spectral range that grows linearly in time.
  *   Noise: Gaussian, standard deviation sigma, from a seeded generator.
  */
-import { rng, gauss } from '../../../assets/linalg.js';
+import { rng } from '../../../assets/linalg.js';
+import { gaussian, erf } from '../../../assets/lineshapes.js';
 
 export const AXES = {
   generic: { from: 0, to: 60, label: 'spectral position / –', name: 'generic, 0 to 60', ticks: [0, 10, 20, 30, 40, 50].map(v => [v, String(v)]), shape: 'band' },
@@ -40,12 +41,6 @@ export const T_END = 60;
 export const gridOf = axis => { const a = AXES[axis]; return Array.from({ length: NPTS }, (_, j) => a.from + (a.to - a.from) * j / (NPTS - 1)); };
 export const spanOf = axis => Math.abs(AXES[axis].to - AXES[axis].from);
 
-/** The error function, Abramowitz & Stegun 7.1.26 (absolute error below 1.5e-7). */
-export function erf(x) {
-  const t = 1 / (1 + 0.3275911 * Math.abs(x));
-  const y = 1 - t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-x * x);
-  return x >= 0 ? y : -y;
-}
 /**
  * One species' spectrum at x. A band: h · Gaussian of FWHM w at c. An edge,
  * normalised as XAS spectra are: an error-function step from 0 to 1 centred
@@ -54,8 +49,8 @@ export function erf(x) {
  * spectrum starts at 0 and ends at 1.
  */
 export function shapeAt(axis, x, c, w, h) {
-  if (AXES[axis].shape === 'edge') return 0.5 * (1 + erf((x - c) / (w / 4))) + h * gauss(x, c + w / 2, w);
-  return h * gauss(x, c, w);
+  if (AXES[axis].shape === 'edge') return 0.5 * (1 + erf((x - c) / (w / 4))) + gaussian(x, c + w / 2, w, h);
+  return gaussian(x, c, w, h);
 }
 
 /** A species' centre, width and shift carried from one axis to another, as the MES cases page does. */

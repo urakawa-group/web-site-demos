@@ -240,8 +240,9 @@ should understand the idea by changing something and watching the response.
   underscore: `demos/spectroscopy/_matrix/` holds the mock mixture, its
   controls, the data panel, the shared equations and EFA for the Rank and
   MCR-ALS pages. What only one topic uses stays in that topic (`rank/rank.js`,
-  `rank/technique.js`, `mcr-als/als.js`, `mes-psd/stimulus.js`). Noise (`rng`) and a Gaussian
-  band (`gauss`) are in `assets/linalg.js`. A general drawing helper goes to `assets/plot.js`.
+  `rank/technique.js`, `mcr-als/als.js`, `mes-psd/stimulus.js`). Noise (`rng`) is in `assets/linalg.js`;
+  every lineshape (a Gaussian band, a log-normal population, an error-function edge) is in
+  `assets/lineshapes.js`, the twin of `lab_data_parser.kernels`, and nowhere else. A general drawing helper goes to `assets/plot.js`.
 - **Slow work runs in a worker.** What can take longer than about 0.1 s
   does not run on the page's thread: a `worker.js` beside the page calls its
   `model.js`, and `background()` in `assets/background.js` posts the job,

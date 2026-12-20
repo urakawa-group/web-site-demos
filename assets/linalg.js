@@ -243,5 +243,3 @@ export function rng(seed) {
   const u = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   return () => Math.sqrt(-2 * Math.log(u() || 1e-12)) * Math.cos(2 * Math.PI * u());
 }
-/** A Gaussian band of height 1 at c with the full width at half maximum w. */
-export const gauss = (x, c, w) => Math.exp(-4 * Math.LN2 * ((x - c) / w) ** 2);

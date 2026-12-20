@@ -4,7 +4,8 @@
  * demodulation. No drawing and no document in here, so tests/claims.mjs can
  * run every case and check what its text says.
  */
-import { rng, gauss } from '../../../../assets/linalg.js';
+import { rng } from '../../../../assets/linalg.js';
+import { gaussian } from '../../../../assets/lineshapes.js';
 import { uAt, firstOrder } from '../stimulus.js';
 
 /* ---------------------------------------------------------------------------
@@ -216,7 +217,7 @@ export function solve(st, seed = 1) {
   for (let x = ax.from; ax.step > 0 ? x <= ax.to + 1e-9 : x >= ax.to - 1e-9; x += ax.step) xs.push(x);
   const nx = xs.length;
   const banded = on.filter(s => s.band);
-  const shapes = Object.fromEntries(banded.map(s => [s.key, xs.map(x => gauss(x, s.band[0], s.band[1]))]));
+  const shapes = Object.fromEntries(banded.map(s => [s.key, xs.map(x => gaussian(x, s.band[0], s.band[1]))]));
   const centre = Object.fromEntries(banded.map(s => [s.key, xs.reduce((b, x, i) => (Math.abs(x - s.band[0]) < Math.abs(xs[b] - s.band[0]) ? i : b), 0)]));
   const sigma = sigmaFromSlider(st.noise), g = rng(seed);
   const fold = Array.from({ length: M }, () => new Float64Array(nx));

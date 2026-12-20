@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!--
+  Lineshapes: the topic page. The shapes of a line or a distribution along one axis, brought to one position and
+  width (shapes/); two lines that overlap and what their sum shows (overlap/); lines as six techniques measure them,
+  fitted with the right shape or a wrong one (practice/); and every case at a glance (overview/). The pages share
+  the shapes (../../../assets/lineshapes.js, the twin of lab_data_parser.kernels), their footing and measures
+  (lines.js), the fit (fit.js), the drawing (draw.js) and the equation boxes (equations.js).
+  Author: Julius Sommer, 2026-12-20.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lineshapes: Lines and Distributions on Any Axis</title>
+<link rel="stylesheet" href="../../../assets/site.css">
+</head>
+<body>
+<main class="page-demo">
+  <p class="crumbs"><a href="../../../index.html">Demos</a> | Mathematics</p>
+  <h1>Lineshapes</h1>
+  <p class="lead">The shape of a line or a distribution along one axis: a band in a spectrum, a reflection, a chromatographic peak, a size distribution. The same few functions describe them all. First the shapes; then two lines that overlap; then lines as techniques measure them, fitted with the right shape or a wrong one.</p>
+  <div class="cards">
+    <a class="card" href="overview/index.html">
+      <span class="card-title">At a Glance</span>
+      <span class="card-desc">Every case of the three pages as a small plot, in three sections: the shapes, two lines that overlap, and the lines in practice. No settings; a click opens the case.</span>
+    </a>
+    <a class="card" href="shapes/index.html">
+      <span class="card-title">1. The Shapes</span>
+      <span class="card-desc">Gaussian, Lorentzian, pseudo-Voigt, Voigt, the GL product of XPS, the exponentially modified Gaussian, the log-normal and the asymmetric Lorentzian LA, at one position and width. Sweep a parameter and watch the line: its top, its tails on a log axis, the area beyond each distance, and its height at equal area. Nine cases.</span>
+    </a>
+    <a class="card" href="overlap/index.html">
+      <span class="card-title">2. When Lines Overlap</span>
+      <span class="card-desc">Two lines of any shape and their sum. Run the distance from 0 to 3 widths: when the sum shows two maxima (0.849 widths for Gaussians, 0.577 for Lorentzians), where the maxima sit against the lines, and what a drop line at the valley gives each area. Six cases.</span>
+    </a>
+    <a class="card" href="practice/index.html">
+      <span class="card-title">3. In Practice</span>
+      <span class="card-desc">Tailing GC peaks, two formate bands in DRIFTS, a Ti 2p doublet in XPS, an XRD reflection and its Scherrer size, counted particles and two pore populations, each fitted with the right shape or a wrong one. The residual, and how far positions, widths and areas move. Six cases.</span>
+    </a>
+  </div>
+</main>
+<script type="module">
+  import { initShell } from '../../../assets/shell.js';
+  initShell({ page: 'demos' });
+</script>
+</body>
+</html>
