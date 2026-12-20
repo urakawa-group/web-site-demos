@@ -49,7 +49,7 @@ export function limitsOf(technique) {
   return {
     ...Object.fromEntries(Object.keys(PARAM_DEFAULTS).map(k => [k, [paramOf(k).min, paramOf(k).max]])),
     positionA: [a, b], positionB: [a, b], fwhmA: [span / 200, span / 2], fwhmB: [span / 200, span / 2],
-    areaA: [0, 1e4], areaB: [0, 1e4], noise: [0, 0.2], count: [20, 5000], seed: [1, 999],
+    areaA: [0, 1e7], areaB: [0, 1e7], noise: [0, 0.2], count: [20, 5000], seed: [1, 999],
   };
 }
 

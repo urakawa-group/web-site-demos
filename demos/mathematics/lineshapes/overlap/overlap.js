@@ -18,11 +18,11 @@ layout();
 const TWO = 'Two Lines and Their Sum', DROP = 'Drop Line';
 const EQUATIONS = [onPanel(EQ_TWO_LINES, [1, 2, 3]), onPanel(EQ_DROP_LINE, 4), ...KINDS.map(k => EQ_OF[k])];
 const GENERAL = `<h2>What This Page Shows</h2>
-  <p>Two lines of one shape, A with its maximum at 0 and width 1, B at a distance <i>d</i>, with its own height or area and width. Only their sum is measured. Panel 1 is the two lines and the sum; panels 2 to 4 follow the sum over every distance from 0 to 3 widths: how deep the dip between its maxima is, where its maxima are against where the lines are, and what a drop line at the valley gives each line.</p>
+  <p>Two lines of one shape, A with its maximum at 0 and width 1, B at a distance <i>d</i> from it, right of A when positive and left when negative, with its own height or area and width. Only their sum is measured. Panel 1 is the two lines and the sum; panels 2 to 4 follow the sum over every distance from −3 to 3 widths: how deep the dip between its maxima is, where its maxima are against where the lines are, and what a drop line at the valley gives each line.</p>
   <p>The distance at which a sum first shows two maxima depends on the shape, not only on the width: a Lorentzian is narrower at the top than a Gaussian of the same width and shows two maxima sooner, but its tails reach farther into the neighbour. A maximum that can be seen is not a line that can be measured.</p>
   <h2>Using the Plots</h2>
   <p>The switch on panel 1 shows the first or the second derivative of the lines instead. The second derivative is the usual way to find a line hidden under another: a line too close to show a maximum of its own can still give the sum a dip of its own there (green marks).</p>
-  <p>Play runs the distance from 0 to 3 and back, slowly or fast; or drag the green ruler in panel 2, 3 or 4. In panel 1 the dots are the maxima of the sum and the green dot with its dashed line the valley and its drop line. Pick the shape and set the second line on the left. A case only sets values; hover it for what it shows.</p>`;
+  <p>Play moves B from −3 to 3 and back, slowly or fast; or drag the green ruler in panel 2, 3 or 4. In panel 1 the dots are the maxima of the sum and the green dot with its dashed line the valley and its drop line. Pick the shape and set where B is, its height or area and its width on the left. For a shape that leans to one side, B in front of A and B in its tail are not the same. A case only sets values; hover it for what it shows.</p>`;
 
 /* ---------------------------------------------------------------------------
    Engine
@@ -35,8 +35,10 @@ function compute() { R = solve(state.s, cache); }
 /* ---------------------------------------------------------------------------
    Drawing
    --------------------------------------------------------------------------- */
-const lab = (v, d = 1) => String(+v.toFixed(d)), D = [0, 3];
+const lab = (v, d = 1) => String(+v.toFixed(d)), D = [-3, 3];
 const plots = {};
+/** +1 when B is right of A, −1 when left: the names go on the outer side of each line. */
+const outer = () => (state.s.separation < 0 ? -1 : 1);
 const rulerAt = (p, top) => { const d = state.s.separation; p.line([d, d], top, LOOK.now, 1.2, [4, 3]); };
 
 /** The shape and its parameters, as the name in the corner of the panels. */
@@ -56,7 +58,8 @@ function drawSlopes(cv, sc) {
   p.line(R.xs, R.slopes.sum[key], LOOK.sum, CHART.lineData * 1.4);
   if (key === 'second') for (const x of R.hidden) { p.line([x, x], [-lim, -0.85 * lim], LOOK.now, 2); }
   cornerNames(p, [[title(), LOOK.sum], [`${key} derivative`, LOOK.data]]);
-  nameLines(p, [{ xs: R.xs, ys: R.slopes.A[key], at: -0.9, text: 'A', color: LOOK.a, align: 'right' }, { xs: R.xs, ys: R.slopes.B[key], at: state.s.separation + 1.1 * state.s.widthRatio, text: 'B', color: LOOK.b, align: 'left' }]);
+  const o = outer();
+  nameLines(p, [{ xs: R.xs, ys: R.slopes.A[key], at: -0.9 * o, text: 'A', color: LOOK.a, align: o > 0 ? 'right' : 'left' }, { xs: R.xs, ys: R.slopes.B[key], at: state.s.separation + 1.1 * o * state.s.widthRatio, text: 'B', color: LOOK.b, align: o > 0 ? 'left' : 'right' }]);
   p.axes();
   plots.pair = p;
 }
@@ -74,7 +77,8 @@ function drawPair(cv, sc) {
     p.dot(R.now.valley, R.sum[i], LOOK.now);
   }
   for (const m of R.now.maxima) p.dot(m, R.sum[Math.round((m - X_RANGE[0]) * 100)], LOOK.sum);
-  nameLines(p, [{ xs: R.xs, ys: R.A, at: -0.9, text: 'A', color: LOOK.a, align: 'right' }, { xs: R.xs, ys: R.B, at: s.separation + 0.9 * s.widthRatio, text: 'B', color: LOOK.b, align: 'left' }, { xs: R.xs, ys: R.sum, at: s.separation + 1.6 * s.widthRatio, text: 'sum', color: LOOK.sum, align: 'left' }]);
+  const o = outer(), side = o > 0 ? ['right', 'left'] : ['left', 'right'];
+  nameLines(p, [{ xs: R.xs, ys: R.A, at: -0.9 * o, text: 'A', color: LOOK.a, align: side[0] }, { xs: R.xs, ys: R.B, at: s.separation + 0.9 * o * s.widthRatio, text: 'B', color: LOOK.b, align: side[1] }, { xs: R.xs, ys: R.sum, at: s.separation + 1.6 * o * s.widthRatio, text: 'sum', color: LOOK.sum, align: side[1] }]);
   cornerNames(p, [[title(), LOOK.sum]]);
   p.axes();
   plots.pair = p;
@@ -87,7 +91,7 @@ function drawDip(cv, sc) {
   if (refs.includes('gaussian')) p.line(R.separations, R.dips.gaussian, LOOK.reference, CHART.lineThin, LOOK.gaussianDash);
   if (refs.includes('lorentzian')) p.line(R.separations, R.dips.lorentzian, LOOK.reference, CHART.lineThin, LOOK.lorentzianDash);
   p.line(R.separations, R.dips.line, LOOK.sum, CHART.lineData * 1.4);
-  if (Number.isFinite(R.resolved.line)) { p.line([R.resolved.line, R.resolved.line], [0, 0.06], LOOK.sum, 1.5); p.text(`${num(R.resolved.line, 2)}`, R.resolved.line + 0.04, 0.05, LOOK.sum, 'left'); }
+  if (Number.isFinite(R.resolved.line)) { p.line([R.resolved.line, R.resolved.line], [0, 0.06], LOOK.sum, 1.5); p.text(`${num(R.resolved.line, 2)}`, R.resolved.line + Math.sign(R.resolved.line) * 0.04, 0.05, LOOK.sum, R.resolved.line < 0 ? 'right' : 'left'); }
   rulerAt(p, [0, 1]); p.dot(state.s.separation, R.now.dip, LOOK.sum);
   cornerNames(p, [[title(), LOOK.sum]]);
   nameLines(p, [{ xs: R.separations, ys: R.dips.lorentzian, at: 2.7, text: 'Lorentzian', color: LOOK.reference, below: true }, { xs: R.separations, ys: R.dips.gaussian, at: 2.2, text: 'Gaussian', color: LOOK.reference, align: 'right' }].filter(it => refs.includes(it.text.toLowerCase())));
@@ -97,11 +101,11 @@ function drawDip(cv, sc) {
 
 /** Panel 3: the maxima of the sum over the distance, against where A and B really are. */
 function drawMaxima(cv, sc) {
-  const p = plot(cv, { x: D, y: [-0.5, 3.5], xlabel: 'distance *d* / *w*_A_', ylabel: 'position / *w*_A_', xticks: ticks(...D, 6, v => lab(v)), yticks: ticks(-0.5, 3.5, 4, v => lab(v)), scale: sc });
+  const p = plot(cv, { x: D, y: [-3.5, 3.5], xlabel: 'distance *d* / *w*_A_', ylabel: 'position / *w*_A_', xticks: ticks(...D, 6, v => lab(v)), yticks: ticks(-3, 3, 6, v => lab(v)), scale: sc });
   p.line(D, [0, 0], LOOK.a, CHART.lineThin, CHART.dash);
   p.line(D, D, LOOK.b, CHART.lineThin, CHART.dash);
   R.sweep.forEach((q, i) => { for (const m of q.maxima) p.dot(R.separations[i], m, LOOK.sum, 2); });
-  rulerAt(p, [-0.5, 3.5]);
+  rulerAt(p, [-3.5, 3.5]);
   for (const m of R.now.maxima) p.dot(state.s.separation, m, LOOK.now, 4.5);
   nameLines(p, [{ xs: D, ys: [0, 0], at: 2.6, text: 'A', color: LOOK.a, below: true }, { xs: D, ys: D, at: 2.4, text: 'B', color: LOOK.b, align: 'right' }]);
   cornerNames(p, [['maxima of the sum', LOOK.sum]]);
@@ -126,11 +130,11 @@ function drawSplit(cv, sc) {
   // each name on the side of its line away from the other, where the two are farthest apart
   const A = named('a'), B = named('b');
   let at = A.xs[0] ?? 2, gap = -1;
-  A.xs.forEach((x, i) => { const g = Math.abs(A.ys[i] - B.ys[i]); if (g > gap && x > 0.3 && x < 2.6) { gap = g; at = x; } });
+  A.xs.forEach((x, i) => { const g = Math.abs(A.ys[i] - B.ys[i]); if (g > gap && outer() * x > 0.3 && outer() * x < 2.6) { gap = g; at = x; } });
   const aAbove = A.ys[A.xs.indexOf(at)] >= B.ys[B.xs.indexOf(at)];
-  nameLines(p, [{ ...A, at, text: 'A, left of the valley', color: LOOK.a, align: 'left', below: !aAbove }, { ...B, at, text: 'B, right of it', color: LOOK.b, align: 'left', below: aAbove }]);
+  nameLines(p, [{ ...A, at, text: 'A', color: LOOK.a, align: 'left', below: !aAbove }, { ...B, at, text: 'B', color: LOOK.b, align: 'left', below: aAbove }]);
   rulerAt(p, [0, 2]);
-  if (!R.splitNow) p.text('one maximum: no valley to drop a line from', 1.5, 1.7, LOOK.data, 'center', undefined, false);
+  if (!R.splitNow) p.text('one maximum: no valley to drop a line from', 0, 1.7, LOOK.data, 'center', undefined, false);
   p.axes(); grip(p, p.X(state.s.separation), LOOK.now);
   plots.split = p;
 }
@@ -155,14 +159,14 @@ function drawTable() {
   r += tipRow('distance read off', Number.isFinite(R.readSeparation) ? `${num(R.readSeparation, 3)} <i>w</i>` : '–', 'Distance between the two maxima of the sum: what is read off the curve. The true distance is <i>d</i>.', TWO, eq);
   r = tableGroup(r, LOOK.sum);
   let g = head('two maxima from');
-  g += tipRow(shortName(s.kind), Number.isFinite(R.resolved.line) ? `${num(R.resolved.line, 3)} <i>w</i>` : '> 3 <i>w</i>', 'The smallest distance at which the sum has two maxima, for these two lines.', TWO, eq);
-  if (s.kind !== 'gaussian') g += tipRow('Gaussian', `${num(R.resolved.gaussian, 3)} <i>w</i>`, 'The same for two Gaussians of the same ratios: 0.849 for equal lines.', TWO, eq);
-  if (s.kind !== 'lorentzian') g += tipRow('Lorentzian', `${num(R.resolved.lorentzian, 3)} <i>w</i>`, 'The same for two Lorentzians: 0.577 for equal lines.', TWO, eq);
+  g += tipRow(shortName(s.kind), Number.isFinite(R.resolved.line) ? `${num(Math.abs(R.resolved.line), 3)} <i>w</i>` : '> 3 <i>w</i>', 'The smallest distance at which the sum has two maxima, for these two lines.', TWO, eq);
+  if (s.kind !== 'gaussian') g += tipRow('Gaussian', `${num(Math.abs(R.resolved.gaussian), 3)} <i>w</i>`, 'The same for two Gaussians of the same ratios: 0.849 for equal lines.', TWO, eq);
+  if (s.kind !== 'lorentzian') g += tipRow('Lorentzian', `${num(Math.abs(R.resolved.lorentzian), 3)} <i>w</i>`, 'The same for two Lorentzians: 0.577 for equal lines.', TWO, eq);
   r += tableGroup(g);
   for (const [k, color, word] of [['a', LOOK.a, 'A'], ['b', LOOK.b, 'B']]) {
     let h = head(word, color);
     h += tipRow('true area', num(R.areas[k], 4), `The area of ${word}, with the width of A as the unit.`);
-    h += tipRow('drop line', R.splitNow ? `${num(100 * R.splitNow[k], 1)} %` : '–', `The area on ${word === 'A' ? 'the left' : 'the right'} of the valley, as a share of the true area of ${word}.`, DROP, eq);
+    h += tipRow('drop line', R.splitNow ? `${num(100 * R.splitNow[k], 1)} %` : '–', `The area on the side of the valley where ${word} stands, as a share of the true area of ${word}.`, DROP, eq);
     h += tipRow('beyond the midpoint', `${num(100 * R.farSide[k], 2)} %`, `Share of the area of ${word} on the far side of the point halfway between the two lines.`);
     r += tableGroup(h, color);
   }
@@ -179,7 +183,7 @@ function update() { compute(); draw(); page.markChanged(); }
 const caseS = () => CASES[state.idx].s;
 const ownKeys = () => SHAPES[state.s.kind].params.map(q => q.key);
 const PAIR = {
-  separation: { label: '<i>d</i>', unit: '<i>w</i>', ...lin(...LIMITS.separation, 0.01, 2), def: 1, info: '<div class="tip-title">Distance</div><p>From the maximum of A to the maximum of B, in widths of A. Play runs it from 0 to 3.</p>' },
+  separation: { label: 'B from A, <i>d</i>', unit: '<i>w</i>', ...lin(...LIMITS.separation, 0.01, 2), def: 1, info: '<div class="tip-title">Where B Is</div><p>Where B has its maximum, measured from the maximum of A (orange), in widths of A: negative puts B on the left. A stays put. For lines that lean to one side the two sides differ: B in the tail of A or in front of it. Play moves B from −3 to 3.</p>' },
   ratio: { label: 'B / A', unit: '', ...log(...LIMITS.ratio), def: 1, info: '<div class="tip-title">Amount of B</div><p>Height or area of B over that of A, as the scale says.</p>' },
   widthRatio: { label: '<i>w</i><sub>B</sub> / <i>w</i><sub>A</sub>', unit: '', ...log(...LIMITS.widthRatio), def: 1, info: '<div class="tip-title">Width of B</div><p>Full width at half maximum of B over that of A.</p>' },
 };
@@ -226,7 +230,7 @@ function renderRail() {
     rail.btn('open', '▶', 'Open the settings', { text: true }), rail.rule,
     rail.fly('case', rail.btn('caseFly', String(state.idx + 1), 'Case', { text: true, on: true }), `<div class="fly-title">Case</div>${CASES.map((c, i) => rail.item('case', i, `${i + 1}. ${c.title}`, i === state.idx)).join('')}`),
     rail.btn('reset', '↺', changed ? 'Reset to the case' : 'Nothing changed from the case', { disabled: !changed }), rail.rule,
-    rail.btn('play', play.running() ? '❚❚' : '►', play.running() ? 'Pause' : 'Play the distance from 0 to 3'),
+    rail.btn('play', play.running() ? '❚❚' : '►', play.running() ? 'Pause' : 'Move B from −3 to 3'),
   ].join('');
 }
 const page = casePage({

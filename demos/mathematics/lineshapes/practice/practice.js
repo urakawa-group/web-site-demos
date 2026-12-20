@@ -7,7 +7,7 @@ import { CHART } from '../../../../assets/tokens.js';
 import { eqNumber, onPanel } from '../../../../assets/formulas.js';
 import { plot, ticks, fillBetween, rgba } from '../../../../assets/plot.js';
 import { valueControls, rowTips, foldingGroups, setSeg, layout, casePage, segClick, SC, $, lin, log, clamp, rail, tipRow, tableHead as head, tableGroup, speciesCards } from '../../../../assets/workbench.js';
-import { SHAPES, KINDS, paramOf, shortName } from '../lines.js';
+import { SHAPES, KINDS, paramOf, shortName, lineOf } from '../lines.js';
 import { SOURCES, EQ_OF, EQ_LEAST_SQUARES, EQ_SCHERRER, num } from '../equations.js';
 import { LOOK, cornerNames, sweeper, playSwitch, TEMPO } from '../draw.js';
 import { CASES, DISPLAY_ONLY, TECHNIQUES, FIT_KINDS, limitsOf, solve } from './model.js';
@@ -165,6 +165,18 @@ const controls = valueControls({
     const set = v => { state.s[key] = clamp(['n', 'count', 'seed'].includes(key) ? Math.round(v) : v, ...(LIM ?? limitsOf(state.s?.technique ?? 'gc'))[key]); };
     const base = { get: () => state.s[key], set, caseV: () => caseS()[key], redraw: 'update' };
     const L = LIM ?? limitsOf(state.s?.technique ?? 'gc');
+    if (key.startsWith('height')) {
+      const k = key.slice(-1), what = `Height of line ${k} at its maximum, in the units of the signal. Its area follows from height and width.`;
+      return { label: 'height', unit: heightUnit(), ...log(...heightRange(), 3), get: () => heightOf(k), set: v => setHeight(k, v), caseV: () => heightOf(k, caseS()),
+        def: heightOf(k, caseS()), redraw: 'update', off: () => !isOn(k.toLowerCase()), info: `<div class="tip-title">height</div><p>${what}</p>` };
+    }
+    if (key.startsWith('fwhm')) {
+      // a new width keeps the height, as on the species cards of MCR-ALS: the area follows
+      const k = key.slice(-1), [lo, hi] = L[key];
+      return { ...base, label: 'width', unit: T().unit, ...lin(lo, hi, step(), digits() + 1), def: caseS()[key], off: () => !isOn(k.toLowerCase()),
+        set: v => { const h = heightOf(k); state.s[key] = clamp(v, lo, hi); if (!T().bins) setHeight(k, h); },
+        info: `<div class="tip-title">width</div><p>${LINES[key][1]} A new width keeps the height; the area follows.</p>` };
+    }
     if (LINES[key]) {
       const isArea = key.startsWith('area'), [, hi] = L[key];
       return { ...base, label: LINES[key][0], unit: isArea ? T().areaUnit : T().unit, ...(isArea ? log(1e-3, hi) : lin(...L[key], step(), digits() + 1)), def: caseS()[key], off: () => !isOn(key.slice(-1).toLowerCase()), info: `<div class="tip-title">${LINES[key][0]}</div><p>${LINES[key][1]}</p>` };
@@ -200,6 +212,15 @@ $('fitKind').addEventListener('change', e => { const kind = e.target.value; if (
 /* The two lines as cards, like the species of the MCR-ALS and MES pages: a switch, a name the reader can type,
    ↺ back to the case, and the line's own position, width and area. One line always stays on. */
 const LINE_KEYS = ['a', 'b'], FIELDS = ['position', 'fwhm', 'area'];
+/* Height and area of a line: area = height · width / h₁, with h₁ the height of the area-1 line of width 1. */
+const unitHeight = (s = state.s) => lineOf(s.kind, s).height;
+const heightOf = (k, s = state.s) => s[`area${k}`] * unitHeight(s) / s[`fwhm${k}`];
+const setHeight = (k, h) => { state.s[`area${k}`] = clamp(h, 0, Infinity) * state.s[`fwhm${k}`] / unitHeight(); };
+const heightUnit = () => T().signal.split(' / ')[1] ?? '';
+/** From a thousandth of the case's highest line to twenty times it. */
+const heightRange = () => { const top = Math.max(heightOf('A', caseS()), caseS().onB ? heightOf('B', caseS()) : 0, 1e-12); return [top / 1000, 20 * top]; };
+/** Sliders of a card: position, height and width; counted particles keep their share of the count instead of a height. */
+const sliderKeys = key => (T().bins ? ['position', 'fwhm', 'area'] : ['position', 'height', 'fwhm']).map(f => `${f}${key.toUpperCase()}`);
 const isOn = key => (key === 'a' ? state.s.onA !== false || !state.s.onB : !!state.s.onB);
 const fieldsOf = key => FIELDS.map(f => `${f}${key.toUpperCase()}`);
 const lineChanged = key => fieldsOf(key).some(k => state.s[k] !== caseS()[k]) || isOn(key) !== (key === 'a' ? true : !!caseS().onB);
@@ -208,7 +229,7 @@ const lineCards = speciesCards({
   describe: ({ key }) => ({
     label: nameOf(key), color: LINE[key], on: isOn(key), changed: lineChanged(key), source: null,
     switchTitle: isOn(key) ? 'in the measurement: click to take this line out (one line always stays)' : 'not in the measurement: click to add it',
-    body: fieldsOf(key).map(k => `<div class="ctl vctl wide" data-k="${k}"></div>`).join(''),
+    body: sliderKeys(key).map(k => `<div class="ctl vctl wide" data-k="${k}"></div>`).join(''),
   }),
   act: {
     toggle: (i, on) => {

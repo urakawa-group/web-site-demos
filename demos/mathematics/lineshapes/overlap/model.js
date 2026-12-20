@@ -8,7 +8,8 @@
  * Settings:
  *   kind, eta, logRatio, m, tauOverSigma, sigmaLn, alpha, beta, n    the shape, as on The Shapes
  *   scale        'height': ratio is the height of B over that of A | 'area': the area
- *   separation   d, distance of the two maxima
+ *   separation   d, where B has its maximum, measured from the maximum of A in widths of A: negative puts B on
+ *                the left of A, which matters for the shapes that lean to one side
  *   ratio        amount of B over amount of A
  *   widthRatio   r, width of B over width of A
  *   view         'sum' | 'first' | 'second': panel 1 shows the lines, or their first or second derivative (display only)
@@ -17,14 +18,14 @@
 import { PARAM_DEFAULTS, lineOf, placed, areaOf, cdfOf, extremaOf, paramOf } from '../lines.js';
 
 export const DISPLAY_ONLY = ['tempo', 'view'];
-export const LIMITS = { ...Object.fromEntries(Object.keys(PARAM_DEFAULTS).map(k => [k, [paramOf(k).min, paramOf(k).max]])), separation: [0, 3], ratio: [0.05, 1], widthRatio: [0.5, 2] };
-export const X_RANGE = [-2.5, 6];
+export const LIMITS = { ...Object.fromEntries(Object.keys(PARAM_DEFAULTS).map(k => [k, [paramOf(k).min, paramOf(k).max]])), separation: [-3, 3], ratio: [0.05, 1], widthRatio: [0.5, 2] };
+export const X_RANGE = [-6, 6];
 const cs = (kind, o = {}) => ({ kind, ...PARAM_DEFAULTS, scale: 'height', separation: 1, ratio: 1, widthRatio: 1, view: 'sum', tempo: 'slow', ...o });
 
 export const CASES = [
   {
     id: 'gaussians', title: 'Two Gaussians: When the Dip Appears', s: cs('gaussian', { separation: 1 }),
-    text: `<p>Two equal Gaussians one width apart. Their sum has two maxima, but the dip between them is shallow: 7 % of the lower maximum. Below 0.849 widths the dip is gone and the sum is one line. Press play to run the distance from 0 to 3.</p>`,
+    text: `<p>Two equal Gaussians one width apart. Their sum has two maxima, but the dip between them is shallow: 7 % of the lower maximum. Below 0.849 widths the dip is gone and the sum is one line. Press play to move B from −3 to 3.</p>`,
   },
   {
     id: 'lorentzians', title: 'Two Lorentzians: Resolved Sooner, Separated Later', s: cs('lorentzian', { separation: 1 }),
@@ -48,8 +49,8 @@ export const CASES = [
   },
 ];
 
-const XS = Array.from({ length: 851 }, (_, i) => X_RANGE[0] + i / 100), XS_SWEEP = XS.filter((_, i) => i % 2 === 0);
-const SEPARATIONS = Array.from({ length: 121 }, (_, i) => i / 40);
+const XS = Array.from({ length: 1201 }, (_, i) => X_RANGE[0] + i / 100), XS_SWEEP = XS.filter((_, i) => i % 2 === 0);
+const SEPARATIONS = Array.from({ length: 241 }, (_, i) => -3 + i / 40);
 
 /** First and second derivative of a sampled curve on an even grid, by central differences (ends copied). */
 function derivativesOf(xs, ys) {
@@ -79,29 +80,36 @@ function readOff(xs, ys) {
   const low = vertex(xs, ys, v);
   return { maxima: peaks.map(q => q.x), valley: low.x, dip: 1 - low.y / Math.min(peaks[0].y, peaks[1].y) };
 }
-/** The smallest separation at which the sum has two maxima, by bisection on a fine grid; NaN if none up to 3. */
-function resolvedFrom(line, s) {
-  const two = d => { const xs = Array.from({ length: 1001 }, (_, i) => -1.5 + (d + 1.5 * s.widthRatio + 1.5) * i / 1000); return extremaOf(pair(line, s, d, xs).sum).max.length >= 2; };
-  let lo = 0, hi = SEPARATIONS.find(d => d > 0 && two(d));
+/**
+ * The separation of smallest size at which the sum has two maxima, on the side of A that side (+1 or −1) gives,
+ * by bisection on a fine grid; signed like the separation, NaN if none up to 3 widths.
+ */
+function resolvedFrom(line, s, side = 1) {
+  const two = m => {
+    const d = side * m, from = Math.min(0, d) - 1.5 * Math.max(1, s.widthRatio), to = Math.max(0, d) + 1.5 * Math.max(1, s.widthRatio);
+    const xs = Array.from({ length: 1001 }, (_, i) => from + (to - from) * i / 1000);
+    return extremaOf(pair(line, s, d, xs).sum).max.length >= 2;
+  };
+  let hi = SEPARATIONS.find(m => m > 0 && two(m));
   if (hi === undefined) return NaN;
-  lo = hi - 0.025;
+  let lo = hi - 0.025;
   for (let i = 0; i < 16; i++) { const mid = (lo + hi) / 2; if (two(mid)) hi = mid; else lo = mid; }
-  return (lo + hi) / 2;
+  return side * (lo + hi) / 2;
 }
-/** What a drop line at the valley gives each line, as a share of its true area. */
+/** What a drop line at the valley gives each line, as a share of its true area: the left part to the left line. */
 function dropLine(line, s, cdf, valley, d) {
   const areaA = areaOf(line, 1, 1, s.scale), areaB = areaOf(line, s.widthRatio, s.ratio, s.scale);
-  const left = areaA * cdf(valley) + areaB * cdf((valley - d) / s.widthRatio);
-  return { a: left / areaA, b: (areaA + areaB - left) / areaB };
+  const left = areaA * cdf(valley) + areaB * cdf((valley - d) / s.widthRatio), right = areaA + areaB - left;
+  return d >= 0 ? { a: left / areaA, b: right / areaB } : { a: right / areaA, b: left / areaB };
 }
 
 /**
- * The two lines and their sum at the separation of the settings; over every separation from 0 to 3 the dip, the
+ * The two lines and their sum at the separation of the settings; over every separation from −3 to 3 the dip, the
  * maxima of the sum and the drop-line shares, for the shape and for a Gaussian and a Lorentzian pair of the
  * same ratios. cache: a Map kept between calls for what does not depend on the separation.
  */
 export function solve(s, cache = new Map()) {
-  const line = lineOf(s.kind, s), cdf = cdfOf(line), key = JSON.stringify({ ...s, separation: 0, tempo: 0 });
+  const line = lineOf(s.kind, s), cdf = cdfOf(line), key = JSON.stringify({ ...s, separation: Math.sign(s.separation) || 1, tempo: 0 });
   if (!cache.has(key)) {
     if (cache.size > 40) cache.clear();
     const refs = Object.fromEntries(['gaussian', 'lorentzian'].map(k => [k, lineOf(k, {})]));
@@ -110,7 +118,7 @@ export function solve(s, cache = new Map()) {
     cache.set(key, {
       sweep, dips: { line: sweep.map(q => q.dip), gaussian: over(refs.gaussian).map(q => q.dip), lorentzian: over(refs.lorentzian).map(q => q.dip) },
       split: SEPARATIONS.map((d, i) => (sweep[i].valley == null ? null : dropLine(line, s, cdf, sweep[i].valley, d))),
-      resolved: { line: resolvedFrom(line, s), gaussian: resolvedFrom(refs.gaussian, s), lorentzian: resolvedFrom(refs.lorentzian, s) },
+      resolved: Object.fromEntries([['line', line], ['gaussian', refs.gaussian], ['lorentzian', refs.lorentzian]].map(([k, L]) => [k, resolvedFrom(L, s, Math.sign(s.separation) || 1)])),
     });
   }
   const C = cache.get(key), d = s.separation, P = pair(line, s, d), now = readOff(XS, P.sum);
@@ -122,6 +130,6 @@ export function solve(s, cache = new Map()) {
     split: C.split, splitNow: now.valley == null ? null : dropLine(line, s, cdf, now.valley, d),
     readSeparation: now.maxima.length >= 2 ? now.maxima[1] - now.maxima[0] : NaN,
     areas: { a: areaOf(line, 1, 1, s.scale), b: areaOf(line, s.widthRatio, s.ratio, s.scale) },
-    farSide: { a: 1 - cdf(d / 2), b: cdf(-d / 2 / s.widthRatio) },
+    farSide: d >= 0 ? { a: 1 - cdf(d / 2), b: cdf(-d / 2 / s.widthRatio) } : { a: cdf(d / 2), b: 1 - cdf(-d / 2 / s.widthRatio) },
   };
 }
