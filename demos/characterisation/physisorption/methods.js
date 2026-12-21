@@ -79,6 +79,17 @@ export function bet(x, n, lo, hi) {
 }
 
 /**
+ * Single-point BET: the BET line forced through the origin (C taken as infinite) and the one measured point nearest
+ * x = at, so n_m = n (1 − x). Many supplier certificates quote this area. Against the line through many points it
+ * reads low by the factor 1/[1 + (1 − x)/(C x)], with the C of that line.
+ */
+export function singlePoint(x, n, at = 0.3) {
+  if (!x.length) return { ok: false };
+  const k = x.reduce((b, v, j) => (Math.abs(v - at) < Math.abs(x[b] - at) ? j : b), 0), nm = n[k] * (1 - x[k]);
+  return { ok: true, k, x: x[k], n: n[k], nm, area: nm * AREA_PER_STP, s: 1 / nm, i: 0 };
+}
+
+/**
  * t-plot: n against the film thickness t(x) of a flat surface; a line through the points with tLo ≤ t ≤ tHi.
  *   n = s t + i,   a_ext = 10³ · 0.0015468 · s,   V_micro = 0.0015468 · i
  */

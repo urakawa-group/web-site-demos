@@ -13,7 +13,7 @@
 import { clone } from '../../../../assets/util.js';
 import { MATERIALS, simulate } from '../material.js';
 import { FILMS, STP_TO_LIQ, AREA_PER_STP, A_KELVIN } from '../sorption.js';
-import { FITS, fit, bet, tPlot, bjh, meanWidth, P0, RT } from '../methods.js';
+import { FITS, fit, bet, singlePoint, tPlot, bjh, meanWidth, P0, RT } from '../methods.js';
 import { ANALYSIS_BASE } from '../analysis/model.js';
 
 export const METHODS = { bet: 'BET', langmuir: 'Langmuir', freundlich: 'Freundlich', temkin: 'Temkin', tplot: 't-plot', volume: 'pore volume', bjh: 'BJH' };
@@ -87,6 +87,14 @@ function equationSteps(kind, s, P) {
       `Rouquerol's criteria: <i>C</i> positive (${yes(c.positive)}); <i>n</i>(1 − <i>x</i>) rising over the whole range (${yes(c.rising)}), its maximum is at <i>x</i> = ${g(F.xPeak, 3)}; the isotherm reaches <i>n</i><sub>m</sub> inside the range (${yes(c.inside)}); and <i>x</i><sub>m</sub> = 1/(√<i>C</i> + 1) = ${g(F.xm, 3)} within 10 % of where it does (${yes(c.agrees)}).`,
       [{ lhs: '1.', rhs: [`*C* = ${g(F.C)} > 0`], rule: yes(c.positive) }, { lhs: '2.', rhs: [`*n*(1 − *x*) rises up to *x* = ${g(x[F.idx.at(-1)], 3)}`], rule: yes(c.rising) },
         { lhs: 'a.', rhs: [`*n* = *n*_m_ at *x* = ${g(F.xnm, 3)}`], rule: yes(c.inside) }, { lhs: 'b.', rhs: [`*x*_m_ = `, fr('1', '√*C* + 1'), ` = ${g(F.xm, 3)}`], rule: yes(c.agrees) }]));
+    // the single-point BET of supplier certificates: one point near x = 0.3, the line forced through the origin
+    const SP = singlePoint(x, n), ratio = SP.area / F.area, expect = F.C > 0 ? 1 / (1 + (1 - SP.x) / (F.C * SP.x)) : NaN;
+    F.sp = SP;
+    steps.push(step('One Point Instead of a Line',
+      `Many certificates quote a single-point BET: the point nearest <i>x</i> = 0.3, here ${g(SP.x, 3)}, and a line from the origin through it, as if <i>C</i> were infinite. Then <i>n</i><sub>m</sub> = <i>n</i>(1 − <i>x</i>) = ${g(SP.nm)} cm³ g⁻¹ and the area ${g(SP.area)} m² g⁻¹, ${g(100 * (1 - ratio), 2)} % below the ${g(F.area)} of the line through ${F.idx.length} points. ${F.C > 0 ? `From <i>C</i> = ${g(F.C)} alone the BET equation predicts the factor ${g(expect, 3)}, the lower the smaller <i>C</i>. The rest, ${g(ratio, 3)} instead, is the isotherm at ${g(SP.x, 3)} lying ${ratio < expect ? 'below' : 'above'} the BET curve fitted between ${g(lo)} and ${g(hi)}.` : 'With a negative <i>C</i> the line itself is not valid, so there is nothing to compare with.'}`,
+      [{ lhs: '*n*_m,1_', rhs: ['*n* (1 − *x*)'], rule: 'single point' }, { rhs: [`${g(SP.n)} · (1 − ${g(SP.x, 3)}) = ${g(SP.nm)} cm^3^ g^−1^`] },
+        { lhs: '*a*_1_', rhs: [`${g(SP.nm)} · 4.3526 = ${g(SP.area)} m^2^ g^−1^`], rule: '0.162 nm^2^ per N_2_' },
+        { lhs: fr('*a*_1_', '*a*_BET_'), rhs: [fr('1', '1 + (1 − *x*)/(*C x*)')], rule: 'from the BET equation' }, { rhs: [`${g(ratio, 4)}`], rule: F.C > 0 ? `measured; the equation alone: ${g(expect, 4)}` : 'measured' }]));
   }
   return { F, k, j, steps };
 }
@@ -175,6 +183,7 @@ function cs(id, o = {}) {
 const TEXT = {
   bet: `<p>The open cylinders around 8 nm, BET over <i>x</i> = 0.05 to 0.20. Seven points lie in the range. Moved into BET coordinates they fall on a line with slope 0.0164 and intercept 0.000149 g cm⁻³. From these follow the monolayer capacity, 60.3 cm³ g⁻¹, <i>C</i> = 111 and the area, 263 m² g⁻¹. All four checks of Rouquerol pass.</p><p>Step through with the arrow keys; pick another point of the range with the point slider.</p>`,
   betmicro: `<p>The microporous solid, BET over <i>x</i> = 0.05 to 0.20. The points still lie close to a line, correlation 0.9995, but its intercept is negative: <i>C</i> = −139, and an area of 665 m² g⁻¹ that means nothing. The last step shows why: <i>n</i>(1 − <i>x</i>) has its maximum at 0.040, before the range starts.</p><p>Move the range below 0.04.</p>`,
+  betpoint: `<p>The open cylinders again, last step of BET: the single-point area that many certificates quote. The point nearest <i>x</i> = 0.3 is at 0.308 with 83.6 cm³ g⁻¹; <i>n</i>(1 − <i>x</i>) = 57.9 cm³ g⁻¹ gives 252 m² g⁻¹, 4 % below the 263 of the line through seven points. With <i>C</i> = 111 the BET equation alone would put the single point only 2 % low (factor 0.980); the other 2 % come from the isotherm at 0.308 lying below the BET curve fitted between 0.05 and 0.20.</p><p>Set the surface to weak: <i>C</i> falls below 1, and the single point gives a quarter of the area of the line.</p>`,
   langmuir: `<p>The non-porous powder with 100 m² g⁻¹, Langmuir over <i>x</i> = 0.05 to 0.30. Twelve points; <i>p</i>/<i>n</i> over <i>p</i> gives a slope of 0.0277 g cm⁻³ and an intercept of 1.05 mmHg g cm⁻³. The capacity of the one layer, 36.1 cm³ g⁻¹, covers 157 m² g⁻¹: more than the solid has, because the film already holds more than one layer.</p>`,
   freundlich: `<p>The open cylinders, Freundlich over <i>x</i> = 0.05 to 0.30. As log <i>n</i> over log <i>p</i> the twelve points give a slope of 0.230 and an intercept of 1.36: <i>m</i> = 4.35, and 23.1 cm³ g⁻¹ at 1 mmHg. The equation has no monolayer, so it gives no area.</p><p>Switch the method to Temkin: <i>n</i> over ln <i>p</i>.</p>`,
   tplot: `<p>Micropores, 8 nm cylinders and an open surface. Each point gets the film of a flat surface at its pressure (Harkins-Jura); ten points have a film between 0.35 and 0.50 nm. Their line has a slope of 180 cm³ g⁻¹ nm⁻¹ and an intercept of 62.2 cm³ g⁻¹: 279 m² g⁻¹ outside the micropores, and 0.096 cm³ g⁻¹ of micropores.</p><p>Switch the thickness curve to Halsey and follow the intercept.</p>`,
@@ -185,6 +194,7 @@ const TEXT = {
 const c = (id, title, s) => ({ id, title, s, text: TEXT[id] });
 export const CASES = [
   c('bet', 'BET, Step by Step', cs('open', { method: 'bet', k: 3 })),
+  c('betpoint', 'BET from a Single Point', cs('open', { method: 'bet', k: 3, step: 5 })),
   c('betmicro', 'BET on Micropores', cs('micro', { method: 'bet', k: 3, step: 4 })),
   c('langmuir', 'Langmuir: One Layer', cs('flat', { method: 'langmuir', k: 4 })),
   c('freundlich', 'Freundlich: A Line Without an Area', cs('open', { method: 'freundlich', k: 4 })),

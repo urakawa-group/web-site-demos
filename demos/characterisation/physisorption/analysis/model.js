@@ -17,7 +17,7 @@
 import { clone } from '../../../../assets/util.js';
 import { MATERIALS, simulate } from '../material.js';
 import { FILMS } from '../sorption.js';
-import { FITS, fit, bet, tPlot, bjh, totalVolume, meanWidth, stepAndLoop } from '../methods.js';
+import { FITS, fit, bet, singlePoint, tPlot, bjh, totalVolume, meanWidth, stepAndLoop } from '../methods.js';
 
 export const ANALYSIS_BASE = { fit: 'bet', ranges: { bet: [0.05, 0.2], langmuir: [0.05, 0.3], freundlich: [0.05, 0.3], temkin: [0.05, 0.3] }, film: 'hj', tLo: 0.35, tHi: 0.5, bjhBranch: 'des', meniscus: 'hemi', bjhTop: 1, view2: 'fit', logx: false, view4: 'lines' };
 /** A case: a stored material with the base of the analysis; o.bet (or another equation) sets the range of that fit. */
@@ -77,5 +77,7 @@ export function solve(s, seed = 1) {
   const branch = P[s.bjhBranch] ?? P.des, keep = branch.x.map((_, k) => k).filter(k => branch.x[k] <= s.bjhTop + 1e-9);
   const pts = { x: keep.map(k => branch.x[k]), n: keep.map(k => branch.n[k]) };
   const J = bjh(pts.x, pts.n, { meniscus: s.bjhBranch === 'ads' && s.meniscus === 'cyl' ? 1 : 2, film });
-  return { S, P, fits, B, T, J, bjhFrom: pts.x.length ? Math.max(...pts.x) : NaN, L: stepAndLoop(P.ads, P.des), vTotal, wMean: B.ok && B.area > 0 ? meanWidth(vTotal, B.area) : NaN, truth: S.truth };
+  // the single-point BET of supplier certificates, next to the line through the range
+  const SP = singlePoint(x, n);
+  return { S, P, fits, B, SP, T, J, bjhFrom: pts.x.length ? Math.max(...pts.x) : NaN, L: stepAndLoop(P.ads, P.des), vTotal, wMean: B.ok && B.area > 0 ? meanWidth(vTotal, B.area) : NaN, truth: S.truth };
 }

@@ -46,6 +46,8 @@ function drawPanel1(sc) {
   if (isEq(m) || m === 'tplot') {
     const idx = isEq(m) ? R.F.idx : R.T.idx; used = { x: idx.map(i => P.ads.x[i]), n: idx.map(i => P.ads.n[i]) };
     if (R.j != null) ring = [P.ads.x[R.j], S.at(P.ads.x[R.j]).ads];
+    const sp = m === 'bet' && R.at === 5 && R.F.sp?.ok ? R.F.sp : null;
+    if (sp) { used = { x: [sp.x], n: [sp.n] }; ring = [sp.x, sp.n]; }
     if (isEq(m)) { bands = [s.ranges[m]]; rulers = s.ranges[m]; }
   } else if (m === 'volume') { used = { x: [P.ads.x[R.top]], n: [P.ads.n[R.top]] }; ring = [P.ads.x[R.top], P.ads.n[R.top] * STP_TO_LIQ]; } else if (R.c) {
     branch = P[s.bjhBranch] ?? P.des; bands = [[R.c.x1, R.c.x0]];
@@ -63,12 +65,12 @@ function drawPanel1(sc) {
 function drawPanel2(sc) {
   const s = state.s, { P, method: m, at } = R;
   if (isEq(m)) {
-    const F = R.F, x = P.ads.x, crit = m === 'bet' && at === 4, def = FITS[crit ? 'bet' : m], [lo, hi] = s.ranges[m];
+    const F = R.F, x = P.ads.x, crit = m === 'bet' && at === 4, single = m === 'bet' && at === 5 && F.sp?.ok, def = FITS[crit ? 'bet' : m], [lo, hi] = s.ranges[m];
     const shown = x.map((_, k) => k).filter(k => x[k] <= 0.5);
-    P2 = drawFit($('c2'), { ...fitAxis(crit ? 'rouquerol' : m, s.logx, P0), X: crit ? x : F.X, Y: crit ? x.map((v, k) => P.ads.n[k] * (1 - v)) : F.Y, shown, fitted: at >= 1 ? F.idx : [], ends: [def.X(lo), def.X(hi)], line: !crit && at >= 2 && F.ok ? F : null,
-      note: crit ? { k: x.indexOf(F.xPeak), text: `maximum at ${g(F.xPeak, 3)}` } : R.j != null && at >= 1 ? { k: R.j, text: `point ${R.k + 1}` } : null }, sc);
-    $('sub2').innerHTML = crit ? '<i>n</i>(1 − <i>x</i>): the range has to end before its maximum.' : `The points in the coordinates of the ${FITS[m].name} line, from step 2 on; the line from step 3.`;
-    legend($('leg2'), [['in the range', FITTED, 'dot'], ['outside it', C['ink-300'], 'dot'], !crit && ['line', TOTAL, ''], ['range', NOW, 'dashed']]);
+    P2 = drawFit($('c2'), { ...fitAxis(crit ? 'rouquerol' : m, s.logx, P0), X: crit ? x : F.X, Y: crit ? x.map((v, k) => P.ads.n[k] * (1 - v)) : F.Y, shown, fitted: at >= 1 ? F.idx : [], ends: [def.X(lo), def.X(hi)], line: !crit && at >= 2 && F.ok ? F : null, second: single ? F.sp : null,
+      note: crit ? { k: x.indexOf(F.xPeak), text: `maximum at ${g(F.xPeak, 3)}` } : single ? { k: F.sp.k, text: 'single point' } : R.j != null && at >= 1 ? { k: R.j, text: `point ${R.k + 1}` } : null }, sc);
+    $('sub2').innerHTML = crit ? '<i>n</i>(1 − <i>x</i>): the range has to end before its maximum.' : single ? 'The line through the range, and dashed the line from the origin through the single point near <i>x</i> = 0.3.' : `The points in the coordinates of the ${FITS[m].name} line, from step 2 on; the line from step 3.`;
+    legend($('leg2'), [['in the range', FITTED, 'dot'], ['outside it', C['ink-300'], 'dot'], !crit && ['line', TOTAL, ''], single && ['single point', NOW, 'dashed'], ['range', NOW, 'dashed']]);
   } else if (m === 'tplot') {
     const T = R.T, shown = T.t.map((_, k) => k).filter(k => T.t[k] <= T_AXIS.xr[1]);
     P2 = drawFit($('c2'), { ...T_AXIS, X: T.t, Y: P.ads.n, shown, fitted: at >= 1 ? T.idx : [], ends: [s.tLo, s.tHi], line: at >= 2 && T.ok ? T : null, origin: at >= 3, note: R.j != null ? { k: R.j, text: `point ${R.k + 1}` } : null }, sc);
@@ -216,7 +218,7 @@ function drawTable() {
     r += head(`${FITS[m].name}, <i>x</i> = ${g(state.s.ranges[m][0], 3)} to ${g(state.s.ranges[m][1], 3)}`);
     r += row('points', F.idx.length, 'Points of the adsorption branch in the range.', T);
     r += row('slope <i>s</i>', g(F.s), 'Slope of the line.', T); r += row('intercept <i>i</i>', g(F.i), 'Intercept of the line.', T); r += row('correlation', g(F.r, 6), 'Correlation coefficient of the line.', T);
-    if (m === 'bet') { r += row('<i>n</i><sub>m</sub> / cm³ g⁻¹', g(F.nm), 'Monolayer capacity.', T); r += row('<i>C</i> / –', g(F.C), 'BET constant.', T); r += row('<i>a</i><sub>BET</sub> / m² g⁻¹', g(F.area), 'BET surface area.', T); }
+    if (m === 'bet') { r += row('<i>n</i><sub>m</sub> / cm³ g⁻¹', g(F.nm), 'Monolayer capacity.', T); r += row('<i>C</i> / –', g(F.C), 'BET constant.', T); r += row('<i>a</i><sub>BET</sub> / m² g⁻¹', g(F.area), 'BET surface area, from the line through the range.', T); if (F.sp?.ok) r += row(`<i>a</i><sub>1</sub> / m² g⁻¹`, g(F.sp.area), `Single-point BET at <i>x</i> = ${g(F.sp.x, 3)}, as many certificates quote it.`, T); }
     if (m === 'langmuir') { r += row('<i>n</i><sub>m</sub> / cm³ g⁻¹', g(F.nm), 'Capacity of the one layer.', T); r += row('<i>b</i> / mmHg⁻¹', g(F.b), 'Langmuir constant.', T); r += row('<i>a</i><sub>L</sub> / m² g⁻¹', g(F.area), 'Langmuir surface area.', T); }
     if (m === 'freundlich') { r += row('<i>m</i> / –', g(F.m), 'Inverse slope.', T); r += row('<i>n</i><sub>m</sub><i>C</i> / cm³ g⁻¹', g(F.qc), 'The amount at 1 mmHg.', T); }
     if (m === 'temkin') { r += row('<i>qα</i>/<i>n</i><sub>m</sub>', g(F.qa), 'kJ mol⁻¹ g cm⁻³.', T); r += row('<i>A</i> / mmHg⁻¹', g(F.A), 'Temkin constant.', T); }

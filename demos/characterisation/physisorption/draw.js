@@ -197,9 +197,10 @@ export function drawIsotherm(cv, { S, lines, points = [], bands = [], rulers = [
  *   xr        the range of the x axis; to: the plot position of a coordinate (log₁₀ for a log axis), from: its inverse
  *   ends      the two ends of the range, as coordinates X; labels: [x label, y label]; xticks: ticks, or made here
  *   note      { k, text }: a text at point k
+ *   second    { s, i }: a second line, dashed, to compare with the first (the single-point BET line)
  * Returns the plot with at(X), the pixel of a coordinate, and coordAt(px), the coordinate under a pixel.
  */
-export function drawFit(cv, { X, Y, shown, fitted, line = null, origin = false, xr, to = v => v, from = v => v, ends, labels, xticks = null, note = null }, sc) {
+export function drawFit(cv, { X, Y, shown, fitted, line = null, origin = false, xr, to = v => v, from = v => v, ends, labels, xticks = null, note = null, second = null }, sc) {
   const vals = shown.map(k => Y[k]).filter(Number.isFinite), at0 = origin && line ? line.i : 0;
   const lowest = Math.min(0, at0, ...vals), top = Math.max(...vals, 1e-9), span = top - lowest, y = [lowest - (lowest < 0 ? 0.08 * span : 0), top + 0.12 * span];
   const d = span < 0.02 ? 4 : span < 0.2 ? 3 : span < 2 ? 2 : span < 20 ? 1 : 0;
@@ -211,6 +212,10 @@ export function drawFit(cv, { X, Y, shown, fitted, line = null, origin = false, 
     const xs = Array.from({ length: 80 }, (_, k) => xr[0] + (xr[1] - xr[0]) * k / 79);
     p.line(xs, xs.map(v => line.s * from(v) + line.i), TOTAL, CHART.lineThin);
     if (origin) p.dot(to(0), line.i, TOTAL, 3.4);
+  }
+  if (second) {
+    const xs = Array.from({ length: 80 }, (_, k) => xr[0] + (xr[1] - xr[0]) * k / 79);
+    p.line(xs, xs.map(v => second.s * from(v) + second.i), NOW, CHART.lineThin, [5, 3]);
   }
   const inFit = new Set(fitted);
   for (const k of shown) if (Number.isFinite(Y[k])) p.dot(to(X[k]), Y[k], inFit.has(k) ? FITTED : C['ink-300'], inFit.has(k) ? 3.4 : 2.4);

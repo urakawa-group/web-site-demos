@@ -74,7 +74,7 @@ function drawPanels() {
 
 const yes = on => (on ? 'yes' : '<b>no</b>');
 function drawTable() {
-  const s = state.s, { fits, B, T, J, truth: t } = D, eq = title => eqNumber(EQUATIONS, title), { langmuir: La, freundlich: Fr, temkin: Te } = fits;
+  const s = state.s, { fits, B, SP, T, J, truth: t } = D, eq = title => eqNumber(EQUATIONS, title), { langmuir: La, freundlich: Fr, temkin: Te } = fits;
   // a row: what it is, its equation box, and where lab-data-parser holds the value of a report
   const row = (label, value, what, title, parser) => tipRow(label, value, what, title, eq, parser ? `lab-data-parser: <code>${parser}</code>` : '');
   const of = (kind, name) => `report["analyses"]["${kind}"]["report"]["scalars"]["${name}"]`, range = kind => `<i>x</i> = ${f(s.ranges[kind][0], 3)} to ${f(s.ranges[kind][1], 3)}`;
@@ -82,6 +82,7 @@ function drawTable() {
   const tp = 'report["analyses"]["t_plot"]', bj = `report["analyses"]["bjh_${s.bjhBranch === 'ads' ? 'adsorption' : 'desorption'}"]`;
   let r = head(`BET, ${range('bet')}`);
   r += row('<i>a</i><sub>BET</sub> / m² g⁻¹', f(B.area, 1), 'BET surface area: the monolayer capacity times the area of one N₂, 0.162 nm².', BET, 'bet["surface_area"]');
+  if (SP?.ok) r += row('<i>a</i><sub>1</sub> / m² g⁻¹', f(SP.area, 1), `Single-point BET at the point nearest <i>x</i> = 0.3 (${f(SP.x, 3)}): the line from the origin through it, as many certificates quote. ${B.ok && B.area > 0 ? `${f(100 * (SP.area / B.area - 1), 1)} % against the line through the range.` : ''}`, BET);
   r += row('<i>C</i> / –', f(B.C, 1), 'BET constant. Negative: the range lies beyond where the BET equation holds.', BET, 'bet["c_constant"]');
   r += row('<i>n</i><sub>m</sub> / cm³ g⁻¹', f(B.nm, 2), 'Monolayer capacity, as gas at STP.', BET, 'bet["monolayer_capacity"]');
   r += row('slope / g cm⁻³', f(B.s, 5), 'Slope of the BET line.', BET, 'bet["slope"]');
