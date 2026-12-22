@@ -361,7 +361,7 @@ export function drawTerms(cv, con, terms, what, mode, newest, mark, sc) {
 }
 
 /** The envelope as a closed curve: up the vapour branch, down the liquid one; xs in mol/L, ys by the given map. */
-const domeOf = (e, ys = q => q.T) => [[...e.pts.map(q => molL(q.rhoV)), ...e.pts.slice().reverse().map(q => molL(q.rhoL))], [...e.pts.map(ys), ...e.pts.slice().reverse().map(ys)]];
+export const domeOf = (e, ys = q => q.T) => [[...e.pts.map(q => molL(q.rhoV)), ...e.pts.slice().reverse().map(q => molL(q.rhoL))], [...e.pts.map(ys), ...e.pts.slice().reverse().map(ys)]];
 function fillDome(p, xs, ys) {
   const { ctx, X, Y, inner } = p;
   ctx.save(); ctx.beginPath(); ctx.rect(inner.l, inner.t, inner.r - inner.l, inner.b - inner.t); ctx.clip();

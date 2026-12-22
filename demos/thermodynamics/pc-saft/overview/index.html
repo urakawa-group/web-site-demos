@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!--
+  PC-SAFT | The Substances at a Glance: the nine pure substances of the topic as small phase envelopes, in four
+  sections by what the molecule carries (spheres and dispersion only, a quadrupole, hydrogen bonds, a dipole).
+  Each envelope is computed by the model of Pure Substances with the published parameters of the substance, so
+  the page is computed, not drawn; the substance's other published sets are dotted. A click opens the case there.
+  No settings.
+
+  Sources: Gross and Sadowski, Ind. Eng. Chem. Res. 2001 (Table 2); Gross and Sadowski, Ind. Eng. Chem. Res. 2002
+  (Table 1); Gross, AIChE J. 2005 (Table A1); Gross and Vrabec, AIChE J. 2006 (Table 2); Roosta and Rezaei, Microporous
+  Mesoporous Mater. 2025 (Table 2); Raju et al., Ind. Eng. Chem. Res. 2026 (SI Table S7).
+
+  Author: Julius Sommer, 2026-12-22.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PC-SAFT: The Substances at a Glance</title>
+<link rel="stylesheet" href="../../../../assets/site.css">
+<link rel="modulepreload" href="../../../../assets/shell.js">
+<link rel="modulepreload" href="../../../../assets/tokens.js">
+<link rel="modulepreload" href="../../../../assets/plot.js">
+<link rel="modulepreload" href="../../../../assets/workbench.js">
+<link rel="modulepreload" href="../../../../assets/cite.js">
+<link rel="modulepreload" href="../../../../assets/util.js">
+<link rel="modulepreload" href="../fluid.js">
+<link rel="modulepreload" href="../pcsaft.js">
+<link rel="modulepreload" href="../parameters.js">
+<link rel="modulepreload" href="../values.js">
+<link rel="modulepreload" href="../draw.js">
+<link rel="modulepreload" href="../pure/model.js">
+</head>
+<body>
+<main class="page-demo">
+  <p class="crumbs"><a href="../index.html">PC-SAFT</a> | The Substances at a Glance</p>
+  <h1>PC-SAFT: The Substances at a Glance</h1>
+  <p class="lead">Every substance of the topic with the phase envelope its published parameters give it. The same handful of numbers per molecule puts the critical point anywhere between hydrogen's 65.5 K and water's 697 K. Click one to open it on Pure Substances.</p>
+  <h2>Spheres and Dispersion</h2>
+  <div class="minis" id="plain"></div>
+  <h2>With a Quadrupole</h2>
+  <div class="minis" id="quad"></div>
+  <h2>With Hydrogen Bonds</h2>
+  <div class="minis" id="assoc"></div>
+  <h2>With a Dipole</h2>
+  <div class="minis" id="dip"></div>
+  <p class="note">Every curve is the model's, not a measurement. A dotted curve is another published set for the same substance. The sections name the terms the molecule needs; the parameters under each plot are the ones the model reads.</p>
+</main>
+<script type="module" src="overview.js"></script>
+</body>
+</html>

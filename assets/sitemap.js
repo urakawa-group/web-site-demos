@@ -33,6 +33,7 @@ export const SITE = [
     field: 'Thermodynamics', topics: [
       {
         title: 'PC-SAFT', href: 'demos/thermodynamics/pc-saft/index.html', pages: [
+          { title: 'The Substances at a Glance', href: 'demos/thermodynamics/pc-saft/overview/index.html' },
           { title: 'Building the Model', href: 'demos/thermodynamics/pc-saft/building/index.html' },
           { title: 'Pure Substances', href: 'demos/thermodynamics/pc-saft/pure/index.html' },
           { title: 'Mixtures', href: 'demos/thermodynamics/pc-saft/mixtures/index.html' },

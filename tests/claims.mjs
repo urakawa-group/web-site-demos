@@ -453,7 +453,15 @@ const win = a => a.present.map(p => [p.indexOf(true), p.lastIndexOf(true)]);
 { const cache = new Map(), pu = (id, change = {}) => pureSolve({ ...structuredClone(PURE_CASES.find(c => c.id === id).s), ...change }, cache);
   const r0 = v => Math.round(v), crit = D => [D.env.crit.T, bar(D.env.crit.p)];
   const cp = (id, T, p) => { const [t, q] = crit(pu(id)); check(id, `critical point ${T} K, ${p} bar`, `${t.toFixed(2)}, ${q.toFixed(2)}`, r0(t) === T && r0(q) === p); };
-  cp('argon', 151, 49); cp('nitrogen', 127, 35); cp('co2', 305, 75);
+  cp('argon', 151, 49); cp('nitrogen', 127, 35); cp('co2', 305, 75); cp('methane', 191, 47);
+  { const M = pu('methane'), A = pu('argon');
+    check('methane', 'm 1.000, boils at 112 K, critical at 191 K against argon at 151 K', `${M.sub.m}, ${M.env.boil}, ${M.env.crit.T}, ${A.env.crit.T}`, M.sub.m.toFixed(3) === '1.000' && r0(M.env.boil) === 112 && r0(M.env.crit.T) === 191 && r0(A.env.crit.T) === 151);
+    check('methane', 'σ 3.70 against 3.48 Å, ε/k 150 against 122 K', `${M.sub.sigma}, ${A.sub.sigma}, ${M.sub.eps}, ${A.sub.eps}`, M.sub.sigma.toFixed(2) === '3.70' && A.sub.sigma.toFixed(2) === '3.48' && r0(M.sub.eps) === 150 && r0(A.sub.eps) === 122); }
+  { const H = pu('hydrogen'), [t, q] = crit(H), eps = PURE_CASES.map(c => pu(c.id).sub.eps);
+    check('hydrogen', 'ε/k 51.3 K, the shallowest well of the cases; critical 65.5 K and 30 bar; boils at 40 K', `${H.sub.eps}, ${Math.min(...eps)}, ${t}, ${q}, ${H.env.boil}`, H.sub.eps.toFixed(1) === '51.3' && Math.min(...eps) === H.sub.eps && t.toFixed(1) === '65.5' && r0(q) === 30 && r0(H.env.boil) === 40); }
+  { const tc = PURE_CASES.map(c => [c.id, pu(c.id).env.crit.T]), lo = tc.reduce((a, b) => (b[1] < a[1] ? b : a)), hi = tc.reduce((a, b) => (b[1] > a[1] ? b : a));
+    check('at a glance', "critical points between hydrogen's 65.5 K and water's 697 K", `${lo}, ${hi}`, lo[0] === 'hydrogen' && lo[1].toFixed(1) === '65.5' && hi[0] === 'water' && r0(hi[1]) === 697);
+    check('at a glance', 'nine cases, one per substance', PURE_CASES.length, PURE_CASES.length === 9); }
   { const tc = set => r0(pu('co2', { set }).env.crit.T), D = pu('co2', { set: 'gs2001' }), Q = pu('co2');
     check('co2', 'Tc 310 and 309 K without Q, 305 and 303 K with', ['gs2001', 'esper', 'gross2005', 'gross2005q'].map(tc).join(', '), tc('gs2001') === 310 && tc('esper') === 309 && tc('gross2005') === 305 && tc('gross2005q') === 303);
     check('co2', 'm 2.07 against 1.51, σ 2.79 against 3.19 Å', `${D.sub.m}, ${Q.sub.m}, ${D.sub.sigma}, ${Q.sub.sigma}`, D.sub.m.toFixed(2) === '2.07' && Q.sub.m.toFixed(2) === '1.51' && D.sub.sigma.toFixed(2) === '2.79' && Q.sub.sigma.toFixed(2) === '3.19');

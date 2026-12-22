@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <!--
-  PC-SAFT: the topic page. The equation of state put together term by term on
-  one molecule (building/), then the same model with published parameters for
-  eight sets of published parameters (pure/), then binary mixtures of them
-  (mixtures/, engine mixture.js), then the interface between vapour and liquid
-  (interface/, engine dft.js). The pages share the engine (pcsaft.js), the
+  PC-SAFT: the topic page. Every substance as one small envelope (overview/),
+  the equation of state put together term by term on one molecule (building/),
+  then the same model with the published parameter sets of nine substances
+  (pure/), then binary mixtures of them (mixtures/, engine mixture.js), then
+  the interface between vapour and liquid (interface/, engine dft.js) and a
+  fluid in a pore (confinement/). The pages share the engine (pcsaft.js), the
   parameters (parameters.js) and the drawing (draw.js).
-  Author: Julius Sommer, 2026-12-05.
+  Author: Julius Sommer, 2026-12-05, the glance page 2026-12-22.
 -->
 <html lang="en">
 <head>
@@ -19,26 +20,30 @@
 <main class="page-demo">
   <p class="crumbs"><a href="../../../index.html">Demos</a> | Thermodynamics</p>
   <h1>PC-SAFT</h1>
-  <p class="lead">An equation of state that sees a molecule as a chain of spheres. First the model, one term at a time; then the same model with the parameters of real substances.</p>
+  <p class="lead">An equation of state that sees a molecule as a chain of spheres. First every substance at a glance, then the model one term at a time, then the same model with the parameters of real substances.</p>
   <div class="cards">
+    <a class="card" href="overview/index.html">
+      <span class="card-title">1. The Substances at a Glance</span>
+      <span class="card-desc">All nine substances on one page: the phase envelope its published parameters give it, grouped by what the molecule carries, the substance's other sets dotted and its parameters under the plot. A click opens the substance on Pure Substances.</span>
+    </a>
     <a class="card" href="building/index.html">
-      <span class="card-title">1. Building the Model</span>
+      <span class="card-title">2. Building the Model</span>
       <span class="card-desc">From the ideal gas to hard spheres, chains, dispersion, hydrogen bonds, a quadrupole and a dipole. For each step the molecule, the pair potential, every term of the Helmholtz energy over density, and the phase envelope it predicts, with the step before dashed.</span>
     </a>
     <a class="card" href="pure/index.html">
-      <span class="card-title">2. Pure Substances</span>
+      <span class="card-title">3. Pure Substances</span>
       <span class="card-desc">Argon, methane, hydrogen, nitrogen, carbon dioxide with and without its quadrupole, water, methanol, acetone and dimethyl ether, each with its published parameters: vapour pressure, phase envelope and an isotherm. Factors on m, σ and ε show what each parameter does.</span>
     </a>
     <a class="card" href="mixtures/index.html">
-      <span class="card-title">3. Mixtures</span>
+      <span class="card-title">4. Mixtures</span>
       <span class="card-desc">CO₂ + methanol, methanol + water, and CO₂ with N₂, H₂ and Ar from the pure parameters and the combining rules: the p-x-y diagram with its tie line, the fugacity coefficients up to 1000 bar, and what the one binary parameter k₁₂ changes.</span>
     </a>
     <a class="card" href="interface/index.html">
-      <span class="card-title">4. Interfaces</span>
+      <span class="card-title">5. Interfaces</span>
       <span class="card-desc">The flat interface between vapour and liquid from the density functional of Sauer and Gross: the density profile, where the surface tension comes from, and how it vanishes at the critical point, for the published parameter sets.</span>
     </a>
     <a class="card" href="confinement/index.html">
-      <span class="card-title">5. Confinement</span>
+      <span class="card-title">6. Confinement</span>
       <span class="card-desc">A fluid in a slit, a cylinder or a sphere, with a hard wall, a Lennard-Jones 9-3 wall or Steele's 10-4-3 wall, from the same density functional: the layers at the wall, capillary condensation below the vapour pressure, and the isotherm with its filling and emptying branch.</span>
     </a>
   </div>

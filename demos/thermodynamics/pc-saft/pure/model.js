@@ -22,6 +22,14 @@ export const CASES = [
     text: `<p>A single atom, and the simplest fit: <i>m</i> = 0.93, a little less than one sphere. Only hard spheres and dispersion act. The model puts the critical point at 151 K and 49 bar.</p><p>Change the factor on <i>ε</i>: the whole envelope stretches in temperature and nothing else changes.</p>`,
   },
   {
+    id: 'methane', title: 'Methane: One Whole Sphere', s: cs({ sub: 'methane', T: 150 }),
+    text: `<p>Five atoms, and the model still sees one sphere: <i>m</i> = 1.000, <i>σ</i> = 3.70 Å, <i>ε</i>/<i>k</i> = 150.1 K. The hydrogens are inside that sphere, not segments of their own. The model is critical at 191 K and 47 bar and boils at 112 K under one atmosphere.</p><p>The same two terms as argon, with a wider sphere and a deeper well: <i>σ</i> 3.70 against 3.48 Å and <i>ε</i>/<i>k</i> 150 against 122 K, and the critical point at 191 K instead of 151 K.</p>`,
+  },
+  {
+    id: 'hydrogen', title: 'Hydrogen: A Set for Its Own Range', s: cs({ sub: 'hydrogen', T: 50 }),
+    text: `<p>One sphere again, with the shallowest well on the page: <i>ε</i>/<i>k</i> = 51.3 K, against 122 K for argon. The model is critical at 65.5 K and 30 bar and boils at 40 K.</p><p>The set comes from a study of hydrogen stored underground, where the gas is far above these temperatures. Like Marshall's set for methanol, it is fitted for its own range: read it there, not at the critical point.</p>`,
+  },
+  {
     id: 'nitrogen', title: 'Nitrogen: A Small Quadrupole', s: cs({ sub: 'nitrogen', T: 100 }),
     text: `<p>Two atoms, <i>m</i> = 1.15, and a quadrupole moment of 1.43 DÅ. The model's critical point is 127 K and 35 bar, and it boils at 77 K under one atmosphere.</p><p>The quadrupole is weak here: compare the size of the molecule with carbon dioxide.</p>`,
   },
