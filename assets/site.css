@@ -555,6 +555,8 @@ table.readout th, table.readout td { padding: 5px 12px; border-bottom: 1px solid
 .eq-math { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 0.3em; row-gap: 0.25em; align-items: center; }
 .eq-math > .eq-l { text-align: right; }
 .eq-math > .eq-full { grid-column: 1 / -1; }
+/* A value that must not break over two lines: a symbol, its equals sign, its number and its unit. */
+.nb { white-space: nowrap; }
 .eq-part { display: inline-block; white-space: nowrap; }
 .eq-part:not(:last-child) { margin-right: 1.2em; }
 .eq-text { font-size: var(--t-panel-sub-size); color: var(--t-panel-sub-color); line-height: var(--t-panel-sub-lh); margin: var(--space-2) 0; }
